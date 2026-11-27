@@ -1,0 +1,159 @@
+package org.eclipse.sirius.web.archistudio;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import org.eclipse.emf.ecore.EObject;
+import org.w3c.dom.Element;
+import org.xml.sax.SAXException;
+
+final class ExchangeImport {
+    private static final String EXCHANGE_NAMESPACE = "http://www.opengroup.org/xsd/archimate/";
+    record Imported(List<EObject> sheets, List<String> report) {}
+
+    Imported read(InputStream input) throws IOException, SAXException, ParserConfigurationException {
+        var factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        var model = factory.newDocumentBuilder().parse(input).getDocumentElement();
+        if (!"model".equals(model.getLocalName()) || model.getNamespaceURI() == null
+                || !model.getNamespaceURI().matches(EXCHANGE_NAMESPACE + "3[.]([0-2])/??")) {
+            throw new IllegalArgumentException("Expected a The Open Group ArchiMate 3.x Model Exchange XML file.");
+        }
+
+        var elements = indexed(items(model, "elements", "element"));
+        var relationships = indexed(items(model, "relationships", "relationship"));
+        var sheets = new ArrayList<EObject>();
+        var report = new ArrayList<String>();
+        var overview = Model.create(Model.SHEET, label(model, "Architecture model"));
+        metadata(overview, model, model.getAttribute("identifier"));
+        var nodes = new LinkedHashMap<String, EObject>();
+        elements.forEach((id, element) -> nodes.put(id, addNode(overview, id, element, element)));
+        relationships.forEach((id, link) -> addLink(overview, id, link, nodes.get(link.getAttribute("source")),
+            nodes.get(link.getAttribute("target")), report));
+        sheets.add(overview);
+
+        for (var view : items(child(model, "views"), "diagrams", "view")) {
+            var sheet = Model.create(Model.SHEET, label(view, "ArchiMate view"));
+            metadata(sheet, view, view.getAttribute("identifier"));
+            var occurrences = new LinkedHashMap<String, EObject>();
+            for (var node : descendants(view, "node")) {
+                var id = node.getAttribute("identifier");
+                var reference = node.getAttribute("elementRef");
+                var concept = elements.get(reference);
+                if (concept == null && !reference.isBlank()) {
+                    report.add("View node " + id + " references an unknown element.");
+                    continue;
+                }
+                if (!id.isBlank()) {
+                    occurrences.put(id, addNode(sheet, reference.isBlank() ? id : reference, concept, node));
+                }
+            }
+            for (var connection : descendants(view, "connection")) {
+                var reference = connection.getAttribute("relationshipRef");
+                var link = relationships.getOrDefault(reference, connection);
+                addLink(sheet, reference.isBlank() ? connection.getAttribute("identifier") : reference, link,
+                    occurrences.get(connection.getAttribute("source")), occurrences.get(connection.getAttribute("target")), report);
+            }
+            sheets.add(sheet);
+        }
+        report.addFirst("Imported " + elements.size() + " elements, " + relationships.size() + " relationships and "
+            + (sheets.size() - 1) + " views. Open a sheet and create an ArchiMate + BPMN representation.");
+        if (sheets.size() > 1) {
+            report.add("Sirius Web arranges imported diagrams. Source bounds are recorded as element properties.");
+        }
+        return new Imported(sheets, report);
+    }
+
+    private EObject addNode(EObject sheet, String id, Element concept, Element occurrence) {
+        var definition = concept == null ? occurrence : concept;
+        var kind = type(definition, "Grouping");
+        var node = Model.create(Model.NODE, label(definition, Notation.title(kind)));
+        metadata(node, definition, id);
+        Model.set(node, "kind", kind);
+        Model.set(node, "family", Notation.archimateFamily(kind));
+        if (occurrence.hasAttribute("x")) {
+            Model.set(node, "exchangeBounds", String.join(", ", occurrence.getAttribute("x"),
+                occurrence.getAttribute("y"), occurrence.getAttribute("w"), occurrence.getAttribute("h")));
+        }
+        Model.children(sheet, "elements").add(node);
+        return node;
+    }
+
+    private void addLink(EObject sheet, String id, Element definition, EObject source, EObject target, List<String> report) {
+        if (source == null || target == null) {
+            report.add("Relationship " + id + " has an unsupported or missing endpoint.");
+            return;
+        }
+        var originalKind = type(definition, "Association").replaceFirst("Relationship$", "");
+        var kind = Notation.ARCHIMATE_LINKS.contains(originalKind) ? originalKind : "Other";
+        var link = Model.create(Model.LINK, label(definition, Notation.title(originalKind)));
+        metadata(link, definition, id);
+        Model.set(link, "kind", kind);
+        Model.set(link, "source", source);
+        Model.set(link, "target", target);
+        Model.children(sheet, "relationships").add(link);
+    }
+
+    private void metadata(EObject object, Element element, String id) {
+        Model.set(object, "externalId", id);
+        var documentation = child(element, "documentation");
+        if (documentation != null) Model.set(object, "documentation", documentation.getTextContent().strip());
+    }
+
+    private String label(Element element, String fallback) {
+        var name = child(element, "name");
+        if (name == null) name = child(element, "label");
+        if (name == null || name.getTextContent().isBlank()) return fallback;
+        return name.getTextContent().strip();
+    }
+
+    private String type(Element element, String fallback) {
+        var type = element.getAttributeNS(XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI, "type");
+        return type.isBlank() ? fallback : type.substring(type.indexOf(':') + 1);
+    }
+
+    private Map<String, Element> indexed(List<Element> elements) {
+        var result = new LinkedHashMap<String, Element>();
+        for (var element : elements) {
+            var id = element.getAttribute("identifier");
+            if (id.isBlank() || result.putIfAbsent(id, element) != null) {
+                throw new IllegalArgumentException("Missing or duplicate identifier in the exchange model.");
+            }
+        }
+        return result;
+    }
+
+    private Element child(Element parent, String name) {
+        return directChildren(parent, name).stream().findFirst().orElse(null);
+    }
+
+    private List<Element> items(Element parent, String container, String name) {
+        return directChildren(child(parent, container), name);
+    }
+
+    private List<Element> directChildren(Element parent, String name) {
+        var found = new ArrayList<Element>();
+        if (parent == null) return found;
+        for (var node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node instanceof Element element && name.equals(element.getLocalName())
+                    && parent.getNamespaceURI().equals(element.getNamespaceURI())) found.add(element);
+        }
+        return found;
+    }
+
+    private List<Element> descendants(Element parent, String name) {
+        var matches = parent.getElementsByTagNameNS(parent.getNamespaceURI(), name);
+        var result = new ArrayList<Element>();
+        for (int i = 0; i < matches.getLength(); i++) result.add((Element) matches.item(i));
+        return result;
+    }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="id-order">
+  <name xml:lang="en">Order fulfilment</name>
+  <elements>
+    <element identifier="id-team" xsi:type="BusinessActor"><name>Fulfilment team</name></element>
+    <element identifier="id-process" xsi:type="BusinessProcess"><name>Prepare order</name></element>
+    <element identifier="id-app" xsi:type="ApplicationService"><name>Inventory API</name></element>
+  </elements>
+  <relationships>
+    <relationship identifier="id-assignment" xsi:type="Assignment" source="id-team" target="id-process"/>
+    <relationship identifier="id-serving" xsi:type="Serving" source="id-app" target="id-process"/>
+  </relationships>
+  <views>
+    <diagrams>
+      <view identifier="id-operations" xsi:type="Diagram">
+        <name>Operations</name>
+        <node identifier="id-view-team" xsi:type="Element" elementRef="id-team" x="20" y="40" w="150" h="60"/>
+        <node identifier="id-view-process" xsi:type="Element" elementRef="id-process" x="245" y="40" w="150" h="60"/>
+        <connection identifier="id-view-assignment" xsi:type="Relationship" relationshipRef="id-assignment" source="id-view-team" target="id-view-process"/>
+      </view>
+    </diagrams>
+  </views>
+</model>
