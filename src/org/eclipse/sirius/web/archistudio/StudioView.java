@@ -2,6 +2,7 @@ package org.eclipse.sirius.web.archistudio;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.eclipse.sirius.components.view.UserColor;
 import org.eclipse.sirius.components.view.View;
 import org.eclipse.sirius.components.view.ViewFactory;
@@ -151,7 +152,11 @@ final class StudioView {
                     .body(operations.newChangeContext().expression("aql:semanticEdgeSource.eContainer()")
                         .children(create).build()).build());
             }
-            var tool = diagram.newEdgeTool().name(title).palette(palette).build();
+            String families = targets.stream().map(target -> "'" + target.getName() + "'")
+                .collect(Collectors.joining(", "));
+            var tool = diagram.newEdgeTool().name(title).palette(palette)
+                .preconditionExpression("aql:Sequence{" + families + "}->includes(semanticEdgeTarget.family)")
+                .build();
             tool.getTargetElementDescriptions().addAll(targets);
             source.getEdgeTools().add(tool);
         }

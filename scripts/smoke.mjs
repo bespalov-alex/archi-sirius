@@ -119,14 +119,87 @@ const { createRepresentation } = await graphql(`
         representationDescriptionId: description.id, representationName: 'Combined diagram' } });
 assert.equal(createRepresentation.__typename, 'CreateRepresentationSuccessPayload', JSON.stringify(createRepresentation));
 const diagramId = createRepresentation.representation.id;
-const { diagram } = await snapshot(`
+const diagramSnapshot = () => snapshot(`
     subscription Diagram($input: DiagramEventInput!) {
         diagramEvent(input: $input) {
             __typename
-            ... on DiagramRefreshedEventPayload { diagram { nodes { id } edges { id } } }
+            ... on DiagramRefreshedEventPayload { diagram { nodes { id targetObjectLabel } edges { id } } }
             ... on ErrorPayload { messages { body } }
         }
     }`, { id: id(), editingContextId, diagramId }, 'diagramEvent');
+const { diagram } = await diagramSnapshot();
 assert.equal(diagram.nodes.length, 2);
 assert.equal(diagram.edges.length, 1);
 console.log('Verified project template, XML import and native diagram rendering.');
+
+const paletteQuery = `
+    query Palette($context: ID!, $diagram: ID!) {
+        viewer { editingContext(editingContextId: $context) {
+            representation(representationId: $diagram) { description {
+                ... on DiagramDescription {
+                    palette(diagramElementIds: [$diagram]) {
+                        paletteEntries { ... on ToolSection { label tools { id label } } }
+                    }
+                }
+            } }
+        } }
+    }`;
+const palette = (await graphql(paletteQuery, { context: editingContextId, diagram: diagramId }))
+    .viewer.editingContext.representation.description.palette;
+const taskTool = palette.paletteEntries.find(entry => entry.label === 'BPMN · Activities')
+    ?.tools.find(tool => tool.label === 'User Task');
+assert(taskTool, JSON.stringify(palette));
+const { invokeSingleClickOnDiagramElementTool: addTask } = await graphql(`
+    mutation AddTask($input: InvokeSingleClickOnDiagramElementToolInput!) {
+        invokeSingleClickOnDiagramElementTool(input: $input) {
+            __typename
+            ... on ErrorPayload { messages { body } }
+        }
+    }`, { input: { id: id(), editingContextId, representationId: diagramId,
+        diagramElementIds: [diagramId], toolId: taskTool.id,
+        startingPositionX: 420, startingPositionY: 150, variables: [] } });
+assert.equal(addTask.__typename, 'InvokeSingleClickOnDiagramElementToolSuccessPayload', JSON.stringify(addTask));
+
+const mixed = (await diagramSnapshot()).diagram;
+assert.equal(mixed.nodes.length, 3, JSON.stringify(mixed.nodes));
+const task = mixed.nodes.find(node => node.targetObjectLabel === 'New User Task');
+assert(task, JSON.stringify(mixed.nodes));
+const archi = mixed.nodes.find(node => node.targetObjectLabel === 'Prepare order');
+assert(archi, JSON.stringify(mixed.nodes));
+const connectorQuery = `
+    query Connector($context: ID!, $diagram: ID!, $source: ID!, $target: ID!) {
+        viewer { editingContext(editingContextId: $context) {
+            representation(representationId: $diagram) { description {
+                ... on DiagramDescription {
+                    connectorPalette(sourceDiagramElementId: $source, targetDiagramElementId: $target) {
+                        ... on Tool { id label }
+                        ... on Palette {
+                            paletteEntries {
+                                __typename
+                                ... on Tool { id label }
+                                ... on ToolSection { tools { id label } }
+                            }
+                        }
+                    }
+                }
+            } }
+        } }
+    }`;
+const connector = (await graphql(connectorQuery, {
+    context: editingContextId, diagram: diagramId, source: archi.id, target: task.id
+})).viewer.editingContext.representation.description.connectorPalette;
+const connectorTool = connector.id ? connector : connector.paletteEntries
+    .flatMap(entry => entry.tools ?? [entry]).find(tool => tool.label === 'Cross Notation Link');
+assert(connectorTool, JSON.stringify(connector));
+const { invokeSingleClickOnTwoDiagramElementsTool: connect } = await graphql(`
+    mutation Connect($input: InvokeSingleClickOnTwoDiagramElementsToolInput!) {
+        invokeSingleClickOnTwoDiagramElementsTool(input: $input) {
+            __typename
+            ... on ErrorPayload { messages { body } }
+        }
+    }`, { input: { id: id(), editingContextId, representationId: diagramId, toolId: connectorTool.id,
+        diagramSourceElementId: archi.id, diagramTargetElementId: task.id,
+        sourcePositionX: 240, sourcePositionY: 150, targetPositionX: 420, targetPositionY: 150, variables: [] } });
+assert.equal(connect.__typename, 'InvokeSingleClickOnTwoDiagramElementsToolSuccessPayload', JSON.stringify(connect));
+assert.equal((await diagramSnapshot()).diagram.edges.length, 2);
+console.log('Verified adding a BPMN activity and connecting it to an ArchiMate element.');

@@ -25,7 +25,7 @@ final class ExchangeImport {
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
         var model = factory.newDocumentBuilder().parse(input).getDocumentElement();
         if (!"model".equals(model.getLocalName()) || model.getNamespaceURI() == null
-                || !model.getNamespaceURI().matches(EXCHANGE_NAMESPACE + "3[.]([0-2])/??")) {
+                || !model.getNamespaceURI().matches(EXCHANGE_NAMESPACE + "3[.][0-2]/?")) {
             throw new IllegalArgumentException("Expected a The Open Group ArchiMate 3.x Model Exchange XML file.");
         }
 
