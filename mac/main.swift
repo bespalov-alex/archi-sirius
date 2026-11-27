@@ -158,7 +158,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
                     let failure = NSAlert()
                     failure.messageText = "Не удалось сохранить изменения"
                     if let reason { failure.informativeText = reason }
-                    failure.beginSheetModal(for: self.window)
+                    _ = await failure.beginSheetModal(for: self.window)
                 }
             case .alertSecondButtonReturn:
                 self.stopBackend(sender)
