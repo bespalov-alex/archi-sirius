@@ -57,6 +57,13 @@ final class ExchangeImport {
                     occurrences.put(id, addNode(sheet, reference.isBlank() ? id : reference, concept, node));
                 }
             }
+            for (var node : descendants(view, "node")) {
+                var occurrence = occurrences.get(node.getAttribute("identifier"));
+                if (occurrence != null && node.getParentNode() instanceof Element parent) {
+                    var container = occurrences.get(parent.getAttribute("identifier"));
+                    if (container != null) Model.set(occurrence, "parent", container);
+                }
+            }
             for (var connection : descendants(view, "connection")) {
                 var reference = connection.getAttribute("relationshipRef");
                 var link = relationships.getOrDefault(reference, connection);
@@ -95,7 +102,7 @@ final class ExchangeImport {
         }
         var originalKind = type(definition, "Association").replaceFirst("Relationship$", "");
         var kind = Notation.ARCHIMATE_LINKS.contains(originalKind) ? originalKind : "Other";
-        var link = Model.create(Model.LINK, label(definition, Notation.title(originalKind)));
+        var link = Model.create(Model.LINK, label(definition, ""));
         metadata(link, definition, id);
         Model.set(link, "kind", kind);
         Model.set(link, "source", source);

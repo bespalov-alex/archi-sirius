@@ -1,0 +1,90 @@
+package org.eclipse.sirius.web.archistudio;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+import org.eclipse.sirius.components.core.api.ErrorPayload;
+import org.eclipse.sirius.components.graphql.api.IEditingContextDispatcher;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import reactor.core.publisher.Mono;
+import tools.jackson.databind.json.JsonMapper;
+
+@Controller
+public class WorkbenchController {
+    private final IEditingContextDispatcher dispatcher;
+    private final JsonMapper json;
+
+    public WorkbenchController(IEditingContextDispatcher dispatcher, JsonMapper json) {
+        this.dispatcher = dispatcher;
+        this.json = json;
+    }
+
+    @GetMapping({"/", "/studio"})
+    public String studio() { return "redirect:/archistudio/workbench.html"; }
+
+    @GetMapping("/api/archistudio/catalog")
+    @ResponseBody
+    public Map<String, Object> catalog() {
+        return Map.of("groups", Notation.GROUPS, "archimateLinks", Notation.ARCHIMATE_LINKS, "bpmnLinks", Notation.BPMN_LINKS);
+    }
+
+    @GetMapping("/api/archistudio/{context}/sheets")
+    @ResponseBody
+    public ResponseEntity<?> sheets(@PathVariable("context") UUID context) {
+        return dispatch(context, new Workbench.Input(UUID.randomUUID(), "list", null, null, null, null, null), false);
+    }
+
+    @PostMapping("/api/archistudio/{context}/sheets")
+    @ResponseBody
+    public ResponseEntity<?> create(@PathVariable("context") UUID context, @RequestBody Map<String, String> data) {
+        return dispatch(context, new Workbench.Input(UUID.randomUUID(), "new", null, null, null, null, data.get("name")), true);
+    }
+
+    @PutMapping("/api/archistudio/{context}/sheets/{sheet}")
+    @ResponseBody
+    public ResponseEntity<?> save(@PathVariable("context") UUID context, @PathVariable("sheet") String sheet,
+                                  @RequestBody Workbench.Update update) {
+        return dispatch(context, new Workbench.Input(UUID.randomUUID(), "save", sheet, update, null, null, null), true);
+    }
+
+    @PostMapping("/api/archistudio/{context}/import")
+    @ResponseBody
+    public ResponseEntity<?> upload(@PathVariable("context") UUID context, @RequestParam("file") MultipartFile file,
+                                    @RequestParam("format") String format) throws IOException {
+        if (file.isEmpty() || file.getSize() > 30 * 1024 * 1024) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Choose a non-empty file no larger than 30 MB."));
+        }
+        var name = file.getOriginalFilename();
+        if (name == null || name.isBlank()) name = "Imported model";
+        if ("xml".equals(format)) {
+            return dispatch(context, new Workbench.Input(UUID.randomUUID(), "xml", null, null, null, file.getBytes(), name), true);
+        }
+        if ("model".equals(format)) {
+            Workbench.ModelFile model;
+            try (var stream = file.getInputStream()) {
+                model = json.readValue(stream, Workbench.ModelFile.class);
+            } catch (tools.jackson.core.JacksonException exception) {
+                return ResponseEntity.badRequest().body(Map.of("error", "The selected file is not a valid Archi Sirius model."));
+            }
+            return dispatch(context, new Workbench.Input(UUID.randomUUID(), "open", null, null, model, null, name), true);
+        }
+        return ResponseEntity.badRequest().body(Map.of("error", "Unknown file format."));
+    }
+
+    private ResponseEntity<?> dispatch(UUID context, Workbench.Input input, boolean mutation) {
+        var result = (mutation ? dispatcher.dispatchMutation(context.toString(), input)
+            : dispatcher.dispatchQuery(context.toString(), input))
+            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND)))
+            .block(Duration.ofSeconds(30));
+        if (result instanceof ErrorPayload error) {
+            return ResponseEntity.badRequest().body(Map.of("error", error.messages().getFirst().body()));
+        }
+        return ResponseEntity.ok(result);
+    }
+}

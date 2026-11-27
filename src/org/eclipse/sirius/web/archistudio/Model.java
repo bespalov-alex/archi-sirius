@@ -21,12 +21,18 @@ final class Model {
             attribute(type, "externalId");
             attribute(type, "documentation");
         }
+        attribute(SHEET, "appearance");
+        for (var field : List.of("x", "y", "width", "height", "presentation")) {
+            attribute(NODE, field);
+        }
         attribute(NODE, "kind");
         attribute(NODE, "family");
         attribute(NODE, "exchangeBounds");
         attribute(LINK, "kind");
+        attribute(LINK, "nested");
         reference(SHEET, "elements", NODE, true, true);
         reference(SHEET, "relationships", LINK, true, true);
+        reference(NODE, "parent", NODE, false, false);
         reference(LINK, "source", NODE, false, false);
         reference(LINK, "target", NODE, false, false);
         EcoreUtil.freeze(PACKAGE);
@@ -59,6 +65,14 @@ final class Model {
         var object = PACKAGE.getEFactoryInstance().create(type);
         set(object, "name", name);
         return object;
+    }
+
+    static Object get(EObject object, String name) {
+        return object.eGet(object.eClass().getEStructuralFeature(name));
+    }
+
+    static String text(EObject object, String name) {
+        return get(object, name) instanceof String text ? text : "";
     }
 
     static void set(EObject object, String name, Object value) {

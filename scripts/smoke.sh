@@ -7,3 +7,4 @@ for attempt in {1..50}; do
   sleep 2
 done
 node "$root/scripts/smoke.mjs" "$origin" "$root/examples/order.xml"
+node "$root/scripts/workbench-smoke.mjs" "$origin" "$root/examples/order.xml"

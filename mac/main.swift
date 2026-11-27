@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
     private let backend = Process()
     private let output = Pipe()
     private var startupOutput = Data()
@@ -13,7 +13,9 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         configureMenu()
-        browser = WKWebView()
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
+        browser = WKWebView(frame: .zero, configuration: configuration)
         browser.navigationDelegate = self
         browser.uiDelegate = self
         window = NSWindow(
@@ -21,6 +23,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
             styleMask: [.titled, .closable, .resizable, .miniaturizable],
             backing: .buffered, defer: false
         )
+        window.minSize = NSSize(width: 780, height: 560)
         window.title = "Archi Sirius"
         window.contentView = browser
         window.center()
@@ -70,7 +73,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         startupOutput.append(chunk)
         guard let newline = startupOutput.firstIndex(of: 10),
               let port = Int(String(decoding: startupOutput[..<newline], as: UTF8.self)),
-              let url = URL(string: "http://127.0.0.1:\(port)/") else { return }
+              let url = URL(string: "http://127.0.0.1:\(port)/archistudio/workbench.html") else { return }
         serverPort = port
         browser.load(URLRequest(url: url))
     }
@@ -99,6 +102,46 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
             DispatchQueue.main.async { sender.reply(toApplicationShouldTerminate: true) }
         }
         return .terminateLater
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = !parameters.allowsDirectories
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.beginSheetModal(for: window) { result in
+            completionHandler(result == .OK ? panel.urls : nil)
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
+              url.scheme == "http", url.host == "127.0.0.1", url.port == serverPort,
+              let payload = message.body as? [String: String],
+              let name = payload["name"], !name.isEmpty, name.count <= 130,
+              name == (name as NSString).lastPathComponent,
+              name.hasSuffix(".archisirius") || name.hasSuffix(".png"),
+              let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
+              let data = Data(base64Encoded: encoded) else {
+            replyHandler(nil, "Недопустимый файл экспорта.")
+            return
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK, let destination = panel.url else {
+                replyHandler(false, nil)
+                return
+            }
+            do {
+                try data.write(to: destination, options: .atomic)
+                replyHandler(true, nil)
+            } catch {
+                replyHandler(nil, "Не удалось сохранить файл: " + error.localizedDescription)
+            }
+        }
     }
 
     func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction,

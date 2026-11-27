@@ -144,7 +144,7 @@ final class StudioView {
             for (var kind : kinds) {
                 var initialize = operations.newChangeContext().expression("aql:connection")
                     .children(value("source", "semanticEdgeSource"), value("target", "semanticEdgeTarget"),
-                              value("kind", "'" + kind + "'"), value("name", "'" + Notation.title(kind) + "'"))
+                              value("kind", "'" + kind + "'"), value("name", "''"))
                     .build();
                 var create = operations.newCreateInstance().typeName("archistudio::Relationship")
                     .referenceName("relationships").variableName("connection").children(initialize).build();

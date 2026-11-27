@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archi Sirius</title>
+  <link rel="stylesheet" href="/archistudio/workbench.css">
+  <script type="module" src="/archistudio/workbench.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a href="/studio" class="brand" aria-label="Archi Sirius"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 6h8v7H4zm12 9h8v7h-8zM8 13v5h8m1-12 6 1-1 6m1-6-8 8"/></svg><span>Archi Sirius</span></a>
+  <span class="top-separator"></span>
+  <label class="project-label">Проект <select id="projects" aria-label="Проект"></select></label>
+  <button id="new-project" class="top-icon" title="Новый проект" aria-label="Новый проект">＋</button>
+  <div class="top-actions">
+    <label class="file-action">Импорт XML<input type="file" id="xml-file" accept=".xml,application/xml,text/xml"></label>
+    <label class="file-action">Открыть файл<input type="file" id="model-file" accept=".archisirius,.json,application/json"></label>
+    <button id="save-model">Сохранить модель</button>
+    <button id="export-png" class="primary">Экспорт PNG</button>
+  </div>
+</header>
+<main>
+  <aside class="sidebar left">
+    <section class="diagrams">
+      <div class="panel-header"><h2>Диаграммы</h2><button id="new-diagram" class="icon" title="Новая диаграмма" aria-label="Новая диаграмма">＋</button></div>
+      <div id="diagrams" class="diagram-list"></div>
+    </section>
+    <section class="palette">
+      <div class="panel-header"><h2>Палитра</h2></div>
+      <div class="segmented" id="palette-tabs" aria-label="Нотация палитры">
+        <button data-mode="archimate" aria-pressed="true">ArchiMate</button><button data-mode="bpmn" aria-pressed="false">BPMN</button>
+      </div>
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="palette-search" type="search" placeholder="Найти тип элемента" aria-label="Найти тип элемента"></label>
+      <div id="palette-list" class="palette-list"></div>
+    </section>
+  </aside>
+  <section class="workspace" aria-label="Редактор диаграммы">
+    <div class="canvas-header"><div id="active-title" class="canvas-title">Рабочая область</div><span id="save-status" role="status"></span></div>
+    <div class="toolbar" aria-label="Инструменты диаграммы">
+      <button id="fit" title="Показать всю диаграмму">По размеру</button>
+      <details id="arrange-menu"><summary>Упорядочить <span aria-hidden="true">⌄</span></summary>
+        <div class="menu">
+          <button data-arrange="left">Выровнять слева</button>
+          <button data-arrange="top">Выровнять сверху</button>
+          <button data-arrange="hcenter">Выровнять по горизонтальной оси</button>
+          <button data-arrange="vcenter">Выровнять по вертикальной оси</button>
+          <button data-arrange="horizontal">Равные интервалы по горизонтали</button>
+          <button data-arrange="vertical">Равные интервалы по вертикали</button>
+          <button data-arrange="size">Уравнять размеры</button>
+          <hr>
+          <button data-arrange="grid">Разместить по сетке</button>
+          <button data-arrange="layers">Разместить по слоям</button>
+          <button data-arrange="flow">Разместить по потоку</button>
+        </div>
+      </details>
+      <button id="connect" aria-pressed="false">Связь</button>
+      <button id="detach" disabled>Извлечь из контейнера</button>
+      <button id="remove" disabled>Удалить</button>
+      <button id="appearance" class="appearance">Настройки вида</button>
+    </div>
+    <div id="canvas-area" class="canvas-area">
+      <svg id="diagram" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="Холст диаграммы"></svg>
+      <div id="empty-canvas" class="empty-canvas"></div>
+      <div id="canvas-instruction" role="status"></div>
+      <div class="zoom"><button id="zoom-out" aria-label="Уменьшить">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Увеличить">＋</button></div>
+    </div>
+  </section>
+  <aside class="sidebar right">
+    <section class="navigator">
+      <div class="panel-header"><h2>Навигатор</h2></div>
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="navigator-search" type="search" placeholder="Найти на диаграмме" aria-label="Найти на диаграмме"></label>
+      <div id="navigator-list"></div>
+    </section>
+    <section class="inspector"><div class="panel-header"><h2>Свойства</h2></div><div id="inspector"></div></section>
+  </aside>
+</main>
+<dialog id="dialog"><form id="dialog-form"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="icon" id="dialog-close" aria-label="Закрыть">×</button></div><div id="dialog-body"></div><div class="dialog-actions"><button type="button" id="dialog-cancel">Отмена</button><button type="submit" class="primary" id="dialog-confirm">Сохранить</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
