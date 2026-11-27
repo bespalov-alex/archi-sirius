@@ -50,7 +50,6 @@ public class StudioProject implements IProjectTemplateProvider, ISemanticDataIni
             emf.getDomain().getResourceSet().getPackageRegistry().put(Model.URI, Model.PACKAGE);
             var view = new StudioView().create();
             var resource = new JSONResourceFactory().createResourceFromPath(stableId("archi-sirius-view").toString());
-            resource.getContents().add(view);
             view.eAllContents().forEachRemaining(element -> {
                 // Descriptions keep their identifiers across restarts and palette changes.
                 var key = element instanceof org.eclipse.sirius.components.view.diagram.NodeDescription node
@@ -60,6 +59,7 @@ public class StudioProject implements IProjectTemplateProvider, ISemanticDataIni
                         : EcoreUtil.getURI(element).toString();
                 element.eAdapters().add(new IDAdapter(stableId(key)));
             });
+            resource.getContents().add(view);
             emf.getViews().add(view);
         }
     }

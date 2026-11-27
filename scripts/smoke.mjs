@@ -107,6 +107,8 @@ const { viewer } = await graphql(`
 const description = viewer.editingContext.representationDescriptions.edges
     .map(edge => edge.node).find(item => item.label === 'ArchiMate + BPMN');
 assert(description, JSON.stringify(viewer));
+// Persisted Sirius representations refer to this stable View description ID.
+assert.match(description.id, /sourceElementId=73213e37-4081-3c73-b1fa-353a156c4ff8$/);
 
 const { createRepresentation } = await graphql(`
     mutation Diagram($input: CreateRepresentationInput!) {
