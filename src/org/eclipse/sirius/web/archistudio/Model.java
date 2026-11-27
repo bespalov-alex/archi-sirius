@@ -22,7 +22,7 @@ final class Model {
             attribute(type, "documentation");
         }
         attribute(SHEET, "appearance");
-        for (var field : List.of("x", "y", "width", "height", "presentation")) {
+        for (var field : List.of("x", "y", "width", "height", "presentation", "style", "concept")) {
             attribute(NODE, field);
         }
         attribute(NODE, "kind");
@@ -30,6 +30,7 @@ final class Model {
         attribute(NODE, "exchangeBounds");
         attribute(LINK, "kind");
         attribute(LINK, "nested");
+        attribute(LINK, "route");
         reference(SHEET, "elements", NODE, true, true);
         reference(SHEET, "relationships", LINK, true, true);
         reference(NODE, "parent", NODE, false, false);

@@ -1,4 +1,5 @@
-import { glyph, isBpmn, svg, title, tone } from './notation.js';
+import { glyph, isBpmn, notation, svg, title, tone } from './notation.js';
+import { linkGeometry, midpoint, message, participant, sidePoint } from './geometry.js';
 
 const GAP = 21;
 export function bounds(nodes) {
@@ -9,6 +10,9 @@ export function bounds(nodes) {
     height: Math.max(...nodes.map(node => node.y + node.height + GAP)) - y };
 }
 export function measure(family, kind) {
+  if (kind === 'Lifeline' || kind === 'SequenceActor') return { width: 132, height: 330 };
+  if (kind === 'Activation') return { width: 20, height: 100 };
+  if (kind === 'InteractionFrame') return { width: 290, height: 178 };
   if (family === 'event' || family === 'gateway' || kind.endsWith('Junction')) return { width: 52, height: 52 };
   return { width: 132, height: 70 };
 }
@@ -20,7 +24,23 @@ export function normalize(sheet) {
     node.width ??= size.width;
     node.height ??= size.height;
   }
+  extendLifelines(sheet);
   return sheet;
+}
+
+export function extendLifelines(sheet) {
+  const index = new Map(sheet.nodes.map(node => [node.id, node]));
+  let order = 0;
+  for (const link of sheet.links) {
+    if (!message(link.kind)) continue;
+    const from = index.get(link.source), to = index.get(link.target);
+    if (!participant(from) || !participant(to)) continue;
+    const { points } = linkGeometry(link, from, to, false, 0, order++);
+    const end = Math.max(...points.map(point => point.y)) + 30;
+    for (const node of [from, to]) {
+      if (node.kind !== 'Activation') node.height = Math.max(node.height, end - node.y);
+    }
+  }
 }
 
 export function ancestry(nodes, id) {
@@ -47,47 +67,30 @@ function marker(id, color, geometry) {
     svg('path', { d: geometry.d, stroke: color, fill: geometry.fill, 'stroke-width': 1.05, 'stroke-linejoin': 'round' }));
 }
 
-function drawLink(link, from, to, appearance, offset, selected, index) {
+function drawLink(link, from, to, appearance, offset, selected, index, sequenceIndex) {
   if (link.nested && (from.parent === to.id || to.parent === from.id)) return null;
   const color = selected ? '#2a52d0' : '#4c6481';
-  const fromCenter = [from.x + from.width / 2, from.y + from.height / 2];
-  const toCenter = [to.x + to.width / 2, to.y + to.height / 2];
-  const dx = toCenter[0] - fromCenter[0];
-  const dy = toCenter[1] - fromCenter[1];
-  const vertical = Math.abs(dx) < Math.abs(dy);
-  const side = vertical ? Math.sign(dy) : Math.sign(dx);
-  const start = vertical ? [fromCenter[0] + offset, fromCenter[1] + side * from.height / 2]
-    : [fromCenter[0] + side * from.width / 2, fromCenter[1] + offset];
-  const end = vertical ? [toCenter[0] + offset, toCenter[1] - side * to.height / 2]
-    : [toCenter[0] - side * to.width / 2, toCenter[1] + offset];
-  const mid = start.map((value, i) => (value + end[i]) / 2);
-  const orthogonal = vertical ? 'V' + mid[1] + ' H' + end[0] + ' V' + end[1]
-    : 'H' + mid[0] + ' V' + end[1] + ' H' + end[0];
-  let d = 'M' + start.join(' ') + ' ' + (appearance.orthogonal ? orthogonal : 'L' + end.join(' '));
-  if (from === to) {
-    const x = from.x + from.width, y = from.y + from.height * 0.38;
-    d = 'M' + x + ' ' + y + ' c55 -48 84 55 0 ' + from.height * 0.35;
-    mid[0] = x + 43;
-    mid[1] = y + 8;
-  }
-  const group = svg('g', { 'data-link': link.id, 'aria-label': title(link.kind) + (link.name ? ': ' + link.name : '') });
+  const { points } = linkGeometry(link, from, to, appearance.orthogonal, offset, sequenceIndex);
+  const d = points.map((point, i) => (i ? 'L' : 'M') + point.x + ' ' + point.y).join(' ');
+  const mid = midpoint(points);
+  const group = svg('g', { 'data-link': link.id, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (link.name ? ': ' + link.name : '') });
   const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': selected ? 2.8 : 1.65 });
-  const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink'];
+  const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements'];
   if (dashed.includes(link.kind)) path.setAttribute('stroke-dasharray', '6 4');
   if (link.kind === 'DataAssociation') path.setAttribute('stroke-dasharray', '2 4');
   const shapeId = 'marker-' + index;
   const diamond = ['Composition', 'Aggregation'].includes(link.kind);
-  const triangle = ['Realization', 'Specialization', 'MessageFlow', 'Triggering', 'Flow', 'SequenceFlow', 'Assignment'].includes(link.kind);
-  const solid = ['Triggering', 'Flow', 'SequenceFlow', 'Assignment', 'Composition'].includes(link.kind);
-  const open = ['Serving', 'Access', 'Influence', 'DataAssociation'].includes(link.kind);
+  const triangle = ['Realization', 'Specialization', 'MessageFlow', 'Triggering', 'Flow', 'SequenceFlow', 'Assignment', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
+  const solid = ['Triggering', 'Flow', 'SequenceFlow', 'Assignment', 'Composition', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
+  const open = ['Serving', 'Access', 'Influence', 'DataAssociation', 'AsynchronousMessage', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements', 'CrossTrigger'].includes(link.kind);
   if (diamond || triangle || open) {
     const d = diamond ? 'M0 5 4.5 1 9 5 4.5 9Z' : open ? 'M0 1 9 5 0 9' : 'M0 1 9 5 0 9Z';
     group.append(marker(shapeId, color, { d, fill: solid ? color : open ? 'none' : '#fff' }));
     path.setAttribute(diamond ? 'marker-start' : 'marker-end', 'url(#' + shapeId + ')');
   }
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }));
-  if (link.name && link.name !== title(link.kind) && link.name !== link.kind) {
-    const label = svg('text', { x: mid[0], y: mid[1] - 6, 'text-anchor': 'middle', fill: color, stroke: '#f9fbfd',
+  if (link.name) {
+    const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': 'middle', fill: color, stroke: '#f9fbfd',
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': 12 });
     label.textContent = link.name;
     group.append(label);
@@ -98,18 +101,32 @@ function drawLink(link, from, to, appearance, offset, selected, index) {
 function drawNode(node, appearance, selected, container, highlighted) {
   const { x, y, width, height, kind, family } = node;
   const mode = node.presentation || appearance.mode;
-  const [fill, border] = tone(family);
+  const [defaultFill, border] = tone(family);
+  const fill = node.style?.fill || defaultFill;
   const stroke = selected ? '#2a52d0' : border;
   const group = svg('g', { 'data-node': node.id, 'aria-label': node.name + ' (' + title(kind) + ')' });
+  if (kind === 'Lifeline' || kind === 'SequenceActor') {
+    const cx = x + width / 2;
+    group.append(svg('rect', { x: cx - 7, y: y + 43, width: 14, height: Math.max(1, height - 43), fill: 'transparent' }),
+      svg('path', { d: 'M' + cx + ' ' + (y + 43) + 'V' + (y + height), stroke, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
+      svg('rect', { x, y, width, height: Math.min(height, 44), rx: 5, fill, stroke, 'stroke-width': selected ? 2.6 : 1.45 }));
+    if (appearance.captions) labelNode(group, node, { x, y, width, height: 44 }, 23, false);
+    const icon = glyph(kind, family);
+    for (const [key, value] of Object.entries({ x: x + width - 20, y: y + 6, width: 15, height: 15 })) icon.setAttribute(key, value);
+    group.append(icon);
+    return group;
+  }
   const tooltip = svg('title');
   tooltip.textContent = node.name + ' · ' + title(kind);
   group.append(tooltip);
   const isSymbol = (!isBpmn(family) && mode === 'symbol') || family === 'event' || family === 'gateway' || kind.endsWith('Junction');
   const largeIcon = isSymbol && !container;
   const canvasShape = !isSymbol || container;
+  const frame = node.kind === 'InteractionFrame';
+  const activation = node.kind === 'Activation';
   if (canvasShape) {
     group.append(svg('rect', { x, y, width, height, rx: family === 'activity' ? 10 : 5,
-      fill, 'fill-opacity': container ? '.47' : '1', stroke, 'stroke-width': selected || highlighted ? 2.6 : 1.45 }));
+      fill, 'fill-opacity': frame ? '.21' : container ? '.47' : '1', stroke, 'stroke-width': selected || highlighted ? 2.6 : 1.45 }));
   } else {
     const size = Math.min(width, height);
     if (family === 'gateway') {
@@ -125,28 +142,70 @@ function drawNode(node, appearance, selected, container, highlighted) {
     }
     group.append(svg('rect', { x, y, width, height, fill: 'transparent' }));
   }
-  const size = largeIcon ? Math.min(width, height) * (family === 'event' || family === 'gateway' ? .83 : .59) : Math.min(24, width * .45, height * .45);
+  const centeredSymbol = largeIcon && !['event', 'gateway'].includes(family) && !kind.endsWith('Junction');
+  const size = largeIcon
+    ? Math.min(width, height) * (centeredSymbol ? appearance.captions ? .33 : .58 : .78)
+    : Math.min(23, width * .4, height * .4);
   const icon = glyph(kind, family);
   icon.setAttribute('width', size);
   icon.setAttribute('height', size);
   icon.setAttribute('x', largeIcon ? x + (width - size) / 2 : x + width - size - 7);
-  icon.setAttribute('y', largeIcon ? y + (height - size) / 2 : y + 7);
+  icon.setAttribute('y', largeIcon ? y + (height - size) / (centeredSymbol && appearance.captions ? 4 : 2) : y + 6);
   icon.setAttribute('pointer-events', 'none');
-  group.append(icon);
-  if (appearance.captions && node.name) {
-    const label = svg('text', { x: x + width / 2, y: y + height + 15, 'text-anchor': 'middle',
-      fill: '#19324f', stroke: '#f9fbfd', 'stroke-width': 3, 'paint-order': 'stroke', 'font-size': 12,
-      'font-weight': selected ? 700 : 540 });
-    label.textContent = node.name.length > 38 ? node.name.slice(0, 36) + '…' : node.name;
-    group.append(label);
+  if (!activation) group.append(icon);
+  if (appearance.captions && !activation) {
+    const labelFrame = centeredSymbol ? { x, y: y + height / 2, width, height: height / 2 } : { x, y, width, height };
+    labelNode(group, node, labelFrame, container || centeredSymbol ? 0 : Math.min(size + 11, width / 3), container || frame);
   }
   return group;
+}
+
+function labelNode(group, node, frame, iconSpace, topByDefault) {
+  if (!node.name) return;
+  const style = node.style ?? {};
+  const horizontal = style.horizontal ?? 'center';
+  const vertical = style.vertical ?? (topByDefault ? 'top' : 'middle');
+  const size = style.size ?? 13;
+  const lineHeight = size * 1.22;
+  const padding = 7;
+  const width = Math.max(12, frame.width - padding * 2 - iconSpace);
+  const maxChars = Math.max(2, Math.floor(width / (size * .59)));
+  const maxLines = Math.max(1, Math.floor((frame.height - 8) / lineHeight));
+  const lines = [];
+  let line = '';
+  for (const word of node.name.trim().split(/\s+/)) {
+    if (line && line.length + 1 + word.length > maxChars) { lines.push(line); line = ''; }
+    const parts = word.match(new RegExp('.{1,' + maxChars + '}', 'gu')) ?? [];
+    for (const part of parts.slice(0, -1)) lines.push(part);
+    if (parts.length) line = line ? line + ' ' + parts.at(-1) : parts.at(-1);
+  }
+  if (line) lines.push(line);
+  const displayed = lines.slice(0, maxLines);
+  if (lines.length > displayed.length) displayed[displayed.length - 1] = displayed.at(-1).slice(0, maxChars - 1) + '…';
+  const block = displayed.length * lineHeight;
+  const y = vertical === 'top' ? frame.y + padding : vertical === 'bottom'
+    ? frame.y + frame.height - block - padding : frame.y + (frame.height - block) / 2;
+  const x = frame.x + padding + (horizontal === 'left' ? 0 : horizontal === 'right' ? width : width / 2);
+  const fonts = { system: 'system-ui, sans-serif', sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
+  const text = svg('text', { x, y: y + size * .94, 'text-anchor': horizontal === 'left' ? 'start' : horizontal === 'right' ? 'end' : 'middle',
+    fill: style.ink ?? '#19324f', 'font-family': fonts[style.font] ?? fonts.system,
+    'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });
+  const clip = svg('clipPath', { id: 'node-label-' + node.id }, svg('rect', {
+    x: frame.x + 2, y: frame.y + 2, width: Math.max(1, frame.width - 4), height: Math.max(1, frame.height - 4)
+  }));
+  text.setAttribute('clip-path', 'url(#node-label-' + node.id + ')');
+  for (const [index, string] of displayed.entries()) {
+    const part = svg('tspan', { x, dy: index ? lineHeight : 0 });
+    part.textContent = string;
+    text.append(part);
+  }
+  group.append(clip, text);
 }
 
 export function drawing(sheet, selection = new Set(), hover = null) {
   const scene = svg('g', { 'font-family': 'system-ui, sans-serif' });
   if (!sheet) return scene;
-  const parents = new Set(sheet.nodes.map(node => node.parent).filter(Boolean));
+  const parents = new Set([...sheet.nodes.map(node => node.parent).filter(Boolean), ...sheet.nodes.filter(node => node.kind === 'InteractionFrame').map(node => node.id)]);
   const byId = new Map(sheet.nodes.map(node => [node.id, node]));
   const depths = new Map();
   for (const node of sheet.nodes) {
@@ -158,6 +217,8 @@ export function drawing(sheet, selection = new Set(), hover = null) {
   const draw = node => drawNode(node, sheet.appearance, selection.has(node.id), parents.has(node.id), hover === node.id);
   scene.append(...ordered.filter(node => parents.has(node.id)).map(draw));
   const lanes = new Map();
+  let sequenceIndex = 0;
+  scene.append(...ordered.filter(node => !parents.has(node.id) && participant(node)).map(draw));
   for (const [index, link] of sheet.links.entries()) {
     const from = byId.get(link.source), to = byId.get(link.target);
     if (!from || !to) continue;
@@ -165,10 +226,10 @@ export function drawing(sheet, selection = new Set(), hover = null) {
     const count = lanes.get(key) ?? 0;
     const offset = (count % 2 === 0 ? -1 : 1) * Math.ceil(count / 2) * 8;
     lanes.set(key, count + 1);
-    const edge = drawLink(link, from, to, sheet.appearance, offset, selection.has(link.id), index);
+    const edge = drawLink(link, from, to, sheet.appearance, offset, selection.has(link.id), index, message(link.kind) ? sequenceIndex++ : 0);
     if (edge) scene.append(edge);
   }
-  scene.append(...ordered.filter(node => !parents.has(node.id)).map(draw));
+  scene.append(...ordered.filter(node => !parents.has(node.id) && !participant(node)).map(draw));
   return scene;
 }
 
@@ -247,7 +308,7 @@ function flowGroups(sheet, nodes) {
 }
 
 export function arrange(sheet, selection, command, layerOrder) {
-  const mode = ['grid', 'layers', 'flow'].includes(command);
+  const mode = ['grid', 'layers', 'layers-compact', 'layers-aligned', 'layers-columns', 'flow', 'sequence'].includes(command);
   const ids = new Set(selection.size ? selection : mode ? sheet.nodes.filter(node => !node.parent).map(node => node.id) : []);
   const parentById = new Map(sheet.nodes.map(node => [node.id, node.parent]));
   const nodes = sheet.nodes.filter(node => {
@@ -266,10 +327,33 @@ export function arrange(sheet, selection, command, layerOrder) {
     const width = Math.max(...nodes.map(node => node.width)) + spacing;
     const height = Math.max(...nodes.map(node => node.height)) + GAP + spacing;
     nodes.forEach((node, i) => place(node, frame.x + i % columns * width, frame.y + Math.floor(i / columns) * height));
-  } else if (command === 'layers') {
-    const layers = new Map(layerOrder.map(family => [family, []]));
+  } else if (command.startsWith('layers')) {
+    const standard = ['business', 'application', 'technology'];
+    const order = [...standard, ...layerOrder.filter(family => !standard.includes(family))];
+    const layers = new Map(order.map(family => [family, []]));
     for (const node of nodes) layers.get(node.family)?.push(node);
-    groupPositions(nodes, [...layers].filter(([, row]) => row.length), false, spacing, place);
+    const rows = [...layers].filter(([, row]) => row.length);
+    if (command === 'layers-aligned') {
+      const width = Math.max(...nodes.map(node => node.width)) + spacing;
+      let y = frame.y;
+      for (const [, row] of rows) {
+        row.sort((a, b) => a.x - b.x);
+        row.forEach((node, i) => place(node, frame.x + i * width, y));
+        y += Math.max(...row.map(node => node.height)) + GAP + spacing;
+      }
+    } else {
+      for (const [, row] of rows) row.sort((a, b) => a.x - b.x);
+      groupPositions(nodes, rows, command === 'layers-columns', command === 'layers-compact' ? 18 : spacing, place);
+    }
+  } else if (command === 'sequence') {
+    const participants = nodes.filter(node => ['Lifeline', 'SequenceActor'].includes(node.kind)).sort((a, b) => a.x - b.x);
+    if (participants.length < 2) return false;
+    const position = bounds(participants);
+    let x = position.x;
+    for (const node of participants) {
+      place(node, x, position.y);
+      x += node.width + spacing;
+    }
   } else if (command === 'flow') {
     const ranks = flowGroups(sheet, nodes);
     if (ranks.length === 1) {
@@ -305,7 +389,7 @@ export function arrange(sheet, selection, command, layerOrder) {
 }
 
 export function canNest(node, parent) {
-  return node && parent && !isBpmn(node.family) && !isBpmn(parent.family);
+  return node && parent && notation(node.family) === 'archimate' && notation(parent.family) === 'archimate';
 }
 
 export async function png(sheet) {

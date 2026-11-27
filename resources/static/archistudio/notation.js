@@ -17,15 +17,17 @@ const colors = {
   activity: ['#85c8ff', '#2359a8'],
   event: ['#82dec4', '#14765f'],
   gateway: ['#ffce69', '#975711'],
-  participant: ['#c0a7fa', '#6344a1']
+  participant: ['#c0a7fa', '#6344a1'],
+  sequence: ['#cbdcff', '#405d9d']
 };
 const labels = {
   strategy: 'Стратегия', business: 'Бизнес', application: 'Приложения', technology: 'Технологии и физический слой',
   motivation: 'Мотивация', migration: 'Внедрение и миграция', other: 'Другие элементы',
-  activity: 'Активности', event: 'События', gateway: 'Шлюзы', participant: 'Участники и данные'
+  activity: 'Активности', event: 'События', gateway: 'Шлюзы', participant: 'Участники и данные', sequence: 'Участники и фрагменты'
 };
 export const title = value => String(value ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 export const isBpmn = family => ['activity', 'event', 'gateway', 'participant'].includes(family);
+export const notation = family => family === 'sequence' ? 'sequence' : isBpmn(family) ? 'bpmn' : 'archimate';
 export const familyLabel = family => labels[family] ?? family;
 export const tone = family => colors[family] ?? colors.other;
 
@@ -76,7 +78,8 @@ const kinds = {
   Group: 'grouping', Location: 'location', Pool: 'pool', Lane: 'pool', DataStoreReference: 'data',
   DataObjectReference: 'document', TextAnnotation: 'meaning', SubProcess: 'process', CallActivity: 'process',
   UserTask: 'actor', ServiceTask: 'equipment', ScriptTask: 'document', BusinessRuleTask: 'requirement',
-  SendTask: 'process', ReceiveTask: 'process'
+  SendTask: 'process', ReceiveTask: 'process', SequenceActor: 'actor', Lifeline: 'object',
+  Activation: 'component', InteractionFrame: 'grouping', SequenceNote: 'document'
 };
 
 export function glyph(kind, family) {

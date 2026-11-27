@@ -20,7 +20,8 @@ final class Notation {
         new Group("BPMN · Activities", "activity", "#e9f5ff", "#427bc1", "Task UserTask ServiceTask ManualTask ScriptTask BusinessRuleTask SendTask ReceiveTask SubProcess CallActivity"),
         new Group("BPMN · Events", "event", "#e7f7f4", "#25877b", "StartEvent IntermediateCatchEvent IntermediateThrowEvent EndEvent BoundaryEvent"),
         new Group("BPMN · Gateways", "gateway", "#fff4dc", "#b47a25", "ExclusiveGateway ParallelGateway InclusiveGateway EventBasedGateway ComplexGateway"),
-        new Group("BPMN · Participants & Data", "participant", "#f0edff", "#7765bf", "Pool Lane DataObjectReference DataStoreReference TextAnnotation Group")
+        new Group("BPMN · Participants & Data", "participant", "#f0edff", "#7765bf", "Pool Lane DataObjectReference DataStoreReference TextAnnotation Group"),
+        new Group("Sequence · UML", "sequence", "#cddaff", "#405d9d", "Lifeline SequenceActor Activation InteractionFrame SequenceNote")
     );
 
     static final List<String> ARCHIMATE_LINKS = List.of(
@@ -28,6 +29,8 @@ final class Notation {
         "Influence", "Association", "Triggering", "Flow", "Specialization"
     );
     static final List<String> BPMN_LINKS = List.of("SequenceFlow", "MessageFlow", "DataAssociation");
+
+    static final List<String> SEQUENCE_LINKS = List.of("SynchronousMessage", "AsynchronousMessage", "ReturnMessage", "CreateMessage", "DestroyMessage");
 
     static String title(String type) {
         return type.replaceAll("(?<=[a-z0-9])(?=[A-Z])", " ");

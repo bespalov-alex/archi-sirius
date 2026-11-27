@@ -31,7 +31,8 @@ public class WorkbenchController {
     @GetMapping("/api/archistudio/catalog")
     @ResponseBody
     public Map<String, Object> catalog() {
-        return Map.of("groups", Notation.GROUPS, "archimateLinks", Notation.ARCHIMATE_LINKS, "bpmnLinks", Notation.BPMN_LINKS);
+        return Map.of("groups", Notation.GROUPS, "archimateLinks", Notation.ARCHIMATE_LINKS, "bpmnLinks", Notation.BPMN_LINKS,
+            "sequenceLinks", Notation.SEQUENCE_LINKS);
     }
 
     @GetMapping("/api/archistudio/{context}/sheets")
@@ -43,7 +44,7 @@ public class WorkbenchController {
     @PostMapping("/api/archistudio/{context}/sheets")
     @ResponseBody
     public ResponseEntity<?> create(@PathVariable("context") UUID context, @RequestBody Map<String, String> data) {
-        return dispatch(context, new Workbench.Input(UUID.randomUUID(), "new", null, null, null, null, data.get("name")), true);
+        return dispatch(context, new Workbench.Input(UUID.randomUUID(), "new", data.get("model"), null, null, null, data.get("name")), true);
     }
 
     @PutMapping("/api/archistudio/{context}/sheets/{sheet}")

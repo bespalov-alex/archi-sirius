@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:archimate="http://www.archimatetool.com/archimate"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 name="Order management" id="order-model" version="5.0.0">
+  <folder name="Business" id="business-folder" type="business">
+    <element xsi:type="archimate:BusinessProcess" id="process" name="Prepare order"/>
+    <element xsi:type="archimate:BusinessFunction" id="function" name="Check stock"/>
+    <element xsi:type="archimate:BusinessActor" id="actor" name="Fulfilment team"/>
+  </folder>
+  <folder name="Relations" id="relations-folder" type="relations">
+    <element xsi:type="archimate:AssignmentRelationship" id="assignment" source="actor" target="process" name="Performs"/>
+  </folder>
+  <folder name="Views" id="views-folder" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" id="operations" name="Operations">
+      <child xsi:type="archimate:DiagramObject" id="actor-occurrence" archimateElement="actor">
+        <bounds x="30" y="40" width="130" height="65"/>
+        <sourceConnection xsi:type="archimate:Connection" id="assignment-occurrence" source="actor-occurrence"
+                          target="process-occurrence" archimateRelationship="assignment">
+          <bendpoint startX="112" startY="2" endX="-82" endY="-20"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="process-occurrence" archimateElement="process" fillColor="#ffed88">
+        <bounds x="265" y="40" width="245" height="150"/>
+        <child xsi:type="archimate:DiagramObject" id="function-occurrence" archimateElement="function">
+          <bounds x="20" y="48" width="140" height="65"/>
+        </child>
+      </child>
+    </element>
+  </folder>
+</archimate:model>

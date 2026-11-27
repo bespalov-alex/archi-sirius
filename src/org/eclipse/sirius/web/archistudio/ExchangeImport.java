@@ -1,11 +1,14 @@
 package org.eclipse.sirius.web.archistudio;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.ZipInputStream;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -23,10 +26,13 @@ final class ExchangeImport {
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-        var model = factory.newDocumentBuilder().parse(input).getDocumentElement();
+        var model = factory.newDocumentBuilder().parse(modelXml(input)).getDocumentElement();
+        if (ArchiImport.NAMESPACE.equals(model.getNamespaceURI()) && "model".equals(model.getLocalName())) {
+            return new ArchiImport().read(model);
+        }
         if (!"model".equals(model.getLocalName()) || model.getNamespaceURI() == null
                 || !model.getNamespaceURI().matches(EXCHANGE_NAMESPACE + "3[.][0-2]/?")) {
-            throw new IllegalArgumentException("Expected a The Open Group ArchiMate 3.x Model Exchange XML file.");
+            throw new IllegalArgumentException("Choose an Open Group ArchiMate XML file or an Archi .archimate model.");
         }
 
         var elements = indexed(items(model, "elements", "element"));
@@ -78,6 +84,28 @@ final class ExchangeImport {
             report.add("Sirius Web arranges imported diagrams. Source bounds are recorded as element properties.");
         }
         return new Imported(sheets, report);
+    }
+
+    private InputStream modelXml(InputStream input) throws IOException {
+        var buffered = new BufferedInputStream(input);
+        buffered.mark(4);
+        byte[] signature = buffered.readNBytes(4);
+        buffered.reset();
+        if (signature.length < 4 || signature[0] != 'P' || signature[1] != 'K'
+                || signature[2] != 3 || signature[3] != 4) return buffered;
+        int remaining = 30 * 1024 * 1024;
+        try (var zip = new ZipInputStream(buffered)) {
+            for (int count = 0; count < 128; count++) {
+                var entry = zip.getNextEntry();
+                if (entry == null) break;
+                byte[] bytes = zip.readNBytes(remaining + 1);
+                remaining -= bytes.length;
+                if (remaining < 0) throw new IllegalArgumentException("Compressed Archi model exceeds 30 MB after expansion.");
+                if ("model.xml".equals(entry.getName()) && !entry.isDirectory()) return new ByteArrayInputStream(bytes);
+                zip.closeEntry();
+            }
+        }
+        throw new IllegalArgumentException("The compressed Archi file does not contain model.xml.");
     }
 
     private EObject addNode(EObject sheet, String id, Element concept, Element occurrence) {

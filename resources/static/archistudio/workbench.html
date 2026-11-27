@@ -14,8 +14,8 @@
   <label class="project-label">Проект <select id="projects" aria-label="Проект"></select></label>
   <button id="new-project" class="top-icon" title="Новый проект" aria-label="Новый проект">＋</button>
   <div class="top-actions">
-    <label class="file-action">Импорт XML<input type="file" id="xml-file" accept=".xml,application/xml,text/xml"></label>
-    <label class="file-action">Открыть файл<input type="file" id="model-file" accept=".archisirius,.json,application/json"></label>
+    <label class="file-action">Импорт XML / Archi<input type="file" id="xml-file" accept=".archimate,.xml,application/xml,text/xml"></label>
+    <label class="file-action">Открыть файл<input type="file" id="model-file" accept=".archisirius,.archimate,.xml,.json,application/json,application/xml,text/xml"></label>
     <button id="save-model">Сохранить модель</button>
     <button id="export-png" class="primary">Экспорт PNG</button>
   </div>
@@ -23,13 +23,13 @@
 <main>
   <aside class="sidebar left">
     <section class="diagrams">
-      <div class="panel-header"><h2>Диаграммы</h2><button id="new-diagram" class="icon" title="Новая диаграмма" aria-label="Новая диаграмма">＋</button></div>
+      <div class="panel-header"><h2>Дерево модели</h2><button id="new-diagram" class="icon" title="Новая модель" aria-label="Новая модель">＋</button></div>
       <div id="diagrams" class="diagram-list"></div>
     </section>
     <section class="palette">
       <div class="panel-header"><h2>Палитра</h2></div>
       <div class="segmented" id="palette-tabs" aria-label="Нотация палитры">
-        <button data-mode="archimate" aria-pressed="true">ArchiMate</button><button data-mode="bpmn" aria-pressed="false">BPMN</button>
+        <button data-mode="archimate" aria-pressed="true">ArchiMate</button><button data-mode="bpmn" aria-pressed="false">BPMN</button><button data-mode="sequence" aria-pressed="false">Sequence</button>
       </div>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="palette-search" type="search" placeholder="Найти тип элемента" aria-label="Найти тип элемента"></label>
       <div id="palette-list" class="palette-list"></div>
@@ -50,11 +50,17 @@
           <button data-arrange="size">Уравнять размеры</button>
           <hr>
           <button data-arrange="grid">Разместить по сетке</button>
-          <button data-arrange="layers">Разместить по слоям</button>
+          <button data-arrange="layers">ArchiMate · слои сверху вниз</button>
+          <button data-arrange="layers-compact">ArchiMate · компактные слои</button>
+          <button data-arrange="layers-aligned">ArchiMate · выровненные колонки в слоях</button>
+          <button data-arrange="layers-columns">ArchiMate · слои слева направо</button>
+          <button data-arrange="sequence">Sequence · выровнять участников</button>
           <button data-arrange="flow">Разместить по потоку</button>
         </div>
       </details>
       <button id="connect" aria-pressed="false">Связь</button>
+      <button id="copy" disabled title="Копировать выделенное (⌘C)">Копировать</button>
+      <button id="paste" disabled title="Вставить на холст (⌘V)">Вставить</button>
       <button id="detach" disabled>Извлечь из контейнера</button>
       <button id="remove" disabled>Удалить</button>
       <button id="appearance" class="appearance">Настройки вида</button>
