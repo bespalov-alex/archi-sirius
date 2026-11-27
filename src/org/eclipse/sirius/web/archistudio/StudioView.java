@@ -83,11 +83,11 @@ final class StudioView {
             node.setKeepAspectRatio(true);
             node.getOutsideLabels().add(diagram.newOutsideLabelDescription()
                 .labelExpression("aql:self.name")
-                .style(diagram.newOutsideLabelStyle().fontSize(12).labelColor(ink).build()).build());
+                .style(diagram.newOutsideLabelStyle().fontSize(12).labelColor(ink).borderSize(0).build()).build());
         } else {
             node.setInsideLabel(diagram.newInsideLabelDescription()
                 .labelExpression("aql:'«' + self.kind + '»' + '\\n' + self.name")
-                .style(diagram.newInsideLabelStyle().fontSize(13).labelColor(ink).build()).build());
+                .style(diagram.newInsideLabelStyle().fontSize(13).labelColor(ink).borderSize(0).build()).build());
         }
         return node;
     }
@@ -124,7 +124,7 @@ final class StudioView {
             default -> LineStyle.SOLID;
         };
         var style = diagram.newEdgeStyle().color(line).edgeWidth(2).lineStyle(stroke)
-            .sourceArrowStyle(source).targetArrowStyle(target).fontSize(11).build();
+            .sourceArrowStyle(source).targetArrowStyle(target).fontSize(11).borderSize(0).build();
         var edge = diagram.newEdgeDescription().name(kind)
             .domainType("archistudio::Relationship").isDomainBasedEdge(true)
             .semanticCandidatesExpression("aql:self.relationships->select(r | r.kind = '" + kind + "')")
