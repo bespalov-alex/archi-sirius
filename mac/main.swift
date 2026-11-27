@@ -141,18 +141,24 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         let finish: (NSApplication.ModalResponse) -> Void = { response in
             switch response {
             case .alertFirstButtonReturn:
-                self.browser.callAsyncJavaScript("return await window.archiSiriusSave()", arguments: [:], in: nil,
-                                                 contentWorld: .page) { [weak self] result in
+                Task { @MainActor [weak self] in
                     guard let self else { return }
-                    if case let .success(value) = result, value as? Bool == true {
-                        self.stopBackend(sender)
-                    } else {
-                        self.cancelExit(sender)
-                        let failure = NSAlert()
-                        failure.messageText = "Не удалось сохранить изменения"
-                        if case let .failure(error) = result { failure.informativeText = error.localizedDescription }
-                        failure.beginSheetModal(for: self.window)
+                    var reason: String?
+                    do {
+                        let saved = try await self.browser.callAsyncJavaScript("return await window.archiSiriusSave()",
+                                                    arguments: [:], in: nil, contentWorld: .page)
+                        if saved as? Bool == true {
+                            self.stopBackend(sender)
+                            return
+                        }
+                    } catch {
+                        reason = error.localizedDescription
                     }
+                    self.cancelExit(sender)
+                    let failure = NSAlert()
+                    failure.messageText = "Не удалось сохранить изменения"
+                    if let reason { failure.informativeText = reason }
+                    failure.beginSheetModal(for: self.window)
                 }
             case .alertSecondButtonReturn:
                 self.stopBackend(sender)

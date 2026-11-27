@@ -229,6 +229,40 @@ function undoRedo(redo) {
 $('undo').onclick = () => undoRedo(false);
 $('redo').onclick = () => undoRedo(true);
 
+function historyAfterSave(previous, saved, pending) {
+  const history = journal();
+  const old = new Map(previous.map(sheet => [sheet.id, sheet]));
+  const current = new Map(saved.map(sheet => [sheet.id, sheet]));
+  const updates = new Set(pending.map(entry => entry.sheet.id));
+  function compare(sheet) {
+    const sort = value => value && typeof value === 'object'
+      ? Array.isArray(value) ? value.map(sort) : Object.fromEntries(Object.keys(value).sort().map(key => [key, sort(value[key])]))
+      : value;
+    return JSON.stringify(sort(editableSheet(sheet)));
+  }
+  const savedContents = new Map([...updates].filter(id => current.has(id)).map(id => [id, compare(current.get(id))]));
+  function convert(item) {
+    const frame = new Map(item.frame);
+    for (const id of updates) {
+      const base = current.get(id);
+      const snapshot = frame.get(id)?.sheet ?? old.get(id);
+      // A committed new view is retained. Earlier frames can still undo edits in it.
+      if (!base || !snapshot) { frame.delete(id); continue; }
+      const sheet = { ...snapshot, revision: base.revision, modelId: base.modelId, modelName: base.modelName };
+      if (compare(sheet) === savedContents.get(id)) frame.delete(id);
+      else frame.set(id, { project: state.project.id, sheet });
+    }
+    return { ...item, frame };
+  }
+  history.past = history.past.map(convert);
+  history.future = history.future.map(convert);
+  while (history.past.length && history.past.at(-1).frame.size === 0) history.past.pop();
+  while (history.future.length && history.future.at(-1).frame.size === 0) history.future.pop();
+  history.current = new Map();
+  history.at = 0;
+  history.key = null;
+}
+
 async function flushSave() {
   if (saving || !isDirty() || state.drag) return saving;
   state.busy = true;
@@ -239,9 +273,9 @@ async function flushSave() {
     updates: pending.map(({ sheet }) => ({ revision: sheet.revision, sheet })) }) });
   try {
     const result = await saving;
+    historyAfterSave(state.sheets, result.sheets, pending);
     state.sheets = result.sheets;
     for (const { sheet } of pending) drafts.delete(sheet.id);
-    histories.delete(state.project.id);
     const next = state.sheets.find(sheet => sheet.id === active);
     if (next) state.sheet = editableSheet(next);
     notice('Изменения сохранены.');
@@ -1278,6 +1312,8 @@ function finishPointer(event, cancelled) {
       }
       changed();
     }
+  } else if (drag.type === 'move' && !drag.moved && !cancelled && selection.size > 1) {
+    selectId(drag.id, false);
   } else if (drag.type === 'marquee' && cancelled) {
     selection.clear();
     for (const id of drag.initial) selection.add(id);
