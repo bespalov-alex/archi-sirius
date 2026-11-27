@@ -1,3 +1,4 @@
+import { smartRoute, simplify } from './routing.js';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const center = node => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
 export const gridStep = 22;
@@ -40,7 +41,7 @@ export function timeBase(from, to) {
   return Math.max(from.y + (from.kind === 'Activation' ? 4 : 48), to.y + (to.kind === 'Activation' ? 4 : 48));
 }
 
-export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceIndex = 0) {
+export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceIndex = 0, obstacles = []) {
   const route = link.route ?? emptyRoute();
   if (message(link.kind) && participant(from) && participant(to)) {
     const y = timeBase(from, to) + (route.messageOffset ?? (sequenceIndex * 38 + 20));
@@ -51,6 +52,7 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
     }
     return { points: [source, target], sequence: true };
   }
+  const mode = typeof orthogonal === 'string' ? orthogonal : orthogonal ? 'orthogonal' : 'straight';
   const bends = route.points ?? [];
   const source = sidePoint(from, route.source ?? (from === to && !bends.length
     ? { side: 'right', ratio: .34 } : facing(from, bends[0] ?? center(to), offset)));
@@ -61,12 +63,17 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
     const outside = from.x + from.width + 38;
     return { points: [source, { x: outside, y: source.y }, { x: outside, y: target.y }, target] };
   }
-  if (!orthogonal) return { points: [source, target] };
+  if (mode === "straight") return { points: [source, target] };
+  if (mode === "smart" || mode === "smooth") {
+    return { points: smartRoute(source, target, obstacles.filter(node => node.id !== from.id && node.id !== to.id
+      && !(source.x > node.x && source.x < node.x + node.width && source.y > node.y && source.y < node.y + node.height)
+      && !(target.x > node.x && target.x < node.x + node.width && target.y > node.y && target.y < node.y + node.height))) };
+  }
   const vertical = Math.abs(source.x - target.x) < Math.abs(source.y - target.y);
   const x = (source.x + target.x) / 2;
   const y = (source.y + target.y) / 2;
-  return { points: vertical ? [source, { x: source.x, y }, { x: target.x, y }, target]
-    : [source, { x, y: source.y }, { x, y: target.y }, target] };
+  return { points: simplify(vertical ? [source, { x: source.x, y }, { x: target.x, y }, target]
+    : [source, { x, y: source.y }, { x, y: target.y }, target]) };
 }
 
 export function midpoint(points) {

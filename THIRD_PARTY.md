@@ -3,3 +3,5 @@
 - Eclipse Sirius Web 2026.11.0 and its dependencies are distributed in the original application distribution layout. The Eclipse Public License 2.0 and notices are available with the corresponding source at https://github.com/eclipse-sirius/sirius-web/tree/v2026.11.0.
 - Eclipse Temurin Java 21 is distributed with the bundled runtime's legal notices. See https://adoptium.net/temurin/.
 - PostgreSQL 17.11 binaries for macOS ARM64 are sourced from Zonky Embedded Postgres Binaries. See https://github.com/zonkyio/embedded-postgres-binaries and https://www.postgresql.org/about/licence/.
+
+- The ArchiMate 3.2 relationship matrix, serialized as JSON, is derived from the Archi project (Eclipse Public License 2.0). Corresponding sources at commit `9826e95b764aa1072ddb54b0e5b36835ec5a9bef`: [matrix](https://github.com/archimatetool/archi/blob/9826e95b764aa1072ddb54b0e5b36835ec5a9bef/com.archimatetool.model/model/relationships.xml), [keys](https://github.com/archimatetool/archi/blob/9826e95b764aa1072ddb54b0e5b36835ec5a9bef/com.archimatetool.model/model/relationships-keys.xml), [license](https://www.eclipse.org/legal/epl-2.0/).

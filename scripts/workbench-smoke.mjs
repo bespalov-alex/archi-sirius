@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { arrange } from '../resources/static/archistudio/diagram.js';
+import { arrange, depths } from '../resources/static/archistudio/diagram.js';
 const [, , origin, fixture] = process.argv;
 
 async function json(path, method = 'GET', data, expected = 200) {
@@ -55,7 +55,7 @@ const nested = {
 sheet.nodes.push(nested);
 const add = {
     id: crypto.randomUUID(), name: '', documentation: '', externalId: '', kind: 'Aggregation',
-    source: parent.id, target: nested.id, nested: true,
+    source: parent.id, target: nested.id, nested: true, details: null,
     route: { points: [{ x: 210, y: 305 }], source: { side: 'bottom', ratio: .6 }, target: null, messageOffset: null }
 };
 sheet.links.push(add);
@@ -122,3 +122,33 @@ const flow = { nodes: [task('end', 20, 10), task('start', 125, 70)], appearance:
 assert(arrange(flow, new Set(), 'flow', []));
 assert(flow.nodes[1].x < flow.nodes[0].x);
 console.log('Verified four ArchiMate layouts and left-to-right process flow.');
+
+const source = renamed.sheets.find(item => item.id === additional.id);
+const archived = { ...source,
+  details: { folder: ['Domain', 'Processes'] },
+  folders: [{ section: 'views', path: ['Domain', 'Processes'] }],
+  appearance: { ...source.appearance, routing: 'smooth' } };
+const other = { ...source.nodes[0], id: crypto.randomUUID(), name: 'Document', kind: 'DataObject', family: 'application',
+  concept: crypto.randomUUID(), details: { label: 'Visible\ncaption', properties: [{ key: 'team', value: 'Data' }] } };
+archived.nodes.push(other);
+const validEdge = { id: crypto.randomUUID(), source: source.nodes[0].id, target: other.id, kind: 'Association',
+  nested: false, name: '', documentation: '', externalId: '', route: null, details: { label: 'Main\nconnection' } };
+const edgeEndpoint = { ...validEdge, id: crypto.randomUUID(), source: validEdge.id, details: null };
+archived.links.push(validEdge, edgeEndpoint);
+const batch = await json(context + '/commit', 'POST', { active: archived.id, updates: [{ revision: archived.revision, sheet: archived }] });
+const committed = batch.sheets.find(sheet => sheet.id === archived.id);
+assert.equal(committed.links.find(link => link.id === edgeEndpoint.id).source, validEdge.id);
+assert.equal(committed.nodes.find(node => node.id === other.id).details.label, 'Visible\ncaption');
+assert.deepEqual(committed.details.folder, ['Domain', 'Processes']);
+assert.equal(committed.appearance.routing, 'smooth');
+committed.links.push({ ...validEdge, kind: 'SequenceFlow', id: crypto.randomUUID() });
+await json(context + '/commit', 'POST', { active: committed.id, updates: [{ revision: committed.revision, sheet: committed }] }, 400);
+assert.equal(depths(Array.from({ length: 130 }, (_, index) => ({ id: index.toString(), parent: index ? String(index - 1) : null }))).get('129'), 129);
+
+const draftId = crypto.randomUUID();
+const newDraft = { ...source, id: draftId, revision: '', modelId: 'draft:' + crypto.randomUUID(), modelName: 'Draft model',
+    nodes: [], links: [] };
+const draftResult = await json(context + '/commit', 'POST', { active: draftId, updates: [{ revision: '', sheet: newDraft }] });
+const savedDraft = draftResult.sheets.find(sheet => sheet.id === draftId);
+assert(savedDraft?.modelId && !savedDraft.modelId.startsWith('draft:'));
+console.log('Verified atomic draft commits, folders, multiline labels, edge endpoints, relationship validation and 130 levels of nesting.');

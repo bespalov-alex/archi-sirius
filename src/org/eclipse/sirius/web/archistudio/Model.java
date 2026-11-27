@@ -20,8 +20,10 @@ final class Model {
             attribute(type, "name");
             attribute(type, "externalId");
             attribute(type, "documentation");
+            attribute(type, "details");
         }
         attribute(SHEET, "appearance");
+        attribute(SHEET, "folders");
         for (var field : List.of("x", "y", "width", "height", "presentation", "style", "concept")) {
             attribute(NODE, field);
         }
@@ -36,6 +38,8 @@ final class Model {
         reference(NODE, "parent", NODE, false, false);
         reference(LINK, "source", NODE, false, false);
         reference(LINK, "target", NODE, false, false);
+        reference(LINK, "sourceLink", LINK, false, false);
+        reference(LINK, "targetLink", LINK, false, false);
         EcoreUtil.freeze(PACKAGE);
     }
 

@@ -1,12 +1,19 @@
 import { svg } from './notation.js';
-import { linkGeometry, midpoint, sidePoint } from './geometry.js';
+import { midpoint, sidePoint } from './geometry.js';
 
-export function controls(sheet, selection, zoom, drag, scene) {
+export function controls(sheet, selection, zoom, drag, layouts) {
   const overlay = svg('g', { 'data-editor-controls': '' });
   if (!sheet) return overlay;
   const scale = 1 / zoom;
   const radius = 4.7 * scale;
   const outline = { fill: '#fff', stroke: '#244fd1', 'stroke-width': 1.55 * scale };
+  if (drag?.type === 'marquee') {
+    const point = drag.pointerPosition;
+    overlay.append(svg('rect', { x: Math.min(drag.start.x, point.x), y: Math.min(drag.start.y, point.y),
+      width: Math.abs(point.x - drag.start.x), height: Math.abs(point.y - drag.start.y), fill: '#315fe52b',
+      stroke: '#244fd1', 'stroke-width': scale, 'pointer-events': 'none' }));
+    return overlay;
+  }
   if (drag?.type === 'connect') {
     const origin = drag.origin;
     const pointer = drag.pointerPosition;
@@ -33,12 +40,9 @@ export function controls(sheet, selection, zoom, drag, scene) {
     return overlay;
   }
   const link = sheet.links.find(item => item.id === id);
-  const rendered = [...scene.querySelectorAll('[data-link]')].find(element => element.dataset.link === id);
-  if (!link || !rendered) return overlay;
-  const source = sheet.nodes.find(item => item.id === link.source);
-  const target = sheet.nodes.find(item => item.id === link.target);
-  const { points, sequence } = linkGeometry(link, source, target, sheet.appearance.orthogonal,
-    Number(rendered.dataset.offset), Number(rendered.dataset.sequenceIndex));
+  const layout = layouts.get(id);
+  if (!link || !layout) return overlay;
+  const { points, sequence } = layout;
   const handle = (point, attrs) => svg('circle', { ...outline, cx: point.x, cy: point.y, r: radius, 'data-control-link': id, ...attrs });
   if (sequence) {
     overlay.append(handle(midpoint(points), { 'data-route-time': '', 'aria-label': 'Перенести сообщение по времени' }));
@@ -46,8 +50,14 @@ export function controls(sheet, selection, zoom, drag, scene) {
   }
   overlay.append(handle(points[0], { 'data-route-anchor': 'source', 'aria-label': 'Точка начала связи' }),
     handle(points.at(-1), { 'data-route-anchor': 'target', 'aria-label': 'Точка конца связи' }));
-  if (!link.route?.points?.length) {
-    overlay.append(handle(midpoint(points), { 'data-insert-bend': '', 'aria-label': 'Добавить изгиб протягиванием' }));
+  const middle = midpoint(points);
+  overlay.append(handle({ x: middle.x, y: middle.y - 15 * scale },
+    { 'data-connect-edge': '', fill: '#e8efff', 'aria-label': 'Связать с этой связью' }));
+  for (let index = 0; index < points.length - 1; index++) {
+    const a = points[index], b = points[index + 1];
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 25 * scale) continue;
+    overlay.append(handle({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      { 'data-insert-bend': index, fill: '#eef4ff', 'aria-label': 'Добавить изгиб протягиванием' }));
   }
   for (const [i, point] of (link.route?.points ?? []).entries()) {
     overlay.append(handle(point, { 'data-bend': i, 'aria-label': 'Переместить точку изгиба ' + (i + 1) }));

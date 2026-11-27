@@ -1,7 +1,9 @@
 import { glyph, familyLabel, notation, svg, title, tone } from './notation.js';
-import { ancestry, arrange, bounds, canNest, drawing, expandContainers, extendLifelines, measure, moveBranch, normalize, png } from './diagram.js';
-import { emptyRoute, gridStep, linkGeometry, message, nearestSegment, nearestSide, participant, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
+import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
+import { emptyRoute, gridStep, message, midpoint, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
 import { controls } from './editor-controls.js';
+import { compatibleType, relationshipChoices } from './relationship-rules.js';
+import { simplify } from './routing.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('diagram');
@@ -10,9 +12,9 @@ const selection = new Set();
 const state = {
   projects: [], project: null, sheet: null, sheets: [], catalog: null,
   palette: 'archimate', tool: null, linkFrom: null, hover: null, drag: null,
-  camera: { x: 0, y: 0, zoom: 1 }, generation: 0, saved: 0, busy: false
+  camera: { x: 0, y: 0, zoom: 1 }, busy: false
 };
-let saveTimer, saving, toastTimer, submitDialog, clipboard;
+let saving, toastTimer, submitDialog, clipboard;
 const expandedModels = new Map();
 
 function html(tag, content, attributes = {}) {
@@ -120,7 +122,6 @@ async function createProject(name, withSheet = true) {
   await openProject(result.project, true);
 }
 async function openProject(project, focusFirst = false) {
-  await flushSave();
   state.busy = true;
   try {
     const result = await request('/api/archistudio/' + project.currentEditingContext.id + '/sheets');
@@ -128,69 +129,174 @@ async function openProject(project, focusFirst = false) {
     remember('project', project.id);
     state.sheets = result.sheets;
     const preferred = !focusFirst && recall('sheet.' + project.id);
-    chooseSheet(state.sheets.find(sheet => sheet.id === preferred) ?? state.sheets[0]);
+    chooseSheet(visibleSheets().find(sheet => sheet.id === preferred) ?? visibleSheets()[0]);
   } finally {
     state.busy = false;
     render();
   }
 }
 function chooseSheet(sheet) {
-  state.sheet = sheet ? normalize(structuredClone(sheet)) : null;
+  state.sheet = sheet ? editableSheet(drafts.get(sheet.id)?.sheet ?? sheet) : null;
   if (sheet) remember('sheet.' + state.project.id, sheet.id);
-  state.generation = state.saved = 0;
   selection.clear();
   cancelTool();
   fit();
   render();
 }
-async function newDiagram(name, model = null) {
-  await flushSave();
+async function newDiagram(name, model = null, folder = []) {
+  if (!name) return;
   if (!state.project) await createProject(name, false);
-  const result = await request(endpoint(), { method: 'POST', body: JSON.stringify({ name, model }) });
-  state.sheets = result.sheets;
-  chooseSheet(state.sheets.find(sheet => sheet.id === result.active));
+  const previous = state.sheet?.id ?? null;
+  const reference = visibleSheets().find(sheet => sheet.modelId === model);
+  const sheet = { id: crypto.randomUUID(), name, documentation: '', externalId: '', readOnly: false,
+    modelId: model ?? 'draft:' + crypto.randomUUID(), modelName: reference?.modelName ?? name, revision: '',
+    appearance: { mode: 'classic', captions: true, grid: true, orthogonal: true, spacing: 44, routing: 'smart' },
+    details: { folder }, folders: [], nodes: [], links: [] };
+  journal().active = previous;
+  chooseSheet(sheet);
+  changed();
+  render();
 }
-function isDirty() { return state.saved !== state.generation; }
-function changed() {
-  state.generation++;
-  $('save-status').textContent = 'Сохранение…';
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(run(flushSave), 350);
+const drafts = new Map();
+const histories = new Map();
+const closedModels = new Map();
+function journal() {
+  const id = state.project?.id;
+  if (!histories.has(id)) histories.set(id, { past: [], future: [], current: new Map(), active: null, at: 0, key: null });
+  return histories.get(id);
 }
-function flushSave() {
-  clearTimeout(saveTimer);
-  saving ??= drainSave().finally(() => { saving = null; });
-  return saving;
+function projectDrafts() {
+  return [...drafts.values()].filter(entry => entry.project === state.project?.id);
 }
-async function drainSave() {
-  while (state.sheet && isDirty() && !state.drag) {
-    const current = state.sheet;
-    const generation = state.generation;
-    const update = { revision: current.revision, sheet: current };
-    try {
-      const result = await request(endpoint('/sheets/' + encodeURIComponent(current.id)),
-        { method: 'PUT', body: JSON.stringify(update) });
-      const next = result.sheets.find(sheet => sheet.id === current.id);
-      state.sheets = result.sheets;
-      current.revision = next.revision;
-      state.saved = generation;
-      renderDiagramList();
-      $('save-status').textContent = isDirty() ? 'Сохранение…' : 'Сохранено';
-    } catch (error) {
-      $('save-status').textContent = 'Ошибка сохранения';
-      throw error;
-    }
+function visibleSheets() {
+  const result = new Map(state.sheets.map(sheet => [sheet.id, sheet]));
+  for (const { sheet } of projectDrafts()) result.set(sheet.id, sheet);
+  return [...result.values()].filter(sheet => !closedModels.get(state.project?.id)?.has(sheet.modelId));
+}
+function editableSheet(value) {
+  const sheet = normalize(structuredClone(value));
+  sheet.folders ??= [];
+  return sheet;
+}
+function saveIndicator() {
+  $('save-status').textContent = state.busy ? 'Загрузка…' : state.sheet?.readOnly ? 'Только чтение'
+    : projectDrafts().length ? 'Есть несохранённые изменения' : state.sheet ? 'Сохранено' : '';
+  $('save-changes').disabled = !projectDrafts().length || state.busy;
+  const history = journal();
+  $('undo').disabled = !history.past.length || state.busy;
+  $('redo').disabled = !history.future.length || state.busy;
+}
+function captureDrafts(sheets, key = null) {
+  const history = journal();
+  if (!key || history.key !== key || Date.now() - history.at > 550) {
+    history.past.push({ frame: history.current, active: history.active });
+    if (history.past.length > 100) history.past.shift();
+  }
+  history.future.length = 0;
+  history.current = new Map(history.current);
+  history.active = state.sheet?.id;
+  history.key = key;
+  history.at = Date.now();
+  for (const sheet of sheets) {
+    const entry = { project: state.project.id, sheet: structuredClone(sheet) };
+    drafts.set(sheet.id, entry);
+    history.current.set(sheet.id, entry);
+  }
+  saveIndicator();
+}
+function isDirty() { return projectDrafts().length > 0; }
+function changed(key = null) { if (state.sheet) captureDrafts([state.sheet], key); }
+function undoRedo(redo) {
+  if (state.busy || state.drag) return;
+  const history = journal();
+  const from = redo ? history.future : history.past;
+  const to = redo ? history.past : history.future;
+  const previous = from.pop();
+  if (!previous) return;
+  to.push({ frame: history.current, active: state.sheet?.id });
+  for (const entry of projectDrafts()) drafts.delete(entry.sheet.id);
+  for (const [id, entry] of previous.frame) drafts.set(id, entry);
+  history.current = previous.frame;
+  history.active = previous.active;
+  history.key = null;
+  const options = visibleSheets();
+  const current = options.find(sheet => sheet.id === previous.active) ?? options.find(sheet => sheet.id === state.sheet?.id) ?? options[0];
+  const camera = state.camera;
+  chooseSheet(current);
+  state.camera = camera;
+  renderCanvas();
+}
+$('undo').onclick = () => undoRedo(false);
+$('redo').onclick = () => undoRedo(true);
+
+async function flushSave() {
+  if (saving || !isDirty() || state.drag) return saving;
+  state.busy = true;
+  saveIndicator();
+  const pending = projectDrafts();
+  const active = state.sheet?.id;
+  saving = request(endpoint('/commit'), { method: 'POST', body: JSON.stringify({ active,
+    updates: pending.map(({ sheet }) => ({ revision: sheet.revision, sheet })) }) });
+  try {
+    const result = await saving;
+    state.sheets = result.sheets;
+    for (const { sheet } of pending) drafts.delete(sheet.id);
+    histories.delete(state.project.id);
+    const next = state.sheets.find(sheet => sheet.id === active);
+    if (next) state.sheet = editableSheet(next);
+    notice('Изменения сохранены.');
+  } finally {
+    saving = null;
+    state.busy = false;
+    render();
   }
 }
+
+function closeModel(modelId) {
+  if (state.busy) return;
+  const affected = projectDrafts().filter(entry => entry.sheet.modelId === modelId);
+  const close = () => {
+    if (!closedModels.has(state.project.id)) closedModels.set(state.project.id, new Set());
+    closedModels.get(state.project.id).add(modelId);
+    for (const { sheet } of affected) drafts.delete(sheet.id);
+    const history = journal();
+    const belongs = entry => entry.project !== state.project.id || entry.sheet.modelId !== modelId;
+    const prune = frame => new Map([...frame].filter(([, entry]) => belongs(entry)));
+    history.current = prune(history.current);
+    for (const item of [...history.past, ...history.future]) item.frame = prune(item.frame);
+    if (state.sheet?.modelId === modelId) chooseSheet(visibleSheets()[0]);
+    else render();
+  };
+  if (!affected.length) { close(); return; }
+  showDialog('Закрыть модель', [html('p', 'Несохранённые изменения этой модели будут отброшены.', { class: 'quiet' })],
+    close, 'Закрыть без сохранения');
+}
+
 window.addEventListener('beforeunload', event => {
-  if (isDirty()) { event.preventDefault(); event.returnValue = ''; }
+  if (drafts.size) { event.preventDefault(); event.returnValue = ''; }
 });
+window.archiSiriusHasUnsaved = () => drafts.size > 0;
+window.archiSiriusUndo = redo => {
+  if (editingText(document.activeElement)) document.execCommand(redo ? 'redo' : 'undo');
+  else undoRedo(redo);
+};
+window.archiSiriusSave = async () => {
+  // Other projects keep independent drafts while the user switches between them.
+  const original = state.project;
+  for (const project of state.projects) {
+    if (![...drafts.values()].some(entry => entry.project === project.id)) continue;
+    if (state.project?.id !== project.id) await openProject(project);
+    await flushSave();
+  }
+  if (original && state.project?.id !== original.id) await openProject(original);
+  return drafts.size === 0;
+};
+$('save-changes').onclick = run(flushSave);
 
 async function openFile(control, format) {
   const file = control.files[0];
   if (!file) return;
   control.value = '';
-  await flushSave();
   if (/\.(archimate|xml)$/i.test(file.name)) format = 'xml';
   if (!state.project) await createProject(file.name.replace(/\.[^.]+$/, '') || 'Импорт', false);
   state.busy = true;
@@ -237,8 +343,7 @@ $('projects').onchange = run(event => openProject(state.projects.find(item => it
 $('xml-file').onchange = run(() => openFile($('xml-file'), 'xml'));
 $('model-file').onchange = run(() => openFile($('model-file'), 'model'));
 $('save-model').onclick = run(async () => {
-  await flushSave();
-  const file = { format: 'archi-sirius', version: 1, sheets: state.sheets };
+  const file = { format: 'archi-sirius', version: 1, sheets: visibleSheets() };
   const saved = await saveFile(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }), filename(state.project.name) + '.archisirius');
   if (saved !== false) notice('Файл модели сохранён.');
 });
@@ -254,10 +359,108 @@ function renderProjects() {
   $('projects').replaceChildren(...options);
   if (state.project) $('projects').value = state.project.id;
 }
+const sectionNames = { views: 'Views', archimate: 'ArchiMate', bpmn: 'BPMN', sequence: 'Sequence' };
+const defaultArchimateFolders = {
+  strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology',
+  motivation: 'Motivation', migration: 'Implementation & Migration', other: 'Other'
+};
+const VIEW_DRAG = 'application/x-archisirius-view';
+
+function pathOf(node) {
+  if (node.details?.folder) return node.details.folder;
+  return notation(node.family) === 'archimate' ? [defaultArchimateFolders[node.family] ?? 'Other'] : [familyLabel(node.family)];
+}
+function placement(node, modelId) {
+  const same = modelId === state.sheet.modelId;
+  return { kind: node.kind, family: node.family, name: node.name, documentation: node.documentation,
+    externalId: same ? node.externalId : '', ...(same ? { concept: node.concept } : {}),
+    presentation: node.presentation, style: structuredClone(node.style), details: { ...structuredClone(node.details), z: null } };
+}
+function draftTarget(sheet) {
+  return state.sheet?.id === sheet.id ? state.sheet : editableSheet(sheet);
+}
+function storeViews(values) {
+  if (values.length) captureDrafts(values);
+  renderDiagramList();
+  renderSelection();
+}
+function createFolder(modelId, section, path) {
+  const owner = visibleSheets().find(sheet => sheet.modelId === modelId && !sheet.readOnly);
+  if (!owner) return;
+  namedDialog('Новая папка', '', name => {
+    if (!name) return;
+    const target = draftTarget(owner);
+    const nested = [...path, name];
+    if (!target.folders.some(item => item.section === section && JSON.stringify(item.path) === JSON.stringify(nested))) {
+      target.folders.push({ section, path: nested });
+      storeViews([target]);
+    }
+  });
+}
+function moveToFolder(model, section, path, data) {
+  if (data.model !== model) return;
+  const changedSheets = [];
+  for (const source of visibleSheets().filter(sheet => sheet.modelId === model && !sheet.readOnly)) {
+    const sheet = draftTarget(source);
+    if (section === 'views' && data.id === sheet.id) {
+      sheet.details = { ...sheet.details, folder: path };
+      changedSheets.push(sheet);
+    } else if (section !== 'views') {
+      const nodes = sheet.nodes.filter(node => node.concept === data.concept && notation(node.family) === section);
+      for (const node of nodes) node.details = { ...node.details, folder: path };
+      if (nodes.length) changedSheets.push(sheet);
+    }
+  }
+  storeViews(changedSheets);
+}
+function folderBranch(model, section, item, depth = 0) {
+  const lookup = model + '/' + section + '/' + JSON.stringify(item.path);
+  const details = html('details', null, { class: depth ? 'model-branch model-folder' : 'model-branch' });
+  details.open = expandedModels.get(lookup) ?? (depth === 0 && section === 'views' || item.active);
+  details.ontoggle = () => { if (details.isConnected) expandedModels.set(lookup, details.open); };
+  const summary = html('summary', depth ? item.path.at(-1) : sectionNames[section]);
+  details.append(summary);
+  const actions = html('div', null, { class: 'folder-actions' });
+  actions.append(button('＋ Папка', () => createFolder(model, section, item.path), { title: 'Создать вложенную папку' }));
+  if (section === 'views' && depth) {
+    actions.append(button('＋ Вид', () => namedDialog('Новое представление', '', name => newDiagram(name, model, item.path))));
+  }
+  details.append(actions, ...item.items);
+  for (const child of item.children.values()) details.append(folderBranch(model, section, child, depth + 1));
+  const format = section === 'views' ? VIEW_DRAG : CONCEPT_DRAG;
+  summary.ondragover = event => {
+    if (!event.dataTransfer.types.includes(format)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    details.dataset.drop = '';
+    event.dataTransfer.dropEffect = 'move';
+  };
+  summary.ondragleave = () => delete details.dataset.drop;
+  summary.ondrop = event => {
+    const payload = event.dataTransfer.getData(format);
+    if (!payload) return;
+    event.preventDefault();
+    event.stopPropagation();
+    delete details.dataset.drop;
+    moveToFolder(model, section, item.path, JSON.parse(payload));
+  };
+  return details;
+}
+function folderTree() { return { path: [], children: new Map(), items: [], active: false }; }
+function insertFolder(tree, path, item = null, active = false) {
+  let branch = tree;
+  branch.active ||= active;
+  for (const name of path ?? []) {
+    if (!branch.children.has(name)) branch.children.set(name, { ...folderTree(), path: [...branch.path, name] });
+    branch = branch.children.get(name);
+    branch.active ||= active;
+  }
+  if (item) branch.items.push(item);
+}
 function renderDiagramList() {
   const container = $('diagrams');
   const groups = new Map();
-  for (const sheet of state.sheets) {
+  for (const sheet of visibleSheets()) {
     if (!groups.has(sheet.modelId)) groups.set(sheet.modelId, []);
     groups.get(sheet.modelId).push(sheet);
   }
@@ -267,64 +470,62 @@ function renderDiagramList() {
     const first = sheets[0];
     const model = html('details', null, { 'data-model': modelId });
     model.open = expandedModels.get(modelId) ?? active;
-    model.ontoggle = () => {
-      if (model.isConnected) expandedModels.set(modelId, model.open);
-    };
-    const add = button('＋ Вид', event => {
-      event.preventDefault();
-      namedDialog('Новое представление', '', name => newDiagram(name, modelId));
-    }, { class: 'add-view', title: 'Добавить представление', 'aria-label': 'Добавить представление в ' + first.modelName });
-    add.disabled = first.readOnly || state.busy;
-    const titleRow = html('summary', null, { class: 'model-title' });
-    titleRow.append(html('span', first.modelName, { title: first.modelName }), add);
-    model.append(titleRow);
-    const viewList = html('details', null, { class: 'model-branch', open: '' });
-    viewList.append(html('summary', 'Представления'));
-    for (const sheet of sheets) {
-      viewList.append(button(sheet.name, run(async () => {
-        if (state.busy || sheet.id === state.sheet?.id) return;
-        await flushSave();
-        chooseSheet(state.sheets.find(item => item.id === sheet.id));
-      }), { 'aria-current': String(sheet.id === state.sheet?.id), title: sheet.name, 'data-view': sheet.id }));
-    }
-    const elements = html('details', null, { class: 'model-branch' });
-    elements.open = expandedModels.get(modelId + ':elements') ?? false;
-    elements.ontoggle = () => {
-      if (elements.isConnected) expandedModels.set(modelId + ':elements', elements.open);
-    };
-    elements.append(html('summary', 'Элементы'));
+    model.ontoggle = () => { if (model.isConnected) expandedModels.set(modelId, model.open); };
+    const label = html('summary', null, { class: 'model-title' });
+    label.append(html('span', first.modelName, { title: first.modelName }),
+      button('＋ Вид', event => { event.preventDefault(); namedDialog('Новое представление', '', name => newDiagram(name, modelId)); },
+        { class: 'add-view', title: 'Добавить представление', 'aria-label': 'Добавить представление в ' + first.modelName }),
+      button('×', event => { event.preventDefault(); closeModel(modelId); },
+        { class: 'add-view', title: 'Закрыть модель', 'aria-label': 'Закрыть модель ' + first.modelName }));
+    model.append(label);
+    const trees = Object.fromEntries(Object.keys(sectionNames).map(section => [section, folderTree()]));
     const concepts = new Map();
     for (const sheet of sheets) {
+      for (const folder of sheet.folders ?? []) if (trees[folder.section]) insertFolder(trees[folder.section], folder.path);
+      const view = button(sheet.name, () => {
+        if (!state.busy && sheet.id !== state.sheet?.id) chooseSheet(sheet);
+      }, { 'aria-current': String(sheet.id === state.sheet?.id), title: sheet.name, 'data-view': sheet.id, draggable: 'true' });
+      view.ondragstart = event => {
+        event.dataTransfer.setData(VIEW_DRAG, JSON.stringify({ model: modelId, id: sheet.id }));
+        event.dataTransfer.effectAllowed = 'move';
+      };
+      insertFolder(trees.views, sheet.details?.folder, view, sheet.id === state.sheet?.id);
       for (const node of (sheet.id === state.sheet?.id ? state.sheet.nodes : sheet.nodes)) {
         if (!concepts.has(node.concept)) concepts.set(node.concept, node);
       }
     }
-    for (const [kind, caption] of [['archimate', 'ArchiMate'], ['bpmn', 'BPMN'], ['sequence', 'Sequence']]) {
-      const matches = [...concepts.values()].filter(node => notation(node.family) === kind);
-      if (!matches.length) continue;
-      const branch = html('details', null, { class: 'model-branch', open: '' });
-      branch.append(html('summary', caption));
-      for (const node of matches) {
-        const row = paletteItem(node.kind, node.family, node.name || title(node.kind), () => {
-          if (!canEdit() || state.sheet.modelId !== modelId) return;
-          const occurrence = state.sheet.nodes.find(item => item.concept === node.concept);
-          if (occurrence) jump(occurrence);
-          else {
-            state.tool = { kind: node.kind, family: node.family, name: node.name, documentation: node.documentation,
-              externalId: node.externalId, concept: node.concept, presentation: node.presentation, style: node.style };
-            state.linkFrom = null;
-            updateToolbar();
-          }
-        }, 'palette-item');
-        branch.append(row);
-      }
-      elements.append(branch);
+    for (const node of concepts.values()) {
+      const row = paletteItem(node.kind, node.family, caption(node) || title(node.kind), () => {
+        if (!canEdit()) return;
+        const occurrence = state.sheet.modelId === modelId && state.sheet.nodes.find(item => item.concept === node.concept);
+        if (occurrence) jump(occurrence);
+        else {
+          state.tool = placement(node, modelId);
+          state.linkFrom = null;
+          updateToolbar();
+        }
+      }, 'palette-item');
+      row.draggable = true;
+      row.ondragstart = event => {
+        event.dataTransfer.setData(CONCEPT_DRAG, JSON.stringify({ concept: node.concept, model: modelId }));
+        event.dataTransfer.effectAllowed = 'copyMove';
+      };
+      insertFolder(trees[notation(node.family)], pathOf(node), row);
     }
-    model.append(viewList, elements);
+    for (const [section, tree] of Object.entries(trees)) model.append(folderBranch(modelId, section, tree));
     list.push(model);
+  }
+  const closed = closedModels.get(state.project?.id);
+  const hidden = new Map(state.sheets.filter(sheet => closed?.has(sheet.modelId)).map(sheet => [sheet.modelId, sheet]));
+  if (hidden.size) {
+    const history = html('details', null, { class: 'model-branch', open: '' });
+    history.append(html('summary', 'Закрытые модели'));
+    for (const [id, sheet] of hidden) history.append(button(sheet.modelName, () => { closed.delete(id); chooseSheet(sheet); }));
+    list.push(history);
   }
   container.replaceChildren(...list);
 }
+
 function paletteItem(kind, family, label, handler, className) {
   const item = button(null, handler, { class: className, title: label });
   const [fill, border] = tone(family);
@@ -396,20 +597,21 @@ function renderNavigator() {
       if (!children.has(node.parent)) children.set(node.parent, []);
       children.get(node.parent).push(node);
     }
-    const append = (node, depth) => {
-      if (seen.has(node.id)) return;
+    const ids = new Set(nodes.map(node => node.id));
+    const pending = nodes.filter(node => !ids.has(node.parent)).reverse().map(node => ({ node, depth: 0 }));
+    while (pending.length) {
+      const { node, depth } = pending.pop();
+      if (seen.has(node.id)) continue;
       seen.add(node.id);
-      const name = node.name || title(node.kind);
-      if (!query || (name + ' ' + title(node.kind)).toLowerCase().includes(query)) {
+      const name = caption(node) || title(node.kind);
+      if (!query || (name + ' ' + node.name + ' ' + title(node.kind)).toLowerCase().includes(query)) {
         const row = paletteItem(node.kind, node.family, name, () => jump(node), 'nav-row');
         row.style.paddingLeft = Math.min(50, 6 + depth * 13) + 'px';
         row.setAttribute('aria-current', String(selection.has(node.id)));
         section.append(row);
       }
-      for (const child of children.get(node.id) ?? []) append(child, depth + 1);
-    };
-    const ids = new Set(nodes.map(node => node.id));
-    for (const node of nodes) if (!ids.has(node.parent)) append(node, 0);
+      pending.push(...[...(children.get(node.id) ?? [])].reverse().map(item => ({ node: item, depth: depth + 1 })));
+    }
     if (section.children.length > 1) groups.push(section);
   }
   const byId = new Map(state.sheet.nodes.map(node => [node.id, node]));
@@ -418,7 +620,7 @@ function renderNavigator() {
   for (const link of state.sheet.links) {
     const source = byId.get(link.source)?.name;
     const target = byId.get(link.target)?.name;
-    const label = (link.name || title(link.kind)) + ' · ' + source + ' → ' + target;
+    const label = (caption(link) || title(link.kind)) + ' · ' + source + ' → ' + target;
     if (query && !label.toLowerCase().includes(query)) continue;
     links.append(button(label, () => {
       selection.clear();
@@ -453,12 +655,78 @@ function colorField(label, value, defaultColor, onColor) {
   root.append(html('span', label), ramp, row);
   return root;
 }
+function propertiesEditor(object, update) {
+  const root = html('div', null, { class: 'property-list' });
+  root.append(html('h2', 'Пользовательские свойства'));
+  const list = html('div', null, { class: 'property-list' });
+  const add = button('＋ Свойство', () => {
+    if (!canEdit()) return;
+    addRow({ key: '', value: '' }, list.children.length);
+    list.lastElementChild?.querySelector('input')?.focus();
+  });
+  const collect = key => {
+    object.details = { ...object.details, properties: [...list.children].map(line => ({
+      key: line.querySelector('input').value, value: line.querySelector('textarea').value
+    })).filter(item => item.key || item.value) };
+    update(key);
+  };
+  function addRow(entry, i) {
+    const row = html('div', null, { class: 'property-line' });
+    const key = input('property-key', entry.key);
+    key.placeholder = 'Ключ';
+    key.maxLength = 500;
+    key.setAttribute('aria-label', 'Ключ свойства');
+    const value = html('textarea', entry.value, { name: 'property-value', placeholder: 'Значение', 'aria-label': 'Значение свойства' });
+    key.oninput = value.oninput = () => collect('properties:' + i);
+    row.append(key, value, button('×', () => { row.remove(); collect(null); }, { 'aria-label': 'Удалить свойство' }));
+    list.append(row);
+  }
+  for (const [i, property] of (object.details?.properties ?? []).entries()) addRow(property, i);
+  root.append(list, add);
+  return root;
+}
+
+function changeEntityType(node, kind) {
+  const group = state.catalog.groups.find(item => notation(item.key) === notation(node.family) && item.types.includes(kind));
+  if (!group || kind === node.kind) return;
+  const changes = [];
+  let converted = 0;
+  for (const source of visibleSheets().filter(sheet => sheet.modelId === state.sheet.modelId && !sheet.readOnly)) {
+    const sheet = draftTarget(source);
+    const affected = new Set(sheet.nodes.filter(item => item.concept === node.concept).map(item => item.id));
+    if (!affected.size) continue;
+    for (const current of sheet.nodes.filter(item => affected.has(item.id))) {
+      current.kind = kind;
+      current.family = group.key;
+    }
+    const endpoints = new Map(sheet.nodes.map(item => [item.id, item]));
+    for (const link of sheet.links.filter(link => affected.has(link.source) || affected.has(link.target))) {
+      const compatible = compatibleType(link.kind, relationshipChoices(endpoints.get(link.source), endpoints.get(link.target), state.catalog));
+      if (compatible && compatible !== link.kind) {
+        link.kind = compatible;
+        converted++;
+      }
+    }
+    changes.push(sheet);
+  }
+  storeViews(changes);
+  if (converted) notice('Преобразовано связей: ' + converted + '.');
+}
+
 function renderInspector() {
   const area = $('inspector');
   const node = state.sheet?.nodes.find(item => selection.has(item.id));
   const link = state.sheet?.links.find(item => selection.has(item.id));
   if (!state.sheet || selection.size > 1) {
-    area.replaceChildren(html('p', selection.size > 1 ? 'Выбрано элементов: ' + selection.size : 'Откройте диаграмму.', { class: 'quiet' }));
+    area.replaceChildren(html('p', selection.size > 1 ? 'Выбрано объектов: ' + selection.size : 'Откройте диаграмму.', { class: 'quiet' }));
+    if (state.sheet && canEdit()) {
+      const nodes = state.sheet.nodes.filter(item => selection.has(item.id));
+      if (nodes.length) area.append(colorField('Заливка выделенных', null, '#ffffff', fill => {
+        for (const node of nodes) node.style = { ...node.style, fill };
+        changed();
+        renderCanvas();
+      }));
+    }
     return;
   }
   const object = node ?? link ?? state.sheet;
@@ -468,8 +736,8 @@ function renderInspector() {
   name.maxLength = 250;
   if (link) name.placeholder = 'Введите текст на линии';
   const notes = html('textarea', object.documentation, { name: 'documentation', maxlength: '100000' });
-  const update = () => {
-    changed();
+  const update = (key = null) => {
+    changed(key ? object.id + ':' + key : null);
     renderCanvas();
     renderNavigator();
     $('active-title').textContent = state.sheet.name;
@@ -479,18 +747,39 @@ function renderInspector() {
     if (node) {
       for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept) occurrence.name = name.value;
     } else object.name = name.value;
-    update();
+    update('name');
   };
   notes.oninput = () => {
     if (!canEdit()) return;
     if (node) {
       for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept) occurrence.documentation = notes.value;
     } else object.documentation = notes.value;
-    changed();
+    changed(object.id + ':documentation');
   };
-  form.append(field(link ? 'Название связи' : 'Название', name), field('Описание', notes));
+  form.append(field(link ? 'Название связи' : 'Название', name));
+  if (node || link) {
+    const label = html('textarea', object.details?.label ?? '', { name: 'display-label', maxlength: '100000',
+      placeholder: 'Текст на диаграмме, если заполнен' });
+    label.oninput = () => {
+      if (!canEdit()) return;
+      if (node) {
+        for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept) {
+          occurrence.details = { ...occurrence.details, label: label.value };
+        }
+      } else link.details = { ...link.details, label: label.value };
+      update('label');
+    };
+    form.append(field('Label', label));
+  }
+  form.append(field('Описание', notes));
   if (node || link) form.prepend(html('div', title(object.kind), { class: 'quiet' }));
   if (node) {
+    const types = state.catalog.groups.filter(group => notation(group.key) === notation(node.family))
+      .flatMap(group => group.types).map(kind => [kind, title(kind)]);
+    if (!types.some(([kind]) => kind === node.kind)) types.unshift([node.kind, title(node.kind)]);
+    const type = select(types, node.kind, 'element-kind');
+    type.onchange = () => changeEntityType(node, type.value);
+    form.append(field('Тип элемента', type));
     if (notation(node.family) === 'archimate') {
       const mode = select([['', 'Как на диаграмме'], ['classic', 'Карточка со значком'], ['symbol', 'Крупный символ']], node.presentation, 'presentation');
       mode.onchange = () => { node.presentation = mode.value; update(); };
@@ -523,11 +812,23 @@ function renderInspector() {
       fontRow, alignment, field('Полужирный', bold, 'check-field'));
   }
   if (link) {
-    const source = state.sheet.nodes.find(item => item.id === link.source);
-    const target = state.sheet.nodes.find(item => item.id === link.target);
-    form.append(html('div', [source?.name, target?.name].join(' → '), { class: 'quiet' }));
-    if (link.route) form.append(button('Сбросить маршрут', () => { link.route = null; update(); renderInspector(); }));
+    const source = entity(link.source);
+    const target = entity(link.target);
+    const choices = relationshipChoices(source, target, state.catalog);
+    if (!choices.some(([kind]) => kind === link.kind)) choices.unshift([link.kind, title(link.kind)]);
+    const kind = select(choices, link.kind, 'relation-kind');
+    kind.onchange = () => { link.kind = kind.value; update(); };
+    form.prepend(field('Тип связи', kind));
+    form.append(html('div', [caption(source) || title(source?.kind), caption(target) || title(target?.kind)].join(' → '), { class: 'quiet' }));
+    if (link.route) form.append(button('Убрать все изгибы', () => resetRoutes()),
+      button('Сбросить весь маршрут', () => { link.route = null; update(); renderInspector(); }));
   }
+  if (node || link) form.append(propertiesEditor(object, key => {
+    if (node) for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept && occurrence !== node) {
+      occurrence.details = { ...occurrence.details, properties: structuredClone(node.details.properties) };
+    }
+    update(key);
+  }));
   for (const control of form.elements) control.disabled = !canEdit();
   area.replaceChildren(form);
 }
@@ -539,10 +840,11 @@ function updateToolbar() {
   $('remove').disabled = !edit || !selected;
   $('copy').disabled = !node;
   $('paste').disabled = !edit;
-  $('detach').disabled = !edit || selected !== 1 || !node?.parent;
+  $('detach').disabled = !edit || !state.sheet.nodes.some(item => selection.has(item.id) && item.parent);
   $('fit').disabled = !state.sheet;
   $('export-png').disabled = !state.sheet?.nodes.length || state.busy;
-  $('save-model').disabled = !state.sheets.length || state.busy;
+  $('save-model').disabled = !visibleSheets().length || state.busy;
+  $('group').disabled = !edit || state.sheet.nodes.filter(item => selection.has(item.id)).length < 2;
   $('new-diagram').disabled = state.busy;
   $('projects').disabled = state.busy || !state.projects.length;
   $('new-project').disabled = state.busy;
@@ -570,7 +872,7 @@ function renderSelection() { renderNavigator(); renderInspector(); updateToolbar
 function render() {
   renderProjects(); renderDiagramList(); renderPalette(); renderSelection(); renderBlank();
   $('active-title').textContent = state.sheet?.name ?? 'Рабочая область';
-  $('save-status').textContent = state.sheet?.readOnly ? 'Только чтение' : isDirty() ? 'Сохранение…' : '';
+  saveIndicator();
 }
 
 function dimensions() {
@@ -589,9 +891,10 @@ function renderCanvas() {
       svg('circle', { cx: 1, cy: 1, r: Math.min(1.1, 1.1 / zoom), fill: '#b0bfd3', opacity: '.58' }));
     layers.push(svg('defs', {}, grid), svg('rect', { x, y, width, height, fill: 'url(#canvas-grid)' }));
   }
-  const scene = drawing(state.sheet, selection, state.hover);
+  state.layouts = state.sheet ? edgeLayouts(state.sheet) : new Map();
+  const scene = drawing(state.sheet, selection, state.hover, state.layouts);
   layers.push(scene);
-  if (canEdit()) layers.push(controls(state.sheet, selection, zoom, state.drag, scene));
+  if (canEdit()) layers.push(controls(state.sheet, selection, zoom, state.drag, state.layouts));
   canvas.replaceChildren(...layers);
 }
 function fit() {
@@ -629,11 +932,11 @@ function modelPoint(event) {
     y: state.camera.y + (event.clientY - box.top) / state.camera.zoom };
 }
 function cancelTool() { state.tool = null; state.linkFrom = null; state.hover = null; }
-function addNode(tool, position) {
+function addNode(tool, position, free = false, target = null) {
   const size = measure(tool.family, tool.kind);
   const id = crypto.randomUUID();
   const node = { id, name: title(tool.kind), documentation: '', externalId: '',
-    presentation: '', style: null, concept: id, ...tool, ...size, x: Math.round(position.x - size.width / 2), y: Math.round(position.y - size.height / 2),
+    presentation: '', style: null, concept: id, ...tool, ...size, x: snap(position.x - size.width / 2, free), y: snap(position.y - size.height / 2, free),
     parent: null };
   state.sheet.nodes.push(node);
   selection.clear();
@@ -642,7 +945,9 @@ function addNode(tool, position) {
   changed();
   renderBlank();
   renderSelection();
-  $('inspector').querySelector('[name="name"]')?.select();
+  if (target && canNest(node, target)) nest([node], target, new Map([[node.id, { x: node.x, y: node.y }]]));
+  else $('inspector').querySelector('[name="name"]')?.select();
+  return node;
 }
 function selectId(id, multi) {
   if (!multi) selection.clear();
@@ -652,25 +957,18 @@ function selectId(id, multi) {
 function makeLink(source, target, kind, nested = false) {
   return { id: crypto.randomUUID(), name: '', documentation: '', externalId: '', kind, source, target, nested, route: null };
 }
-const crossLinks = [
-  ['Trace', 'Трассирует'], ['Implements', 'Реализует'], ['Supports', 'Поддерживает'],
-  ['CrossTrigger', 'Инициирует'], ['CrossNotationLink', 'Общая связь между нотациями']
-];
-function relations(source, target) {
-  const from = notation(source.family), to = notation(target.family);
-  if (from !== to) return crossLinks;
-  if (from === 'sequence' && (!participant(source) || !participant(target))) return [['Association', 'Ассоциация']];
-  const types = state.catalog[from + 'Links'];
-  return types.map(type => [type, title(type)]);
+function entity(id) {
+  return state.sheet.nodes.find(node => node.id === id) ?? state.sheet.links.find(link => link.id === id);
 }
 function connectNodes(source, target, anchor = null, drop = null) {
-  const types = relations(source, target);
+  const types = relationshipChoices(source, target, state.catalog);
+  if (!types.length) { notice('Для этих объектов нет допустимого типа связи.', true); return; }
   const kind = select(types, types[0][0], 'kind');
-  showDialog('Тип связи', [html('p', source.name + ' → ' + target.name, { class: 'quiet' }), field('Связь', kind)], values => {
+  showDialog('Тип связи', [html('p', (caption(source) || title(source.kind)) + ' → ' + (caption(target) || title(target.kind)), { class: 'quiet' }), field('Связь', kind)], values => {
     const link = makeLink(source.id, target.id, String(values.get('kind')));
-    if (anchor && drop) {
-      link.route = message(link.kind) ? { ...emptyRoute(), messageOffset: Math.max(0, Math.round(drop.y - timeBase(source, target))) }
-        : { ...emptyRoute(), source: anchor, target: nearestSide(target, drop) };
+    if (drop) {
+      if (message(link.kind)) link.route = { ...emptyRoute(), messageOffset: Math.max(0, Math.round(drop.y - timeBase(source, target))) };
+      else if (anchor || target.family) link.route = { ...emptyRoute(), source: anchor, target: target.family ? nearestSide(target, drop) : null };
     }
     state.sheet.links.push(link);
     if (message(link.kind)) extendLifelines(state.sheet);
@@ -680,61 +978,93 @@ function connectNodes(source, target, anchor = null, drop = null) {
     renderSelection();
   }, 'Создать связь');
 }
-function detach(node) {
-  state.sheet.links = state.sheet.links.filter(link => !link.nested
-    || !((link.source === node.id && link.target === node.parent) || (link.target === node.id && link.source === node.parent)));
-  node.parent = null;
+
+function detach(node) { node.parent = null; }
+function selectedRoots() {
+  const byId = new Map(state.sheet.nodes.map(node => [node.id, node]));
+  return state.sheet.nodes.filter(node => {
+    if (!selection.has(node.id)) return false;
+    for (let parent = byId.get(node.parent); parent; parent = byId.get(parent.parent)) {
+      if (selection.has(parent.id)) return false;
+    }
+    return true;
+  });
 }
-function nest(node, parent, dropped) {
-  const choices = [...state.catalog.archimateLinks, ''].map(type => [type, type ? title(type) : 'Только визуальное вложение']);
-  const kind = select(choices, 'Association', 'kind');
-  const direction = select([['out', parent.name + ' → ' + node.name], ['in', node.name + ' → ' + parent.name]], 'out', 'direction');
+
+function nest(nodes, parent, dropped) {
+  const direction = select([['out', 'Контейнер → элемент'], ['in', 'Элемент → контейнер']], 'out', 'direction');
+  const kind = select([], '', 'kind');
+  function options() {
+    const all = nodes.map(node => direction.value === 'out'
+      ? relationshipChoices(parent, node, state.catalog) : relationshipChoices(node, parent, state.catalog));
+    const common = all[0].filter(([id]) => all.every(choices => choices.some(([value]) => id === value)));
+    kind.replaceChildren(...[['', 'Только визуальное вложение'], ...common].map(([id, label]) => html('option', label, { value: id })));
+  }
+  direction.onchange = options;
+  options();
   showDialog('Вложить элемент', [
-    html('p', '«' + node.name + '» будет помещён внутрь «' + parent.name + '».', { class: 'quiet' }),
-    field('Связь ArchiMate', kind), field('Направление связи', direction)
+    html('p', 'В контейнер «' + parent.name + '» будет помещено объектов: ' + nodes.length + '.', { class: 'quiet' }),
+    field('Направление связи', direction), field('Тип связи', kind)
   ], values => {
-    detach(node);
-    node.parent = parent.id;
-    const targetX = Math.max(parent.x + 14, Math.min(dropped.x, parent.x + parent.width - node.width - 14));
-    const targetY = Math.max(parent.y + 30, Math.min(dropped.y, parent.y + parent.height - node.height - 25));
-    moveBranch(state.sheet, node.id, targetX - node.x, targetY - node.y);
-    expandContainers(state.sheet, node.id);
-    const relationship = String(values.get('kind'));
-    if (relationship) {
-      const [from, to] = values.get('direction') === 'out' ? [parent, node] : [node, parent];
-      if (!state.sheet.links.some(link => link.source === from.id && link.target === to.id && link.kind === relationship)) {
-        state.sheet.links.push(makeLink(from.id, to.id, relationship, true));
+    const frame = bounds(nodes.map(node => ({ ...node, ...dropped.get(node.id) })));
+    const dx = Math.max(0, snap(parent.x + 22 - frame.x, false));
+    const dy = Math.max(0, snap(parent.y + 44 - frame.y, false));
+    for (const node of nodes) {
+      node.parent = parent.id;
+      const point = dropped.get(node.id);
+      moveBranch(state.sheet, node.id, point.x + dx - node.x, point.y + dy - node.y);
+      expandContainers(state.sheet, node.id);
+      const relationship = String(values.get('kind'));
+      if (relationship) {
+        const [from, to] = values.get('direction') === 'out' ? [parent, node] : [node, parent];
+        if (!state.sheet.links.some(link => link.source === from.id && link.target === to.id && link.kind === relationship)) {
+          state.sheet.links.push(makeLink(from.id, to.id, relationship, true));
+        }
       }
     }
     changed();
     renderSelection();
   }, 'Вложить');
 }
-function targetContainer(node, point, affected) {
-  return [...state.sheet.nodes].reverse().find(target => !affected.has(target.id) && canNest(node, target)
-    && point.x >= target.x && point.x <= target.x + target.width
-    && point.y >= target.y && point.y <= target.y + target.height);
+
+const contains = (node, point) => point.x >= node.x && point.x <= node.x + node.width && point.y >= node.y && point.y <= node.y + node.height;
+function hitNodes(point, filter) {
+  const level = depths(state.sheet.nodes);
+  return state.sheet.nodes.filter(node => contains(node, point) && filter(node))
+    .sort((a, b) => level.get(b.id) - level.get(a.id) || (b.details?.z ?? 0) - (a.details?.z ?? 0)
+      || a.width * a.height - b.width * b.height);
 }
+function targetContainer(nodes, point, affected) {
+  return hitNodes(point, target => !affected.has(target.id) && nodes.every(node => canNest(node, target)))[0];
+}
+const ELEMENT_DRAG = 'application/x-archisirius-element';
+const CONCEPT_DRAG = 'application/x-archisirius-concept';
 canvas.ondragover = event => {
-  if (canEdit() && event.dataTransfer.types.includes('application/x-archisirius-element')) {
+  if (canEdit() && event.dataTransfer.types.some(type => [ELEMENT_DRAG, CONCEPT_DRAG].includes(type))) {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
   }
 };
 canvas.ondrop = event => {
   if (!canEdit()) return;
-  const data = event.dataTransfer.getData('application/x-archisirius-element');
-  if (!data) return;
+  const payload = event.dataTransfer.getData(CONCEPT_DRAG) || event.dataTransfer.getData(ELEMENT_DRAG);
+  if (!payload) return;
   event.preventDefault();
-  const tool = JSON.parse(data);
-  const group = state.catalog.groups.find(item => item.key === tool.family && item.types.includes(tool.kind));
-  if (group) addNode({ kind: tool.kind, family: group.key }, modelPoint(event));
+  const data = JSON.parse(payload);
+  const point = modelPoint(event);
+  let tool;
+  if (data.concept && data.model) {
+    const source = visibleSheets().filter(sheet => sheet.modelId === data.model)
+      .flatMap(sheet => sheet.nodes).find(node => node.concept === data.concept);
+    if (!source) return;
+    tool = placement(source, data.model);
+  } else {
+    const group = state.catalog.groups.find(item => item.key === data.family && item.types.includes(data.kind));
+    if (!group) return;
+    tool = { kind: data.kind, family: group.key };
+  }
+  addNode(tool, point, event.altKey, targetContainer([tool], point, new Set()));
 };
-function nodeAt(point, exclude = null) {
-  const nodes = state.sheet.nodes.filter(node => node.id !== exclude && point.x >= node.x && point.x <= node.x + node.width
-    && point.y >= node.y && point.y <= node.y + node.height);
-  return nodes.sort((a, b) => a.width * a.height - b.width * b.height)[0];
-}
 
 function pointerEdit(event, type, options) {
   event.preventDefault();
@@ -742,32 +1072,35 @@ function pointerEdit(event, type, options) {
   canvas.setPointerCapture(event.pointerId);
   state.drag = { type, pointer: event.pointerId, start: modelPoint(event), moved: false, ...options };
 }
-
 function startRoute(event, element, link) {
-  const source = state.sheet.nodes.find(node => node.id === link.source);
-  const target = state.sheet.nodes.find(node => node.id === link.target);
-  if (!source || !target) return;
+  const layout = state.layouts.get(link.id);
+  if (!layout) return;
   const before = structuredClone(link.route);
-  const group = [...canvas.querySelectorAll('[data-link]')].find(item => item.dataset.link === link.id);
-  const { points, sequence } = linkGeometry(link, source, target, state.sheet.appearance.orthogonal,
-    Number(group?.dataset.offset ?? 0), Number(group?.dataset.sequenceIndex ?? 0));
   const data = element.dataset;
   const anchor = data.routeAnchor;
   const edit = data.bend != null ? Number(data.bend) : null;
-  const index = link.route?.points?.length ? nearestSegment(points, modelPoint(event)) : 0;
-  pointerEdit(event, 'route', { link, source, target, before, anchor, edit, index, sequence });
+  const index = data.insertBend == null ? nearestSegment(layout.points, modelPoint(event)) : Number(data.insertBend);
+  const points = structuredClone(link.route?.points?.length ? link.route.points : layout.points.slice(1, -1));
+  pointerEdit(event, 'route', { link, source: layout.from, target: layout.to, before, anchor, edit, index, points, sequence: layout.sequence });
 }
 
+let spaceHeld = false;
+let lastClick;
 canvas.onpointerdown = event => {
-  if (event.button !== 0 || !state.sheet) return;
+  if (![0, 1].includes(event.button) || !state.sheet) return;
+  if (event.button === 1 || spaceHeld) {
+    pointerEdit(event, 'pan', { px: event.clientX, py: event.clientY, camera: { ...state.camera } });
+    return;
+  }
   const target = event.target;
   const handleNode = target.dataset.controlNode;
   const handleLink = target.dataset.controlLink;
   const nodeId = target.closest('[data-node]')?.dataset.node;
   const linkId = target.closest('[data-link]')?.dataset.link;
+  const id = nodeId || linkId;
   const multi = event.shiftKey || event.metaKey;
   if (canEdit() && !state.tool && handleNode) {
-    const node = state.sheet.nodes.find(item => item.id === handleNode);
+    const node = entity(handleNode);
     if (target.dataset.resize) {
       const before = { x: node.x, y: node.y, width: node.width, height: node.height };
       pointerEdit(event, 'resize', { node, before, direction: target.dataset.resize,
@@ -781,77 +1114,126 @@ canvas.onpointerdown = event => {
     return;
   }
   if (canEdit() && !state.tool && handleLink) {
-    const link = state.sheet.links.find(item => item.id === handleLink);
-    startRoute(event, target, link);
+    const link = entity(handleLink);
+    if (target.dataset.connectEdge != null) {
+      const origin = midpoint(state.layouts.get(link.id).points);
+      pointerEdit(event, 'connect', { node: link, anchor: null, origin, pointerPosition: origin });
+      renderCanvas();
+    } else if (target.dataset.bend != null && lastClick?.key === handleLink + ':' + target.dataset.bend &&
+        performance.now() - lastClick.at < 380) {
+      link.route.points.splice(Number(target.dataset.bend), 1);
+      lastClick = null;
+      changed();
+      renderSelection();
+    } else {
+      lastClick = target.dataset.bend == null ? null : { key: handleLink + ':' + target.dataset.bend, at: performance.now() };
+      startRoute(event, target, link);
+    }
     return;
   }
   if (canEdit() && state.tool === 'link') {
-    if (!nodeId) return;
-    if (!state.linkFrom) state.linkFrom = state.sheet.nodes.find(item => item.id === nodeId);
+    if (!id) return;
+    if (!state.linkFrom) state.linkFrom = entity(id);
     else {
       const from = state.linkFrom;
-      const to = state.sheet.nodes.find(item => item.id === nodeId);
       cancelTool();
-      connectNodes(from, to);
+      connectNodes(from, entity(id));
     }
     updateToolbar();
     return;
   }
-  if (canEdit() && state.tool) { addNode(state.tool, modelPoint(event)); canvas.focus(); return; }
-  if (nodeId || linkId) {
-    selectId(nodeId || linkId, multi);
-    renderSelection();
-    if (multi || !canEdit()) return;
-    if (linkId) {
-      startRoute(event, target, state.sheet.links.find(item => item.id === linkId));
+  if (canEdit() && state.tool) {
+    const point = modelPoint(event);
+    addNode(state.tool, point, event.altKey, nodeId ? entity(nodeId) : null);
+    return;
+  }
+  if (id) {
+    if (!multi && lastClick?.key === id && performance.now() - lastClick.at < 380 && canEdit()) {
+      lastClick = null;
+      event.preventDefault();
+      requestAnimationFrame(() => renameOnCanvas(id));
       return;
     }
-  } else if (!multi) {
-    selection.clear();
+    lastClick = { key: id, at: performance.now() };
+    if (multi || !selection.has(id)) selectId(id, multi);
+    renderSelection();
+    if (multi || !canEdit()) return;
+    if (linkId) { startRoute(event, target, entity(linkId)); return; }
+    const roots = selectedRoots();
+    const affected = new Set(roots.flatMap(node => [...ancestry(state.sheet.nodes, node.id)]));
+    pointerEdit(event, 'move', { id: nodeId, roots, affected,
+      before: new Map(state.sheet.nodes.filter(node => affected.has(node.id)).map(node => [node.id, [node.x, node.y]])),
+      routes: new Map(state.sheet.links.filter(link => affected.has(link.source) && affected.has(link.target) && link.route?.points?.length)
+        .map(link => [link.id, structuredClone(link.route.points)])) });
+  } else {
+    lastClick = null;
+    const initial = multi ? new Set(selection) : new Set();
+    if (!multi) selection.clear();
+    pointerEdit(event, 'marquee', { initial, pointerPosition: modelPoint(event) });
     renderSelection();
   }
-  const affected = nodeId ? ancestry(state.sheet.nodes, nodeId) : new Set();
-  pointerEdit(event, 'move', { id: nodeId, affected, px: event.clientX, py: event.clientY,
-    before: new Map(state.sheet.nodes.filter(node => affected.has(node.id)).map(node => [node.id, [node.x, node.y]])),
-    camera: { ...state.camera } });
 };
 
 canvas.onpointermove = event => {
   const drag = state.drag;
   if (!drag || drag.pointer !== event.pointerId) return;
   const point = modelPoint(event);
-  const dx = point.x - drag.start.x;
-  const dy = point.y - drag.start.y;
+  const dx = point.x - drag.start.x, dy = point.y - drag.start.y;
+  if (!drag.moved && Math.hypot(event.movementX, event.movementY) === 0) return;
   if (!drag.moved && Math.hypot(dx, dy) * state.camera.zoom < 3) return;
   drag.moved = true;
-  if (drag.type === 'resize') {
-    resizeNode(drag.node, drag.before, drag.direction, point, event.altKey, drag.children);
-  } else if (drag.type === 'connect') {
-    drag.pointerPosition = point;
-    state.hover = nodeAt(point, drag.node.id)?.id;
-  } else if (drag.type === 'route') {
-    const route = structuredClone(drag.before) ?? emptyRoute();
-    if (drag.sequence) {
-      route.messageOffset = Math.max(0, snap(point.y - timeBase(drag.source, drag.target), true));
-    } else if (drag.anchor) {
-      route[drag.anchor] = nearestSide(drag[drag.anchor], point);
-    } else {
-      const position = { x: snap(point.x, true), y: snap(point.y, true) };
-      route.points ??= [];
-      if (drag.edit != null) route.points[drag.edit] = position;
-      else route.points.splice(drag.index, 0, position);
+  lastClick = null;
+  switch (drag.type) {
+    case 'marquee': {
+      drag.pointerPosition = point;
+      const x1 = Math.min(point.x, drag.start.x), x2 = Math.max(point.x, drag.start.x);
+      const y1 = Math.min(point.y, drag.start.y), y2 = Math.max(point.y, drag.start.y);
+      selection.clear();
+      for (const id of drag.initial) selection.add(id);
+      for (const node of state.sheet.nodes) if (node.x >= x1 && node.y >= y1 && node.x + node.width <= x2 && node.y + node.height <= y2) {
+        selection.add(node.id);
+      }
+      break;
     }
-    drag.link.route = route;
-  } else if (drag.id) {
-    for (const node of state.sheet.nodes) {
-      const before = drag.before.get(node.id);
-      if (before) { node.x = Math.round(before[0] + dx); node.y = Math.round(before[1] + dy); }
+    case 'resize':
+      resizeNode(drag.node, drag.before, drag.direction, point, event.altKey, drag.children);
+      break;
+    case 'connect':
+      drag.pointerPosition = point;
+      state.hover = hitNodes(point, node => node.id !== drag.node.id)[0]?.id;
+      break;
+    case 'route': {
+      const route = structuredClone(drag.before) ?? emptyRoute();
+      if (drag.sequence) route.messageOffset = Math.max(0, snap(point.y - timeBase(drag.source, drag.target), true));
+      else if (drag.anchor) route[drag.anchor] = nearestSide(drag[drag.anchor], point);
+      else {
+        const position = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
+        route.points = structuredClone(drag.points);
+        if (drag.edit != null) route.points[drag.edit] = position;
+        else route.points.splice(drag.index, 0, position);
+      }
+      drag.link.route = route;
+      break;
     }
-    const node = state.sheet.nodes.find(item => item.id === drag.id);
-    state.hover = targetContainer(node, point, drag.affected)?.id;
-  } else {
-    state.camera.x = drag.camera.x - (event.clientX - drag.px) / state.camera.zoom;
-    state.camera.y = drag.camera.y - (event.clientY - drag.py) / state.camera.zoom;
+    case 'move': {
+      const [originalX, originalY] = drag.before.get(drag.id);
+      const x = snap(originalX + dx, event.altKey) - originalX;
+      const y = snap(originalY + dy, event.altKey) - originalY;
+      for (const node of state.sheet.nodes) {
+        const before = drag.before.get(node.id);
+        if (before) { node.x = before[0] + x; node.y = before[1] + y; }
+      }
+      for (const link of state.sheet.links) {
+        const before = drag.routes.get(link.id);
+        if (before) link.route.points = before.map(point => ({ x: point.x + x, y: point.y + y }));
+      }
+      state.hover = targetContainer(drag.roots, point, drag.affected)?.id;
+      break;
+    }
+    case 'pan':
+      state.camera.x = drag.camera.x - (event.clientX - drag.px) / state.camera.zoom;
+      state.camera.y = drag.camera.y - (event.clientY - drag.py) / state.camera.zoom;
+      break;
   }
   renderCanvas();
 };
@@ -860,71 +1242,65 @@ function finishPointer(event, cancelled) {
   const drag = state.drag;
   if (!drag || drag.pointer !== event.pointerId) return;
   state.drag = null;
-  const parent = state.sheet.nodes.find(item => item.id === state.hover);
+  const parent = entity(state.hover);
   state.hover = null;
   if (drag.type === 'connect') {
-    const point = modelPoint(event);
-    const target = nodeAt(point);
-    if (drag.moved && !cancelled && target) connectNodes(drag.node, target, drag.anchor, point);
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const edgeId = hit?.closest('[data-link]')?.dataset.link;
+    const target = edgeId && edgeId !== drag.node.id ? entity(edgeId) : hitNodes(modelPoint(event), () => true)[0];
+    if (drag.moved && !cancelled && target) connectNodes(drag.node, target, drag.anchor, modelPoint(event));
   } else if (drag.type === 'resize') {
     if (cancelled) Object.assign(drag.node, drag.before);
-    else if (drag.moved) {
-      expandContainers(state.sheet, drag.node.id);
-      changed();
-    }
+    else if (drag.moved) { expandContainers(state.sheet, drag.node.id); changed(); }
   } else if (drag.type === 'route') {
     if (cancelled) drag.link.route = drag.before;
     else if (drag.moved) {
       if (drag.sequence) extendLifelines(state.sheet);
+      else if (drag.link.route.points?.length) {
+        const layout = state.layouts.get(drag.link.id);
+        if (layout) drag.link.route.points = simplify(layout.points).slice(1, -1);
+      }
       changed();
     }
-  } else if (drag.moved && drag.id) {
-    const node = state.sheet.nodes.find(item => item.id === drag.id);
-    if (cancelled || (parent && parent.id !== node.parent)) {
-      const dropped = { x: node.x, y: node.y };
+  } else if (drag.type === 'move' && drag.moved) {
+    if (cancelled || (parent && drag.roots.some(node => node.parent !== parent.id))) {
+      const dropped = new Map(drag.roots.map(node => [node.id, { x: node.x, y: node.y }]));
       for (const member of state.sheet.nodes) {
         const before = drag.before.get(member.id);
         if (before) [member.x, member.y] = before;
       }
-      if (!cancelled) nest(node, parent, dropped);
+      for (const link of state.sheet.links) if (drag.routes.has(link.id)) link.route.points = drag.routes.get(link.id);
+      if (!cancelled) nest(drag.roots, parent, dropped);
     } else {
-      if (node.parent && !parent) detach(node);
-      expandContainers(state.sheet, node.id);
+      for (const node of drag.roots) {
+        if (node.parent && !parent) detach(node);
+        expandContainers(state.sheet, node.id);
+      }
       changed();
     }
-  }
-  if (isDirty()) {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(run(flushSave), 350);
+  } else if (drag.type === 'marquee' && cancelled) {
+    selection.clear();
+    for (const id of drag.initial) selection.add(id);
   }
   renderSelection();
 }
-
 canvas.onpointerup = event => finishPointer(event, false);
 canvas.onpointercancel = event => finishPointer(event, true);
-canvas.ondblclick = event => {
-  const handle = event.target;
-  if (!canEdit() || handle.dataset.bend == null) return;
-  const link = state.sheet.links.find(item => item.id === handle.dataset.controlLink);
-  if (!link?.route?.points) return;
-  link.route.points.splice(Number(handle.dataset.bend), 1);
-  changed();
-  renderSelection();
-};
 
 $('connect').onclick = () => {
   if (!canEdit()) return;
   if (state.tool === 'link') cancelTool();
   else {
     state.tool = 'link';
-    state.linkFrom = selection.size === 1 ? state.sheet.nodes.find(item => selection.has(item.id)) : null;
+    state.linkFrom = selection.size === 1 ? entity(selection.values().next().value) : null;
   }
   updateToolbar();
 };
 $('detach').onclick = () => {
-  const node = state.sheet.nodes.find(item => selection.has(item.id));
-  if (!canEdit() || !node?.parent) return;
-  detach(node);
+  if (!canEdit()) return;
+  const nodes = selectedRoots().filter(node => node.parent);
+  if (!nodes.length) return;
+  nodes.forEach(detach);
   changed();
   renderSelection();
 };
@@ -933,7 +1309,7 @@ function removeSelection() {
   showDialog('Удалить выделенное', [html('p', 'Выбрано объектов: ' + selection.size + '. Вложенные элементы останутся на холсте.', { class: 'quiet' })], () => {
     state.sheet.nodes = state.sheet.nodes.filter(node => !selection.has(node.id));
     for (const node of state.sheet.nodes) if (selection.has(node.parent)) node.parent = null;
-    state.sheet.links = state.sheet.links.filter(link => !selection.has(link.id) && !selection.has(link.source) && !selection.has(link.target));
+    deleteLinks(selection);
     selection.clear();
     changed();
     renderBlank();
@@ -941,6 +1317,151 @@ function removeSelection() {
   }, 'Удалить');
 }
 $('remove').onclick = removeSelection;
+function groupSelection() {
+  if (!canEdit()) return;
+  const nodes = selectedRoots();
+  if (nodes.length < 2) return;
+  const frame = bounds(nodes);
+  const id = crypto.randomUUID();
+  const sameParent = nodes.every(node => node.parent === nodes[0].parent);
+  const node = { id, name: 'Группа', documentation: '', externalId: '', concept: id, kind: 'Grouping', family: 'other',
+    parent: sameParent ? nodes[0].parent : null, x: snap(frame.x - 22, false), y: snap(frame.y - 44, false),
+    width: frame.width + 44, height: frame.height + 63, style: null, presentation: '', details: { z: 0 } };
+  state.sheet.nodes.push(node);
+  for (const child of nodes) child.parent = id;
+  selection.clear();
+  selection.add(id);
+  changed();
+  renderSelection();
+}
+$('group').onclick = groupSelection;
+
+function deleteLinks(ids) {
+  const removed = new Set(ids);
+  let count;
+  do {
+    count = removed.size;
+    for (const link of state.sheet.links) if (removed.has(link.source) || removed.has(link.target)) removed.add(link.id);
+  } while (removed.size !== count);
+  state.sheet.links = state.sheet.links.filter(link => !removed.has(link.id));
+}
+
+function ungroupSelection() {
+  const groups = new Map(selectedRoots().filter(node => node.kind === 'Grouping').map(node => [node.id, node.parent]));
+  if (!groups.size) return;
+  selection.clear();
+  for (const node of state.sheet.nodes) if (groups.has(node.parent)) {
+    node.parent = groups.get(node.parent);
+    selection.add(node.id);
+  }
+  state.sheet.nodes = state.sheet.nodes.filter(node => !groups.has(node.id));
+  deleteLinks(groups.keys());
+  changed();
+  renderSelection();
+}
+
+function resetRoutes(all = false) {
+  let altered = false;
+  for (const link of state.sheet.links) {
+    if ((!all && !selection.has(link.id)) || !link.route?.points?.length) continue;
+    link.route = { ...link.route, points: [] };
+    altered = true;
+  }
+  if (altered) {
+    changed();
+    renderSelection();
+  } else notice('У выбранных связей нет ручных изгибов.');
+}
+function changeStack(command) {
+  const chosen = selectedRoots();
+  const parents = new Set(chosen.map(node => node.parent));
+  const ordered = new Set(chosen.map(node => node.id));
+  for (const parent of parents) {
+    const siblings = state.sheet.nodes.filter(node => node.parent === parent).sort((a, b) => (a.details?.z ?? 0) - (b.details?.z ?? 0));
+    const top = command === 'top' || command === 'forward';
+    if (command === 'top' || command === 'bottom') {
+      siblings.sort((a, b) => (Number(ordered.has(a.id)) - Number(ordered.has(b.id))) * (top ? 1 : -1));
+    } else if (top) {
+      for (let i = siblings.length - 2; i >= 0; i--) if (ordered.has(siblings[i].id) && !ordered.has(siblings[i + 1].id)) {
+        [siblings[i], siblings[i + 1]] = [siblings[i + 1], siblings[i]];
+      }
+    } else {
+      for (let i = 1; i < siblings.length; i++) if (ordered.has(siblings[i].id) && !ordered.has(siblings[i - 1].id)) {
+        [siblings[i], siblings[i - 1]] = [siblings[i - 1], siblings[i]];
+      }
+    }
+    siblings.forEach((node, i) => { node.details = { ...node.details, z: i }; });
+  }
+  changed();
+  renderSelection();
+}
+
+function renameOnCanvas(id) {
+  selection.clear();
+  selection.add(id);
+  renderSelection();
+  const editor = $('inspector').querySelector('[name="name"]');
+  editor?.focus();
+  editor?.select();
+}
+
+function contextAction(label, action, disabled = false) {
+  const item = button(label, run(async () => { $('context-menu').hidden = true; await action(); }), { role: 'menuitem' });
+  item.disabled = disabled;
+  return item;
+}
+function contextSubmenu(label, actions) {
+  const menu = html('details');
+  menu.append(html('summary', label), ...actions);
+  return menu;
+}
+canvas.oncontextmenu = event => {
+  event.preventDefault();
+  if (!state.sheet) return;
+  const id = event.target.closest('[data-node],[data-link]')?.dataset;
+  const object = id?.node || id?.link;
+  if (object && !selection.has(object)) selectId(object, false);
+  const nodes = selectedRoots();
+  const link = state.sheet.links.some(item => selection.has(item.id));
+  const edit = canEdit();
+  const menu = $('context-menu');
+  const entries = [];
+  if (object) entries.push(contextAction('Изменить название', () => renameOnCanvas(object), !edit));
+  if (nodes.length) {
+    entries.push(contextAction('Копировать', () => $('copy').click()),
+      contextAction('Дублировать', () => { copyNodes(); pasteNodes(clipboard); }, !edit),
+      contextAction('Создать связь', () => $('connect').click(), !edit),
+      contextAction('Сгруппировать', groupSelection, !edit || nodes.length < 2),
+      contextAction('Разгруппировать', ungroupSelection, !edit || !nodes.some(node => node.kind === 'Grouping')),
+      contextAction('Извлечь из контейнера', () => $('detach').click(), !edit || !nodes.some(node => node.parent)),
+      contextSubmenu('Порядок наложения', [
+        contextAction('На передний план', () => changeStack('top'), !edit),
+        contextAction('На шаг вперёд', () => changeStack('forward'), !edit),
+        contextAction('На шаг назад', () => changeStack('back'), !edit),
+        contextAction('На задний план', () => changeStack('bottom'), !edit)
+      ]),
+      contextSubmenu('Выровнять', [
+        contextAction('По левому краю', () => applyArrangement('left'), !edit || nodes.length < 2),
+        contextAction('По верхнему краю', () => applyArrangement('top'), !edit || nodes.length < 2),
+        contextAction('Равные интервалы', () => applyArrangement('horizontal'), !edit || nodes.length < 2)
+      ]));
+  }
+  if (link) entries.push(contextAction('Связать с объектом', () => $('connect').click(), !edit),
+    contextAction('Убрать изгибы выбранных связей', () => resetRoutes(), !edit));
+  entries.push(contextAction('Вставить', () => $('paste').click(), !edit),
+    contextAction('Убрать все изгибы диаграммы', () => resetRoutes(true), !edit),
+    contextAction('Удалить выделенное', removeSelection, !edit || !selection.size),
+    contextAction('Показать всю диаграмму', fit));
+  menu.replaceChildren(...entries);
+  menu.style.left = Math.min(event.clientX, window.innerWidth - 240) + 'px';
+  menu.style.top = Math.min(event.clientY, window.innerHeight - 300) + 'px';
+  menu.hidden = false;
+  renderSelection();
+};
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('#context-menu')) $('context-menu').hidden = true;
+});
+
 function editingText(target) { return target instanceof Element && !!target.closest('input,textarea,select,[contenteditable]'); }
 function copyNodes() {
   if (!state.sheet) return null;
@@ -986,8 +1507,8 @@ function pasteNodes(data) {
       node.concept = concepts.get(original);
       node.externalId = '';
     }
-    node.x = Math.round(node.x + shift.x);
-    node.y = Math.round(node.y + shift.y);
+    node.x = snap(node.x + shift.x, false);
+    node.y = snap(node.y + shift.y, false);
     state.sheet.nodes.push(node);
     selection.add(node.id);
   }
@@ -995,6 +1516,9 @@ function pasteNodes(data) {
     if (!origin || !ids.has(origin.source) || !ids.has(origin.target)) continue;
     const link = structuredClone(origin);
     Object.assign(link, { id: crypto.randomUUID(), source: ids.get(origin.source), target: ids.get(origin.target) });
+    const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), state.catalog));
+    if (!kind) continue;
+    link.kind = kind;
     for (const point of link.route?.points ?? []) { point.x += shift.x; point.y += shift.y; }
     state.sheet.links.push(link);
   }
@@ -1031,21 +1555,47 @@ document.addEventListener('paste', event => {
   pasteNodes(data);
 });
 
+document.addEventListener('keyup', event => { if (event.code === 'Space') spaceHeld = false; });
+window.addEventListener('blur', () => { spaceHeld = false; });
 document.addEventListener('keydown', event => {
-  if (dialog.open || event.target.closest('input,textarea,select,button')) return;
-  if (event.key === 'Escape') { cancelTool(); updateToolbar(); }
+  if (event.key === 'Escape') {
+    $('context-menu').hidden = true;
+    cancelTool();
+    updateToolbar();
+  }
+  if (dialog.open) return;
+  const command = event.metaKey || event.ctrlKey;
+  const key = event.key.toLowerCase();
+  if (command && key === 's') { event.preventDefault(); $('save-changes').click(); return; }
+  if (editingText(event.target)) return;
+  if (command && (key === 'z' || key === 'y')) {
+    event.preventDefault();
+    undoRedo(key === 'y' || event.shiftKey);
+    return;
+  }
+  if (command && key === 'a' && state.sheet) {
+    event.preventDefault();
+    selection.clear();
+    for (const node of state.sheet.nodes) selection.add(node.id);
+    renderSelection();
+    return;
+  }
+  if (event.code === 'Space' && event.target === canvas) { event.preventDefault(); spaceHeld = true; }
   if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelection(); }
-  if (event.key === 'F2') { event.preventDefault(); $('inspector').querySelector('[name="name"]')?.select(); }
+  if (event.key === 'F2' && selection.size === 1) { event.preventDefault(); renameOnCanvas(selection.values().next().value); }
 });
-$('arrange-menu').onclick = event => {
-  const command = event.target.dataset.arrange;
-  if (!command) return;
-  $('arrange-menu').open = false;
+function applyArrangement(command) {
   if (!canEdit()) return;
   if (arrange(state.sheet, selection, command, state.catalog.groups.map(group => group.key))) {
     changed();
     renderSelection();
   } else notice('Выберите как минимум два элемента.');
+}
+$('arrange-menu').onclick = event => {
+  const command = event.target.dataset.arrange;
+  if (!command) return;
+  $('arrange-menu').open = false;
+  applyArrangement(command);
 };
 $('appearance').onclick = () => {
   if (!canEdit()) return;
@@ -1055,29 +1605,33 @@ $('appearance').onclick = () => {
   const mode = select([['classic', 'Карточка со значком'], ['symbol', 'Крупный символ']], appearance.mode, 'mode');
   const captions = input('captions', appearance.captions, 'checkbox');
   const grid = input('grid', appearance.grid, 'checkbox');
-  const orthogonal = input('orthogonal', appearance.orthogonal, 'checkbox');
+  const routeMode = select([['straight', 'Прямой'], ['orthogonal', 'Прямоугольный'],
+    ['smart', 'Автоматический обход'], ['smooth', 'Автоматический со скруглением']], routing(appearance), 'routing');
   const update = () => {
     if (!spacing.checkValidity()) return;
     Object.assign(appearance, { mode: mode.value, captions: captions.checked, grid: grid.checked,
-      orthogonal: orthogonal.checked, spacing: Number(spacing.value) });
+      orthogonal: routeMode.value !== 'straight', routing: routeMode.value, spacing: Number(spacing.value) });
     changed();
     renderCanvas();
   };
-  for (const control of [mode, captions, grid, orthogonal, spacing]) control.oninput = update;
+  for (const control of [mode, captions, grid, routeMode, spacing]) control.oninput = update;
   $('dialog-cancel').hidden = true;
   dialog.addEventListener('close', () => $('dialog-cancel').hidden = false, { once: true });
   showDialog('Настройки представления', [
     field('Вид элементов ArchiMate', mode),
     field('Названия внутри элементов', captions, 'check-field'),
     field('Сетка холста', grid, 'check-field'),
-    field('Прямоугольные линии связей', orthogonal, 'check-field'),
+    field('Маршрутизация связей', routeMode),
+    button('Убрать все ручные изгибы', () => resetRoutes(true)),
     field('Интервал при раскладке, px', spacing)
   ], () => {}, 'Готово');
 };
 
 run(async () => {
-  const [catalog] = await Promise.all([request('/api/archistudio/catalog'), refreshProjects()]);
-  state.catalog = catalog;
+  const [catalog, matrix] = await Promise.all([
+    request('/api/archistudio/catalog'), request('/archistudio/relationships.json'), refreshProjects()
+  ]);
+  state.catalog = { ...catalog, matrix };
   const preferred = state.projects.find(project => project.id === recall('project')) ?? state.projects[0];
   if (preferred) await openProject(preferred);
   else render();

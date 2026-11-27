@@ -16,7 +16,8 @@
   <div class="top-actions">
     <label class="file-action">Импорт XML / Archi<input type="file" id="xml-file" accept=".archimate,.xml,application/xml,text/xml"></label>
     <label class="file-action">Открыть файл<input type="file" id="model-file" accept=".archisirius,.archimate,.xml,.json,application/json,application/xml,text/xml"></label>
-    <button id="save-model">Сохранить модель</button>
+    <button id="save-changes" title="Сохранить изменения (⌘S)">Сохранить</button>
+    <button id="save-model">Файл модели</button>
     <button id="export-png" class="primary">Экспорт PNG</button>
   </div>
 </header>
@@ -38,6 +39,9 @@
   <section class="workspace" aria-label="Редактор диаграммы">
     <div class="canvas-header"><div id="active-title" class="canvas-title">Рабочая область</div><span id="save-status" role="status"></span></div>
     <div class="toolbar" aria-label="Инструменты диаграммы">
+      <button id="undo" disabled title="Отменить (⌘Z)" aria-label="Отменить">↶</button>
+      <button id="redo" disabled title="Повторить (⇧⌘Z)" aria-label="Повторить">↷</button>
+      <button id="group" disabled>Сгруппировать</button>
       <button id="fit" title="Показать всю диаграмму">По размеру</button>
       <details id="arrange-menu"><summary>Упорядочить <span aria-hidden="true">⌄</span></summary>
         <div class="menu">
@@ -73,15 +77,16 @@
     </div>
   </section>
   <aside class="sidebar right">
+    <section class="inspector"><div class="panel-header"><h2>Свойства</h2></div><div id="inspector"></div></section>
     <section class="navigator">
       <div class="panel-header"><h2>Навигатор</h2></div>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="navigator-search" type="search" placeholder="Найти на диаграмме" aria-label="Найти на диаграмме"></label>
       <div id="navigator-list"></div>
     </section>
-    <section class="inspector"><div class="panel-header"><h2>Свойства</h2></div><div id="inspector"></div></section>
   </aside>
 </main>
 <dialog id="dialog"><form id="dialog-form"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="icon" id="dialog-close" aria-label="Закрыть">×</button></div><div id="dialog-body"></div><div class="dialog-actions"><button type="button" id="dialog-cancel">Отмена</button><button type="submit" class="primary" id="dialog-confirm">Сохранить</button></div></form></dialog>
+<div id="context-menu" role="menu" hidden></div>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

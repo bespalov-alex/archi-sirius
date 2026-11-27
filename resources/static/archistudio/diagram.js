@@ -1,7 +1,10 @@
 import { glyph, isBpmn, notation, svg, title, tone } from './notation.js';
-import { linkGeometry, midpoint, message, participant, sidePoint } from './geometry.js';
+import { linkGeometry, midpoint, message, participant, snap } from './geometry.js';
+import { routePath } from './routing.js';
 
 const GAP = 21;
+export const caption = item => item?.details?.label?.trim() ? item.details.label : item?.name ?? '';
+export const routing = appearance => appearance.routing ?? (appearance.orthogonal ? 'orthogonal' : 'straight');
 export function bounds(nodes) {
   if (!nodes.length) return { x: 0, y: 0, width: 600, height: 380 };
   const x = Math.min(...nodes.map(node => node.x));
@@ -19,8 +22,8 @@ export function measure(family, kind) {
 export function normalize(sheet) {
   for (const [index, node] of sheet.nodes.entries()) {
     const size = measure(node.family, node.kind);
-    node.x ??= 48 + (index % 4) * 184;
-    node.y ??= 52 + Math.floor(index / 4) * 120;
+    node.x ??= snap(44 + (index % 4) * 184, false);
+    node.y ??= snap(44 + Math.floor(index / 4) * 120, false);
     node.width ??= size.width;
     node.height ??= size.height;
   }
@@ -67,13 +70,11 @@ function marker(id, color, geometry) {
     svg('path', { d: geometry.d, stroke: color, fill: geometry.fill, 'stroke-width': 1.05, 'stroke-linejoin': 'round' }));
 }
 
-function drawLink(link, from, to, appearance, offset, selected, index, sequenceIndex) {
-  if (link.nested && (from.parent === to.id || to.parent === from.id)) return null;
+function drawLink(link, appearance, selected, index, sequenceIndex, offset, points) {
   const color = selected ? '#2a52d0' : '#4c6481';
-  const { points } = linkGeometry(link, from, to, appearance.orthogonal, offset, sequenceIndex);
-  const d = points.map((point, i) => (i ? 'L' : 'M') + point.x + ' ' + point.y).join(' ');
+  const d = routePath(points, routing(appearance) === 'smooth' && !message(link.kind));
   const mid = midpoint(points);
-  const group = svg('g', { 'data-link': link.id, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (link.name ? ': ' + link.name : '') });
+  const group = svg('g', { 'data-link': link.id, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (caption(link) ? ': ' + caption(link) : '') });
   const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': selected ? 2.8 : 1.65 });
   const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements'];
   if (dashed.includes(link.kind)) path.setAttribute('stroke-dasharray', '6 4');
@@ -89,10 +90,14 @@ function drawLink(link, from, to, appearance, offset, selected, index, sequenceI
     path.setAttribute(diamond ? 'marker-start' : 'marker-end', 'url(#' + shapeId + ')');
   }
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }));
-  if (link.name) {
+  if (caption(link)) {
     const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': 'middle', fill: color, stroke: '#f9fbfd',
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': 12 });
-    label.textContent = link.name;
+    caption(link).split(/\r?\n/).forEach((line, i) => {
+      const span = svg('tspan', { x: mid.x, dy: i ? 14 : 0 });
+      span.textContent = line;
+      label.append(span);
+    });
     group.append(label);
   }
   return group;
@@ -110,7 +115,7 @@ function drawNode(node, appearance, selected, container, highlighted) {
     group.append(svg('rect', { x: cx - 7, y: y + 43, width: 14, height: Math.max(1, height - 43), fill: 'transparent' }),
       svg('path', { d: 'M' + cx + ' ' + (y + 43) + 'V' + (y + height), stroke, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
       svg('rect', { x, y, width, height: Math.min(height, 44), rx: 5, fill, stroke, 'stroke-width': selected ? 2.6 : 1.45 }));
-    if (appearance.captions) labelNode(group, node, { x, y, width, height: 44 }, 23, false);
+    if (appearance.captions) labelNode(group, node, { x, y, width, height: 44 }, 23);
     const icon = glyph(kind, family);
     for (const [key, value] of Object.entries({ x: x + width - 20, y: y + 6, width: 15, height: 15 })) icon.setAttribute(key, value);
     group.append(icon);
@@ -126,7 +131,7 @@ function drawNode(node, appearance, selected, container, highlighted) {
   const activation = node.kind === 'Activation';
   if (canvasShape) {
     group.append(svg('rect', { x, y, width, height, rx: family === 'activity' ? 10 : 5,
-      fill, 'fill-opacity': frame ? '.21' : container ? '.47' : '1', stroke, 'stroke-width': selected || highlighted ? 2.6 : 1.45 }));
+      fill, 'fill-opacity': frame ? '.21' : '1', stroke, 'stroke-width': selected || highlighted ? 2.6 : 1.45 }));
   } else {
     const size = Math.min(width, height);
     if (family === 'gateway') {
@@ -149,37 +154,40 @@ function drawNode(node, appearance, selected, container, highlighted) {
   const icon = glyph(kind, family);
   icon.setAttribute('width', size);
   icon.setAttribute('height', size);
-  icon.setAttribute('x', largeIcon ? x + (width - size) / 2 : x + width - size - 7);
-  icon.setAttribute('y', largeIcon ? y + (height - size) / (centeredSymbol && appearance.captions ? 4 : 2) : y + 6);
+  const corner = !largeIcon || centeredSymbol && appearance.captions;
+  icon.setAttribute('x', corner ? x + width - size - 7 : x + (width - size) / 2);
+  icon.setAttribute('y', corner ? y + 6 : y + (height - size) / 2);
   icon.setAttribute('pointer-events', 'none');
   if (!activation) group.append(icon);
   if (appearance.captions && !activation) {
-    const labelFrame = centeredSymbol ? { x, y: y + height / 2, width, height: height / 2 } : { x, y, width, height };
-    labelNode(group, node, labelFrame, container || centeredSymbol ? 0 : Math.min(size + 11, width / 3), container || frame);
+    labelNode(group, node, { x, y, width, height }, Math.min(size + 11, width / 3));
   }
   return group;
 }
 
-function labelNode(group, node, frame, iconSpace, topByDefault) {
-  if (!node.name) return;
+function labelNode(group, node, frame, iconSpace) {
+  const value = caption(node);
+  if (!value) return;
   const style = node.style ?? {};
   const horizontal = style.horizontal ?? 'center';
-  const vertical = style.vertical ?? (topByDefault ? 'top' : 'middle');
+  const vertical = style.vertical ?? 'middle';
   const size = style.size ?? 13;
   const lineHeight = size * 1.22;
   const padding = 7;
-  const width = Math.max(12, frame.width - padding * 2 - iconSpace);
+  const width = Math.max(12, frame.width - padding * 2 - (vertical === 'top' ? iconSpace : 0));
   const maxChars = Math.max(2, Math.floor(width / (size * .59)));
   const maxLines = Math.max(1, Math.floor((frame.height - 8) / lineHeight));
   const lines = [];
-  let line = '';
-  for (const word of node.name.trim().split(/\s+/)) {
-    if (line && line.length + 1 + word.length > maxChars) { lines.push(line); line = ''; }
-    const parts = word.match(new RegExp('.{1,' + maxChars + '}', 'gu')) ?? [];
-    for (const part of parts.slice(0, -1)) lines.push(part);
-    if (parts.length) line = line ? line + ' ' + parts.at(-1) : parts.at(-1);
+  for (const paragraph of value.split(/\r?\n/)) {
+    let line = '';
+    for (const word of paragraph.trim().split(/\s+/)) {
+      if (line && line.length + 1 + word.length > maxChars) { lines.push(line); line = ''; }
+      const parts = word.match(new RegExp('.{1,' + maxChars + '}', 'gu')) ?? [];
+      for (const part of parts.slice(0, -1)) lines.push(part);
+      if (parts.length) line = line ? line + ' ' + parts.at(-1) : parts.at(-1);
+    }
+    lines.push(line);
   }
-  if (line) lines.push(line);
   const displayed = lines.slice(0, maxLines);
   if (lines.length > displayed.length) displayed[displayed.length - 1] = displayed.at(-1).slice(0, maxChars - 1) + '…';
   const block = displayed.length * lineHeight;
@@ -202,34 +210,91 @@ function labelNode(group, node, frame, iconSpace, topByDefault) {
   group.append(clip, text);
 }
 
-export function drawing(sheet, selection = new Set(), hover = null) {
+export function depths(nodes) {
+  const index = new Map(nodes.map(node => [node.id, node]));
+  const result = new Map();
+  for (const node of nodes) {
+    const stack = [];
+    let item = node;
+    while (item && !result.has(item.id) && stack.length <= nodes.length) {
+      stack.push(item);
+      item = index.get(item.parent);
+    }
+    let value = item ? result.get(item.id) ?? -1 : -1;
+    while (stack.length) result.set(stack.pop().id, ++value);
+  }
+  return result;
+}
+
+export function edgeLayouts(sheet) {
+  const nodes = new Map(sheet.nodes.map(node => [node.id, node]));
+  const edges = new Map(sheet.links.map(link => [link.id, link]));
+  const positions = new Map();
+  const lanes = new Map();
+  const offsets = new Map();
+  let order = 0;
+  for (const link of sheet.links) {
+    const pair = [link.source, link.target].sort().join('/');
+    const lane = lanes.get(pair) ?? 0;
+    lanes.set(pair, lane + 1);
+    offsets.set(link.id, { sequenceIndex: message(link.kind) ? order++ : 0,
+      offset: (lane % 2 === 0 ? -1 : 1) * Math.ceil(lane / 2) * 8 });
+  }
+  const pointNode = (id, edge) => {
+    const point = midpoint(edge.points);
+    return { id, x: point.x - 1, y: point.y - 1, width: 2, height: 2, name: edges.get(id).name };
+  };
+  const pending = new Map(edges);
+  while (pending.size) {
+    let progress = false;
+    for (const [id, link] of pending) {
+      const from = nodes.get(link.source) ?? (positions.has(link.source) ? pointNode(link.source, positions.get(link.source)) : null);
+      const to = nodes.get(link.target) ?? (positions.has(link.target) ? pointNode(link.target, positions.get(link.target)) : null);
+      if (!from || !to) continue;
+      const { sequenceIndex, offset } = offsets.get(link.id);
+      const geometry = linkGeometry(link, from, to, routing(sheet.appearance), offset, sequenceIndex, sheet.nodes);
+      positions.set(id, { ...geometry, from, to, sequenceIndex, offset });
+      pending.delete(id);
+      progress = true;
+    }
+    if (!progress) break;
+  }
+  return positions;
+}
+
+export function drawing(sheet, selection = new Set(), hover = null, layouts = null) {
   const scene = svg('g', { 'font-family': 'system-ui, sans-serif' });
   if (!sheet) return scene;
-  const parents = new Set([...sheet.nodes.map(node => node.parent).filter(Boolean), ...sheet.nodes.filter(node => node.kind === 'InteractionFrame').map(node => node.id)]);
-  const byId = new Map(sheet.nodes.map(node => [node.id, node]));
-  const depths = new Map();
+  const parents = new Set([...sheet.nodes.map(node => node.parent).filter(Boolean),
+    ...sheet.nodes.filter(node => node.kind === 'InteractionFrame').map(node => node.id)]);
+  const byParent = new Map();
   for (const node of sheet.nodes) {
-    let depth = 0;
-    for (let current = byId.get(node.parent); current && depth < sheet.nodes.length; current = byId.get(current.parent)) depth++;
-    depths.set(node.id, depth);
+    if (!byParent.has(node.parent ?? null)) byParent.set(node.parent ?? null, []);
+    byParent.get(node.parent ?? null).push(node);
   }
-  const ordered = [...sheet.nodes].sort((a, b) => depths.get(a.id) - depths.get(b.id));
+  for (const list of byParent.values()) list.sort((a, b) => (a.details?.z ?? 0) - (b.details?.z ?? 0));
   const draw = node => drawNode(node, sheet.appearance, selection.has(node.id), parents.has(node.id), hover === node.id);
-  scene.append(...ordered.filter(node => parents.has(node.id)).map(draw));
-  const lanes = new Map();
-  let sequenceIndex = 0;
-  scene.append(...ordered.filter(node => !parents.has(node.id) && participant(node)).map(draw));
-  for (const [index, link] of sheet.links.entries()) {
-    const from = byId.get(link.source), to = byId.get(link.target);
-    if (!from || !to) continue;
-    const key = [from.id, to.id].sort().join('/');
-    const count = lanes.get(key) ?? 0;
-    const offset = (count % 2 === 0 ? -1 : 1) * Math.ceil(count / 2) * 8;
-    lanes.set(key, count + 1);
-    const edge = drawLink(link, from, to, sheet.appearance, offset, selection.has(link.id), index, message(link.kind) ? sequenceIndex++ : 0);
-    if (edge) scene.append(edge);
+  const stack = [...(byParent.get(null) ?? [])].reverse();
+  const ordered = [];
+  const seen = new Set();
+  while (stack.length) {
+    const node = stack.pop();
+    if (seen.has(node.id)) continue;
+    seen.add(node.id);
+    ordered.push(node);
+    stack.push(...[...(byParent.get(node.id) ?? [])].reverse());
   }
-  scene.append(...ordered.filter(node => !parents.has(node.id) && !participant(node)).map(draw));
+  for (const node of sheet.nodes) if (!seen.has(node.id)) ordered.push(node);
+  // Parents paint before descendants. Peer branches retain their stacking order.
+  for (const node of ordered) scene.append(draw(node));
+  const edgeReferences = new Set(sheet.links.flatMap(link => [link.source, link.target]));
+  for (const [index, link] of sheet.links.entries()) {
+    const layout = (layouts ??= edgeLayouts(sheet)).get(link.id);
+    if (!layout) continue;
+    const { from, to, points, sequenceIndex, offset } = layout;
+    if ((from.parent === to.id || to.parent === from.id) && !edgeReferences.has(link.id) && !selection.has(link.id)) continue;
+    scene.append(drawLink(link, sheet.appearance, selection.has(link.id), index, sequenceIndex, offset, points));
+  }
   return scene;
 }
 
@@ -244,9 +309,10 @@ export function moveBranch(sheet, id, dx, dy) {
 }
 
 export function expandContainers(sheet, id) {
-  let node = sheet.nodes.find(item => item.id === id);
+  const index = new Map(sheet.nodes.map(node => [node.id, node]));
+  let node = index.get(id);
   while (node?.parent) {
-    const parent = sheet.nodes.find(item => item.id === node.parent);
+    const parent = index.get(node.parent);
     if (!parent) break;
     const left = Math.min(parent.x, node.x - 13);
     const top = Math.min(parent.y, node.y - 29);
@@ -319,7 +385,7 @@ export function arrange(sheet, selection, command, layerOrder) {
     return true;
   });
   if (nodes.length < 2) return false;
-  const place = (node, x, y) => moveBranch(sheet, node.id, x - node.x, y - node.y);
+  const place = (node, x, y) => moveBranch(sheet, node.id, snap(x, false) - node.x, snap(y, false) - node.y);
   const frame = bounds(nodes);
   const spacing = sheet.appearance.spacing;
   if (command === 'grid') {
@@ -389,7 +455,7 @@ export function arrange(sheet, selection, command, layerOrder) {
 }
 
 export function canNest(node, parent) {
-  return node && parent && notation(node.family) === 'archimate' && notation(parent.family) === 'archimate';
+  return node && parent && (parent.kind === 'Grouping' || notation(node.family) === 'archimate' && notation(parent.family) === 'archimate');
 }
 
 export async function png(sheet) {

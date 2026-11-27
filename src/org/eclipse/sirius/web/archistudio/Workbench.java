@@ -23,36 +23,46 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class Workbench implements IEditingContextEventHandler {
-    record Input(UUID id, String command, String sheet, Update update, ModelFile file, byte[] xml, String name) implements IInput {}
+    record Input(UUID id, String command, String sheet, Update update, ModelFile file, byte[] xml, String name, List<Update> batch) implements IInput {
+        Input(UUID id, String command, String sheet, Update update, ModelFile file, byte[] xml, String name) {
+            this(id, command, sheet, update, file, xml, name, null);
+        }
+    }
     record Result(UUID id, List<Sheet> sheets, String active, List<String> report) implements IPayload {}
-    record Appearance(String mode, boolean captions, boolean grid, boolean orthogonal, int spacing) {
-        static Appearance defaults() { return new Appearance("classic", true, true, true, 44); }
+    record Appearance(String mode, boolean captions, boolean grid, boolean orthogonal, int spacing, String routing) {
+        static Appearance defaults() { return new Appearance("classic", true, true, true, 44, "smart"); }
     }
     record Node(String id, String name, String documentation, String externalId, String kind, String family,
-                String parent, Double x, Double y, Double width, Double height, String presentation, Style style, String concept) {}
+                String parent, Double x, Double y, Double width, Double height, String presentation, Style style, String concept, Details details) {}
     record Style(String fill, String ink, String font, Integer size, String horizontal, String vertical, Boolean bold) {}
     record Point(Double x, Double y) {}
     record Anchor(String side, Double ratio) {}
     record Route(List<Point> points, Anchor source, Anchor target, Double messageOffset) {}
     record Link(String id, String name, String documentation, String externalId, String kind, String source,
-                String target, boolean nested, Route route) {}
+                String target, boolean nested, Route route, Details details) {}
     record Sheet(String id, String name, String documentation, String externalId, boolean readOnly,
-                 Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName) {}
+                 Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders) {}
+    record Property(String key, String value) {}
+    record Details(String label, List<Property> properties, List<String> folder, Integer z) {}
+    record Folder(String section, List<String> path) {}
     record Update(String revision, Sheet sheet) {}
     record ModelFile(String format, int version, List<Sheet> sheets) {}
+    private record Save(EObject root, Sheet before, Sheet next) {}
     private record Bounds(double x, double y, double width, double height) {}
 
     private final IIdentityService identity;
     private final IRepresentationSearchService representations;
     private final IRepresentationMetadataSearchService metadata;
     private final JsonMapper json;
+    private final RelationshipRules rules;
 
     public Workbench(IIdentityService identity, IRepresentationSearchService representations,
-                     IRepresentationMetadataSearchService metadata, JsonMapper json) {
+                     IRepresentationMetadataSearchService metadata, JsonMapper json, RelationshipRules rules) {
         this.identity = identity;
         this.representations = representations;
         this.metadata = metadata;
         this.json = json;
+        this.rules = rules;
     }
 
     @Override
@@ -109,6 +119,10 @@ public class Workbench implements IEditingContextEventHandler {
                     for (var entry : models.entrySet()) addResource(emf, names.get(entry.getKey()), entry.getValue());
                     active = identity.getId(models.firstEntry().getValue().getFirst());
                 }
+                case "commit" -> {
+                    commit(context, emf, roots, request.batch());
+                    active = request.sheet();
+                }
                 case "save" -> {
                     var root = roots.stream().filter(sheet -> identity.getId(sheet).equals(request.sheet())).findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("Diagram was not found."));
@@ -119,6 +133,8 @@ public class Workbench implements IEditingContextEventHandler {
                     require(before.revision().equals(update.revision()),
                         "The diagram changed in another window. Reload it before saving.");
                     validate(update.sheet());
+                    validateChanges(before, update.sheet());
+                    checkNewIds(root, update.sheet());
                     apply(root, update.sheet(), false);
                     updateConcepts(root, before.nodes(), update.sheet().nodes());
                     active = request.sheet();
@@ -135,6 +151,56 @@ public class Workbench implements IEditingContextEventHandler {
             payload.tryEmitValue(new ErrorPayload(input.id(), exception.getMessage()));
         } catch (IOException | SAXException | ParserConfigurationException exception) {
             payload.tryEmitValue(new ErrorPayload(input.id(), "Could not read the ArchiMate model file."));
+        }
+    }
+
+    private void commit(IEditingContext context, IEMFEditingContext emf, List<EObject> roots, List<Update> updates) {
+        require(updates != null && !updates.isEmpty(), "No changes to save.");
+        var saves = new ArrayList<Save>();
+        var byId = new HashMap<String, EObject>();
+        var byModel = new HashMap<String, EObject>();
+        var newModels = new LinkedHashMap<String, List<EObject>>();
+        var modelNames = new HashMap<String, String>();
+        var ids = new HashSet<String>();
+        for (var root : roots) {
+            byId.put(identity.getId(root), root);
+            byModel.putIfAbsent(modelId(root), root);
+        }
+        for (var update : updates) {
+            var next = update.sheet();
+            validate(next);
+            require(validId(next.id()) && ids.add(next.id()), "Duplicate or invalid view ID.");
+            var root = byId.get(next.id());
+            Sheet before = null;
+            if (root == null) {
+                require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), "View was not found.");
+                var owner = byModel.get(next.modelId());
+                require(owner != null || next.modelId() != null && next.modelId().startsWith("draft:")
+                        && validUuid(next.modelId().substring(6)), "Model was not found.");
+                require(owner == null || !readOnly(owner), "This model is read-only.");
+                root = Model.create(Model.SHEET, next.name());
+                root.eAdapters().add(new IDAdapter(UUID.fromString(next.id())));
+                if (owner == null) {
+                    newModels.computeIfAbsent(next.modelId(), key -> new ArrayList<>()).add(root);
+                    modelNames.putIfAbsent(next.modelId(), checked(next.modelName(), 500, "model name"));
+                }
+            } else {
+                require(!readOnly(root), "This diagram is read-only.");
+                before = snapshot(context, root);
+                require(before.revision().equals(update.revision()), "The diagram changed in another window. Reload it before saving.");
+            }
+            checkNewIds(root, next);
+            validateChanges(before, next);
+            saves.add(new Save(root, before, next));
+        }
+        for (var save : saves) {
+            apply(save.root(), save.next(), false);
+            var owner = byModel.get(save.next().modelId());
+            if (save.before() == null && owner != null) owner.eResource().getContents().add(save.root());
+        }
+        for (var entry : newModels.entrySet()) addResource(emf, modelNames.get(entry.getKey()), entry.getValue());
+        for (var save : saves) {
+            if (save.before() != null) updateConcepts(save.root(), save.before().nodes(), save.next().nodes());
         }
     }
 
@@ -178,21 +244,24 @@ public class Workbench implements IEditingContextEventHandler {
                 Model.text(node, "kind"), Model.text(node, "family"), referenceId(node, "parent"),
                 bounds == null ? null : bounds.x(), bounds == null ? null : bounds.y(),
                 bounds == null ? null : bounds.width(), bounds == null ? null : bounds.height(), mode,
-                readJson(node, "style", Style.class), concept(node));
+                readJson(node, "style", Style.class), concept(node), readJson(node, "details", Details.class));
         }).toList();
         var links = Model.children(root, "relationships").stream()
-            .filter(link -> referenceId(link, "source") != null && referenceId(link, "target") != null)
+            .filter(link -> endpointId(link, "source") != null && endpointId(link, "target") != null)
             .map(link -> new Link(identity.getId(link), Model.text(link, "name"), Model.text(link, "documentation"),
-                Model.text(link, "externalId"), Model.text(link, "kind"), referenceId(link, "source"),
-                referenceId(link, "target"), "true".equals(Model.text(link, "nested")), readJson(link, "route", Route.class))).toList();
+                Model.text(link, "externalId"), Model.text(link, "kind"), endpointId(link, "source"),
+                endpointId(link, "target"), "true".equals(Model.text(link, "nested")), readJson(link, "route", Route.class), readJson(link, "details", Details.class))).toList();
         var appearance = Appearance.defaults();
         var stored = Model.text(root, "appearance");
         if (!stored.isEmpty()) appearance = json.readValue(stored, Appearance.class);
+        var folderValue = Model.text(root, "folders");
+        var folders = folderValue.isEmpty() ? List.<Folder>of() : Arrays.asList(json.readValue(folderValue, Folder[].class));
+        var details = readJson(root, "details", Details.class);
         var snapshot = new Sheet(id, Model.text(root, "name"), Model.text(root, "documentation"), Model.text(root, "externalId"),
-            readOnly(root), appearance, nodes, links, "", modelId(root), modelName(root));
+            readOnly(root), appearance, nodes, links, "", modelId(root), modelName(root), details, folders);
         String revision = UUID.nameUUIDFromBytes(snapshot.toString().getBytes(StandardCharsets.UTF_8)).toString();
         return new Sheet(snapshot.id(), snapshot.name(), snapshot.documentation(), snapshot.externalId(),
-            snapshot.readOnly(), appearance, nodes, links, revision, snapshot.modelId(), snapshot.modelName());
+            snapshot.readOnly(), appearance, nodes, links, revision, snapshot.modelId(), snapshot.modelName(), details, folders);
     }
 
     private <T> T readJson(EObject object, String key, Class<T> type) {
@@ -213,7 +282,8 @@ public class Workbench implements IEditingContextEventHandler {
         var updates = new HashMap<String, Node>();
         for (var node : newNodes) {
             var old = oldById.get(node.id());
-            if (old != null && (!node.name().equals(old.name()) || !node.documentation().equals(old.documentation()))) {
+            if (old != null && (!node.name().equals(old.name()) || !node.documentation().equals(old.documentation())
+                    || !conceptDetails(node.details()).equals(conceptDetails(old.details())) || !sameKind(old, node))) {
                 updates.put(old.concept(), node);
             }
         }
@@ -225,9 +295,24 @@ public class Workbench implements IEditingContextEventHandler {
                 if (updated != null) {
                     Model.set(node, "name", updated.name());
                     Model.set(node, "documentation", updated.documentation());
+                    Model.set(node, "kind", updated.kind());
+                    Model.set(node, "family", updated.family());
+                    var local = readJson(node, "details", Details.class);
+                    var semantic = conceptDetails(updated.details());
+                    storeJson(node, "details", new Details(semantic.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z()));
                 }
             }
         }
+    }
+
+    private Details conceptDetails(Details details) {
+        return details == null ? new Details(null, null, null, null)
+            : new Details(details.label(), details.properties(), details.folder(), null);
+    }
+
+    private String endpointId(EObject link, String name) {
+        var node = referenceId(link, name);
+        return node == null ? referenceId(link, name + "Link") : node;
     }
 
     private String referenceId(EObject object, String field) {
@@ -273,9 +358,16 @@ public class Workbench implements IEditingContextEventHandler {
         require(sheet != null && !checked(sheet.name(), 250, "diagram name").isBlank(), "Enter a diagram name.");
         checked(sheet.documentation(), 100000, "diagram description");
         checked(sheet.externalId(), 500, "diagram identifier");
+        validateDetails(sheet.details());
+        if (sheet.folders() != null) for (var folder : sheet.folders()) {
+            require(folder != null && folder.section() != null && Set.of("views", "archimate", "bpmn", "sequence").contains(folder.section()),
+                "Invalid model folder.");
+            validatePath(folder.path());
+        }
         var style = sheet.appearance();
         require(style != null && style.mode() != null && Set.of("classic", "symbol").contains(style.mode())
-            && style.spacing() >= 16 && style.spacing() <= 160, "Invalid diagram appearance.");
+            && style.spacing() >= 16 && style.spacing() <= 160
+            && (style.routing() == null || Set.of("straight", "orthogonal", "smart", "smooth").contains(style.routing())), "Invalid diagram appearance.");
         require(sheet.nodes() != null && sheet.links() != null && sheet.nodes().size() <= 5000 && sheet.links().size() <= 20000,
             "The diagram exceeds the supported size.");
         var nodes = new HashMap<String, Node>();
@@ -289,6 +381,7 @@ public class Workbench implements IEditingContextEventHandler {
             require(node.presentation() != null && Set.of("", "classic", "symbol").contains(node.presentation()), "Invalid element appearance.");
             if (node.concept() != null) checked(node.concept(), 500, "concept identifier");
             validateStyle(node.style());
+            validateDetails(node.details());
             boolean noBounds = node.x() == null && node.y() == null && node.width() == null && node.height() == null;
             require(noBounds || safe(node.x()) && safe(node.y()) && safe(node.width()) && safe(node.height())
                 && node.width() >= 1 && node.height() >= 1, "Invalid element position or size.");
@@ -299,16 +392,84 @@ public class Workbench implements IEditingContextEventHandler {
                 require(nodes.containsKey(parent) && !node.id().equals(parent) && visited.add(parent), "Invalid or circular nesting.");
             }
         }
-        var links = new HashSet<String>();
+        var links = new HashMap<String, Link>();
         for (var link : sheet.links()) {
-            require(link != null && validId(link.id()) && !nodes.containsKey(link.id()) && links.add(link.id()), "Duplicate or invalid relationship identifier.");
-            require(nodes.containsKey(link.source()) && nodes.containsKey(link.target()), "Relationship endpoints must belong to this diagram.");
+            require(link != null && validId(link.id()) && !nodes.containsKey(link.id()) && links.putIfAbsent(link.id(), link) == null, "Duplicate or invalid relationship identifier.");
+            require(link.source() != null && link.target() != null, "Relationship endpoints are required.");
             checked(link.name(), 250, "relationship label");
             checked(link.documentation(), 100000, "relationship description");
             checked(link.externalId(), 500, "relationship identifier");
             require(!checked(link.kind(), 120, "relationship type").isBlank(), "Invalid relationship type.");
             validateRoute(link.route());
+            validateDetails(link.details());
         }
+        for (var link : links.values()) {
+            for (var endpoint : List.of(link.source(), link.target())) {
+                require(nodes.containsKey(endpoint) || links.containsKey(endpoint), "Relationship endpoints must belong to this view.");
+            }
+        }
+        require(acyclicLinks(links), "Relationships cannot depend on themselves.");
+    }
+
+    private boolean acyclicLinks(Map<String, Link> links) {
+        var waiting = new HashMap<String, Integer>();
+        var children = new HashMap<String, List<String>>();
+        var ready = new ArrayDeque<String>();
+        for (var link : links.values()) {
+            int count = 0;
+            for (var endpoint : List.of(link.source(), link.target())) if (links.containsKey(endpoint)) {
+                count++;
+                children.computeIfAbsent(endpoint, key -> new ArrayList<>()).add(link.id());
+            }
+            waiting.put(link.id(), count);
+            if (count == 0) ready.add(link.id());
+        }
+        int visited = 0;
+        while (!ready.isEmpty()) {
+            visited++;
+            for (var dependent : children.getOrDefault(ready.remove(), List.of())) {
+                if (waiting.compute(dependent, (key, value) -> value - 1) == 0) ready.add(dependent);
+            }
+        }
+        return visited == links.size();
+    }
+
+    private void validateDetails(Details details) {
+        if (details == null) return;
+        if (details.label() != null) checked(details.label(), 100000, "display label");
+        validatePath(details.folder());
+        if (details.properties() != null) for (var property : details.properties()) {
+            require(property != null, "Invalid custom property.");
+            checked(property.key(), 500, "property key");
+            checked(property.value(), 100000, "property value");
+        }
+    }
+
+    private void validatePath(List<String> path) {
+        if (path != null) for (var name : path) require(!checked(name, 250, "folder name").isBlank(), "Empty folder name.");
+    }
+
+    private void validateChanges(Sheet before, Sheet next) {
+        var oldNodes = new HashMap<String, Node>();
+        var oldLinks = new HashMap<String, Link>();
+        if (before != null) {
+            for (var node : before.nodes()) oldNodes.put(node.id(), node);
+            for (var link : before.links()) oldLinks.put(link.id(), link);
+        }
+        var nodes = new HashMap<String, Node>();
+        for (var node : next.nodes()) nodes.put(node.id(), node);
+        for (var link : next.links()) {
+            var source = nodes.get(link.source());
+            var target = nodes.get(link.target());
+            var old = oldLinks.get(link.id());
+            if (old != null && old.kind().equals(link.kind()) && old.source().equals(link.source()) && old.target().equals(link.target())
+                    && sameKind(oldNodes.get(link.source()), source) && sameKind(oldNodes.get(link.target()), target)) continue;
+            require(rules.allowed(source, target).contains(link.kind()), "Relationship type is not permitted for these endpoints.");
+        }
+    }
+
+    private boolean sameKind(Node old, Node current) {
+        return old == null ? current == null : current != null && old.kind().equals(current.kind()) && old.family().equals(current.family());
     }
 
     private void validateStyle(Style style) {
@@ -335,6 +496,13 @@ public class Workbench implements IEditingContextEventHandler {
             && safe(anchor.ratio()) && anchor.ratio() >= 0 && anchor.ratio() <= 1;
     }
 
+    private void checkNewIds(EObject root, Sheet sheet) {
+        var oldNodes = byId(Model.children(root, "elements"));
+        var oldLinks = byId(Model.children(root, "relationships"));
+        for (var node : sheet.nodes()) require(oldNodes.containsKey(node.id()) || validUuid(node.id()), "Invalid new element identifier.");
+        for (var link : sheet.links()) require(oldLinks.containsKey(link.id()) || validUuid(link.id()), "Invalid new relationship identifier.");
+    }
+
     private void apply(EObject root, Sheet sheet, boolean remap) {
         var elements = Model.children(root, "elements");
         var relationships = Model.children(root, "relationships");
@@ -342,16 +510,10 @@ public class Workbench implements IEditingContextEventHandler {
         var oldLinks = byId(relationships);
         var nodes = new LinkedHashMap<String, EObject>();
         var links = new LinkedHashMap<String, EObject>();
-        if (!remap) {
-            for (var node : sheet.nodes()) {
-                require(oldNodes.containsKey(node.id()) || validUuid(node.id()), "Invalid new element identifier.");
-            }
-            for (var link : sheet.links()) {
-                require(oldLinks.containsKey(link.id()) || validUuid(link.id()), "Invalid new relationship identifier.");
-            }
-        }
         fields(root, sheet.name(), sheet.documentation(), sheet.externalId());
         Model.set(root, "appearance", json.writeValueAsString(sheet.appearance()));
+        storeJson(root, "details", sheet.details());
+        storeJson(root, "folders", sheet.folders());
         for (var node : sheet.nodes()) {
             var object = resolve(oldNodes, Model.NODE, node.id(), remap);
             nodes.put(node.id(), object);
@@ -359,6 +521,7 @@ public class Workbench implements IEditingContextEventHandler {
             Model.set(object, "kind", node.kind());
             Model.set(object, "family", node.family());
             Model.set(object, "presentation", node.presentation());
+            storeJson(object, "details", node.details());
             Model.set(object, "style", node.style() == null ? null : json.writeValueAsString(node.style()));
             if (node.concept() != null && !node.concept().isBlank()) Model.set(object, "concept", node.concept());
             else if (remap && node.externalId().isBlank()) Model.set(object, "concept", node.id());
@@ -375,13 +538,22 @@ public class Workbench implements IEditingContextEventHandler {
             Model.set(object, "kind", link.kind());
             Model.set(object, "source", nodes.get(link.source()));
             Model.set(object, "target", nodes.get(link.target()));
+            storeJson(object, "details", link.details());
             Model.set(object, "nested", Boolean.toString(link.nested()));
             Model.set(object, "route", link.route() == null ? null : json.writeValueAsString(link.route()));
+        }
+        for (var link : sheet.links()) {
+            Model.set(links.get(link.id()), "sourceLink", links.get(link.source()));
+            Model.set(links.get(link.id()), "targetLink", links.get(link.target()));
         }
         elements.retainAll(nodes.values());
         relationships.retainAll(links.values());
         for (var node : nodes.values()) if (node.eContainer() == null) elements.add(node);
         for (var link : links.values()) if (link.eContainer() == null) relationships.add(link);
+    }
+
+    private void storeJson(EObject object, String name, Object value) {
+        Model.set(object, name, value == null ? null : json.writeValueAsString(value));
     }
 
     private Map<String, EObject> byId(List<EObject> list) {

@@ -9,6 +9,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
     private var window: NSWindow!
     private var browser: WKWebView!
     private var stopping = false
+    private var confirmingExit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -23,6 +24,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
             styleMask: [.titled, .closable, .resizable, .miniaturizable],
             backing: .buffered, defer: false
         )
+        window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 780, height: 560)
         window.title = "Archi Sirius"
         window.contentView = browser
@@ -55,12 +57,19 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         menu.addItem(application)
         application.submenu = appMenu
         appMenu.addItem(withTitle: "Quit Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let file = NSMenuItem()
+        menu.addItem(file)
+        let fileMenu = NSMenu(title: "Файл")
+        file.submenu = fileMenu
+        fileMenu.addItem(withTitle: "Сохранить", action: #selector(saveCurrentProject), keyEquivalent: "s").target = self
         let edit = NSMenuItem()
         menu.addItem(edit)
         let editMenu = NSMenu(title: "Edit")
         edit.submenu = editMenu
+        editMenu.addItem(withTitle: "Отменить", action: #selector(undoDiagram), keyEquivalent: "z").target = self
+        editMenu.addItem(withTitle: "Повторить", action: #selector(redoDiagram), keyEquivalent: "Z").target = self
         for (title, action, key) in [
-            ("Undo", "undo:", "z"), ("Redo", "redo:", "Z"), ("Cut", "cut:", "x"),
+            ("Cut", "cut:", "x"),
             ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")
         ] {
             editMenu.addItem(withTitle: title, action: NSSelectorFromString(action), keyEquivalent: key)
@@ -93,15 +102,81 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    @objc private func saveCurrentProject() {
+        browser.evaluateJavaScript("document.getElementById('save-changes')?.click()")
+    }
+
+    @objc private func undoDiagram() {
+        browser.evaluateJavaScript("window.archiSiriusUndo?.(false)")
+    }
+
+    @objc private func redoDiagram() {
+        browser.evaluateJavaScript("window.archiSiriusUndo?.(true)")
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard backend.isRunning else { return .terminateNow }
+        if confirmingExit { return .terminateLater }
+        confirmingExit = true
+        browser.evaluateJavaScript("window.archiSiriusHasUnsaved?.() ?? false") { [weak self] value, _ in
+            guard let self else {
+                sender.reply(toApplicationShouldTerminate: true)
+                return
+            }
+            if value as? Bool == true {
+                self.confirmExit(sender)
+            } else {
+                self.stopBackend(sender)
+            }
+        }
+        return .terminateLater
+    }
+
+    private func confirmExit(_ sender: NSApplication) {
+        let alert = NSAlert()
+        alert.messageText = "Сохранить изменения перед выходом?"
+        alert.addButton(withTitle: "Сохранить")
+        alert.addButton(withTitle: "Выйти без сохранения")
+        alert.addButton(withTitle: "Отмена")
+        let finish: (NSApplication.ModalResponse) -> Void = { response in
+            switch response {
+            case .alertFirstButtonReturn:
+                self.browser.callAsyncJavaScript("return await window.archiSiriusSave()", arguments: [:], in: nil,
+                                                 contentWorld: .page) { [weak self] result in
+                    guard let self else { return }
+                    if case let .success(value) = result, value as? Bool == true {
+                        self.stopBackend(sender)
+                    } else {
+                        self.cancelExit(sender)
+                        let failure = NSAlert()
+                        failure.messageText = "Не удалось сохранить изменения"
+                        if case let .failure(error) = result { failure.informativeText = error.localizedDescription }
+                        failure.beginSheetModal(for: self.window)
+                    }
+                }
+            case .alertSecondButtonReturn:
+                self.stopBackend(sender)
+            default:
+                self.cancelExit(sender)
+            }
+        }
+        if window.isVisible { alert.beginSheetModal(for: window, completionHandler: finish) }
+        else { finish(alert.runModal()) }
+    }
+
+    private func cancelExit(_ sender: NSApplication) {
+        confirmingExit = false
+        window.makeKeyAndOrderFront(nil)
+        sender.reply(toApplicationShouldTerminate: false)
+    }
+
+    private func stopBackend(_ sender: NSApplication) {
         stopping = true
-        backend.terminate()
+        if backend.isRunning { backend.terminate() }
         DispatchQueue.global().async { [backend] in
             backend.waitUntilExit()
             DispatchQueue.main.async { sender.reply(toApplicationShouldTerminate: true) }
         }
-        return .terminateLater
     }
 
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,

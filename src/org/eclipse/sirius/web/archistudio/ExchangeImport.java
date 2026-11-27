@@ -15,9 +15,11 @@ import javax.xml.parsers.ParserConfigurationException;
 import org.eclipse.emf.ecore.EObject;
 import org.w3c.dom.Element;
 import org.xml.sax.SAXException;
+import tools.jackson.databind.json.JsonMapper;
 
 final class ExchangeImport {
     private static final String EXCHANGE_NAMESPACE = "http://www.opengroup.org/xsd/archimate/";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     record Imported(List<EObject> sheets, List<String> report) {}
 
     Imported read(InputStream input) throws IOException, SAXException, ParserConfigurationException {
@@ -37,12 +39,18 @@ final class ExchangeImport {
 
         var elements = indexed(items(model, "elements", "element"));
         var relationships = indexed(items(model, "relationships", "relationship"));
+        var paths = new LinkedHashMap<String, List<String>>();
+        visitOrganization(child(model, "organizations"), List.of(), paths);
         var sheets = new ArrayList<EObject>();
         var report = new ArrayList<String>();
         var overview = Model.create(Model.SHEET, label(model, "Architecture model"));
         metadata(overview, model, model.getAttribute("identifier"));
         var nodes = new LinkedHashMap<String, EObject>();
-        elements.forEach((id, element) -> nodes.put(id, addNode(overview, id, element, element)));
+        elements.forEach((id, element) -> {
+            var node = addNode(overview, id, element, element);
+            setDetails(node, element, paths.get(id));
+            nodes.put(id, node);
+        });
         relationships.forEach((id, link) -> addLink(overview, id, link, nodes.get(link.getAttribute("source")),
             nodes.get(link.getAttribute("target")), report));
         sheets.add(overview);
@@ -50,6 +58,9 @@ final class ExchangeImport {
         for (var view : items(child(model, "views"), "diagrams", "view")) {
             var sheet = Model.create(Model.SHEET, label(view, "ArchiMate view"));
             metadata(sheet, view, view.getAttribute("identifier"));
+            var viewPath = paths.get(view.getAttribute("identifier"));
+            if (viewPath != null && !viewPath.isEmpty() && viewPath.getFirst().equalsIgnoreCase("views")) viewPath = viewPath.subList(1, viewPath.size());
+            setDetails(sheet, view, viewPath);
             var occurrences = new LinkedHashMap<String, EObject>();
             for (var node : descendants(view, "node")) {
                 var id = node.getAttribute("identifier");
@@ -60,7 +71,9 @@ final class ExchangeImport {
                     continue;
                 }
                 if (!id.isBlank()) {
-                    occurrences.put(id, addNode(sheet, reference.isBlank() ? id : reference, concept, node));
+                    var occurrence = addNode(sheet, reference.isBlank() ? id : reference, concept, node);
+                    setDetails(occurrence, concept == null ? node : concept, paths.get(reference));
+                    occurrences.put(id, occurrence);
                 }
             }
             for (var node : descendants(view, "node")) {
@@ -84,6 +97,25 @@ final class ExchangeImport {
             report.add("Sirius Web arranges imported diagrams. Source bounds are recorded as element properties.");
         }
         return new Imported(sheets, report);
+    }
+
+    private void visitOrganization(Element organization, List<String> path, Map<String, List<String>> paths) {
+        for (var item : directChildren(organization, "item")) {
+            var id = item.getAttribute("identifierRef");
+            if (!id.isBlank()) paths.putIfAbsent(id, path);
+            var title = label(item, "");
+            var nested = new ArrayList<>(path);
+            if (!title.isBlank() && id.isBlank()) nested.add(title);
+            visitOrganization(item, List.copyOf(nested), paths);
+        }
+    }
+
+    private void setDetails(EObject object, Element source, List<String> folder) {
+        var properties = items(source, "properties", "property").stream()
+            .map(property -> new Workbench.Property(property.getAttribute("propertyDefinitionRef"), directChildren(property, "value").stream().findFirst().map(Element::getTextContent).orElse(""))).toList();
+        if (folder != null || !properties.isEmpty()) {
+            Model.set(object, "details", JSON.writeValueAsString(new Workbench.Details(null, properties, folder, null)));
+        }
     }
 
     private InputStream modelXml(InputStream input) throws IOException {
@@ -132,6 +164,7 @@ final class ExchangeImport {
         var kind = Notation.ARCHIMATE_LINKS.contains(originalKind) ? originalKind : "Other";
         var link = Model.create(Model.LINK, label(definition, ""));
         metadata(link, definition, id);
+        setDetails(link, definition, null);
         Model.set(link, "kind", kind);
         Model.set(link, "source", source);
         Model.set(link, "target", target);

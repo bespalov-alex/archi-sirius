@@ -47,6 +47,14 @@ public class WorkbenchController {
         return dispatch(context, new Workbench.Input(UUID.randomUUID(), "new", data.get("model"), null, null, null, data.get("name")), true);
     }
 
+    @PostMapping("/api/archistudio/{context}/commit")
+    @ResponseBody
+    public ResponseEntity<?> commit(@PathVariable("context") UUID context, @RequestBody Commit request) {
+        return dispatch(context, new Workbench.Input(UUID.randomUUID(), "commit", request.active(), null, null, null, null, request.updates()), true);
+    }
+
+    record Commit(String active, java.util.List<Workbench.Update> updates) {}
+
     @PutMapping("/api/archistudio/{context}/sheets/{sheet}")
     @ResponseBody
     public ResponseEntity<?> save(@PathVariable("context") UUID context, @PathVariable("sheet") String sheet,

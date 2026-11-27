@@ -1,5 +1,6 @@
 package org.eclipse.sirius.web.archistudio;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class ArchiImport {
     static final String NAMESPACE = "http://www.archimatetool.com/archimate";
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private record Pending(Element occurrence, Element definition) {}
     private record Occurrence(EObject node, double x, double y, double width, double height) {}
 
     ExchangeImport.Imported read(Element model) {
@@ -36,13 +38,16 @@ final class ArchiImport {
         metadata(overview, model, model.getAttribute("id"));
         var canonical = new LinkedHashMap<String, EObject>();
         concepts.forEach((id, item) -> canonical.put(id, addNode(overview, item, type(item), id)));
-        int skipped = 0;
-        for (var relation : relations.values()) {
-            var source = canonical.get(relation.getAttribute("source"));
-            var target = canonical.get(relation.getAttribute("target"));
-            if (source == null || target == null) skipped++;
-            else addLink(overview, relation, source, target);
+        var folders = new ArrayList<Workbench.Folder>();
+        for (var folder : descendants(model, "folder")) {
+            var path = new ArrayList<>(folderPath(folder));
+            var folderName = folder.getAttribute("name");
+            if (!folderName.isBlank() && !"diagrams".equals(folder.getAttribute("type"))) path.add(folderName);
+            if (!path.isEmpty()) folders.add(new Workbench.Folder(viewFolder(folder) ? "views" : "archimate", path));
         }
+        Model.set(overview, "folders", JSON.writeValueAsString(folders));
+        int skipped = connect(overview, relations.values().stream().map(link -> new Pending(link, link)).toList(),
+            canonical, Map.of());
         sheets.add(overview);
 
         for (var view : views) {
@@ -50,22 +55,11 @@ final class ArchiImport {
             metadata(sheet, view, view.getAttribute("id"));
             var occurrences = new LinkedHashMap<String, Occurrence>();
             collectNodes(view, sheet, null, concepts, occurrences);
-            for (var edge : descendants(view, "sourceConnection")) {
-                var source = occurrences.get(edge.getAttribute("source"));
-                var target = occurrences.get(edge.getAttribute("target"));
-                if (source == null || target == null) {
-                    skipped++;
-                    continue;
-                }
-                var definition = relations.getOrDefault(edge.getAttribute("archimateRelationship"), edge);
-                var link = addLink(sheet, definition, source.node(), target.node());
-                var points = new ArrayList<Workbench.Point>();
-                for (var bend : children(edge, "bendpoint")) {
-                    points.add(new Workbench.Point(source.x() + source.width() / 2 + number(bend, "startX", 0),
-                        source.y() + source.height() / 2 + number(bend, "startY", 0)));
-                }
-                if (!points.isEmpty()) Model.set(link, "route", JSON.writeValueAsString(new Workbench.Route(points, null, null, null)));
-            }
+            var endpoints = new LinkedHashMap<String, EObject>();
+            occurrences.forEach((id, occurrence) -> endpoints.put(id, occurrence.node()));
+            var pending = descendants(view, "sourceConnection").stream()
+                .map(edge -> new Pending(edge, relations.getOrDefault(edge.getAttribute("archimateRelationship"), edge))).toList();
+            skipped += connect(sheet, pending, endpoints, occurrences);
             sheets.add(sheet);
         }
         var report = new ArrayList<String>();
@@ -73,6 +67,34 @@ final class ArchiImport {
             + " relationships, " + views.size() + " views.");
         if (skipped > 0) report.add("Skipped " + skipped + " connections whose endpoints are unsupported or missing.");
         return new ExchangeImport.Imported(sheets, report);
+    }
+
+    private int connect(EObject sheet, List<Pending> links, Map<String, EObject> endpoints, Map<String, Occurrence> positions) {
+        var pending = new ArrayList<>(links);
+        while (!pending.isEmpty()) {
+            int prior = pending.size();
+            var iterator = pending.iterator();
+            while (iterator.hasNext()) {
+                var entry = iterator.next();
+                var edge = entry.occurrence();
+                var sourceId = edge.getAttribute("source");
+                var source = endpoints.get(sourceId);
+                var target = endpoints.get(edge.getAttribute("target"));
+                if (source == null || target == null) continue;
+                var link = addLink(sheet, entry.definition(), source, target);
+                endpoints.put(edge.getAttribute("id"), link);
+                var position = positions.get(sourceId);
+                if (position != null) {
+                    var points = children(edge, "bendpoint").stream().map(bend -> new Workbench.Point(
+                        position.x() + position.width() / 2 + number(bend, "startX", 0),
+                        position.y() + position.height() / 2 + number(bend, "startY", 0))).toList();
+                    if (!points.isEmpty()) Model.set(link, "route", JSON.writeValueAsString(new Workbench.Route(points, null, null, null)));
+                }
+                iterator.remove();
+            }
+            if (pending.size() == prior) break;
+        }
+        return pending.size();
     }
 
     private void collectNodes(Element parent, EObject sheet, Occurrence container,
@@ -125,17 +147,41 @@ final class ArchiImport {
         var link = Model.create(Model.LINK, definition.getAttribute("name"));
         metadata(link, definition, definition.getAttribute("id"));
         Model.set(link, "kind", kind);
-        Model.set(link, "source", source);
-        Model.set(link, "target", target);
+        Model.set(link, source.eClass() == Model.LINK ? "sourceLink" : "source", source);
+        Model.set(link, target.eClass() == Model.LINK ? "targetLink" : "target", target);
         Model.children(sheet, "relationships").add(link);
         return link;
     }
 
     private void metadata(EObject object, Element definition, String id) {
         Model.set(object, "externalId", id);
+        var properties = children(definition, "property").stream()
+            .map(property -> new Workbench.Property(property.getAttribute("key"), property.getAttribute("value"))).toList();
+        var folder = folderPath(definition);
+        if (!folder.isEmpty() || !properties.isEmpty()) {
+            Model.set(object, "details", JSON.writeValueAsString(new Workbench.Details(null, properties, folder, null)));
+        }
         if (definition.hasAttribute("documentation")) Model.set(object, "documentation", definition.getAttribute("documentation"));
         else children(definition, "documentation").stream().findFirst()
             .ifPresent(value -> Model.set(object, "documentation", value.getTextContent().strip()));
+    }
+
+    private List<String> folderPath(Element element) {
+        var path = new ArrayDeque<String>();
+        for (var node = element.getParentNode(); node instanceof Element parent; node = node.getParentNode()) {
+            var name = parent.getAttribute("name");
+            if ("folder".equals(parent.getLocalName()) && !"diagrams".equals(parent.getAttribute("type")) && !name.isBlank()) {
+                path.addFirst(name);
+            }
+        }
+        return List.copyOf(path);
+    }
+
+    private boolean viewFolder(Element element) {
+        for (org.w3c.dom.Node node = element; node instanceof Element parent; node = node.getParentNode()) {
+            if ("diagrams".equals(parent.getAttribute("type"))) return true;
+        }
+        return false;
     }
 
     private String color(String value) { return value.matches("#[a-fA-F0-9]{6}") ? value : null; }
