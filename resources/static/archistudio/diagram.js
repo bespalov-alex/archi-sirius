@@ -261,7 +261,7 @@ export function expandContainers(sheet, id) {
 function groupPositions(nodes, groups, horizontal, spacing, place) {
   const origin = bounds(nodes);
   let main = horizontal ? origin.x : origin.y;
-  for (const group of groups.values()) {
+  for (const [, group] of groups) {
     let cross = horizontal ? origin.y : origin.x;
     let extent = 0;
     for (const node of group) {

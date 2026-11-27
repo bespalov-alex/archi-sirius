@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { arrange } from '../resources/static/archistudio/diagram.js';
 const [, , origin, fixture] = process.argv;
 
 async function json(path, method = 'GET', data, expected = 200) {
@@ -106,3 +107,18 @@ withAlias.nodes[0].name = 'Validate stock';
 const renamed = await json(aliasPath, 'PUT', { revision: withAlias.revision, sheet: withAlias });
 assert.equal(renamed.sheets.find(item => item.id === operations.id).nodes.find(node => node.id === functionNode.id).name, 'Validate stock');
 console.log('Verified native Archi 5.0.0 import, editable geometry, appearance, model resources and shared concepts.');
+
+const layerOrder = ['technology', 'application', 'business'];
+for (const mode of ['layers', 'layers-compact', 'layers-aligned', 'layers-columns']) {
+    const nodes = layerOrder.map((family, i) => ({ id: family, family, x: i * 45, y: i * 35,
+        width: 110, height: 50, parent: null }));
+    assert(arrange({ nodes, links: [], appearance: { spacing: 44 } }, new Set(), mode, layerOrder));
+    const axis = mode === 'layers-columns' ? 'x' : 'y';
+    assert(nodes[2][axis] < nodes[1][axis] && nodes[1][axis] < nodes[0][axis], mode);
+}
+const task = (id, x, y) => ({ id, x, y, width: 110, height: 50, parent: null });
+const flow = { nodes: [task('end', 20, 10), task('start', 125, 70)], appearance: { spacing: 44 },
+    links: [{ source: 'start', target: 'end', kind: 'SequenceFlow' }] };
+assert(arrange(flow, new Set(), 'flow', []));
+assert(flow.nodes[1].x < flow.nodes[0].x);
+console.log('Verified four ArchiMate layouts and left-to-right process flow.');
