@@ -131,7 +131,7 @@ function canEdit() { return !!state.sheet && !state.sheet.readOnly && !state.bus
 function remember(name, value) {
   try { const key='archi-sirius.'+name;
     localStorage.setItem(key,value);
-    if(name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
+    if(name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='project'||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
   } catch { /* storage can be disabled */ }
 }
 function recall(name) {
@@ -336,6 +336,42 @@ function closeModelViews(id) {
   else render();
 }
 
+function closeProject() {
+  const project=state.project;
+  if(!project || state.busy || state.drag)return;
+  const windows=[...document.querySelectorAll('dialog[open]')];
+  if(windows.some(w=>w.dataset.documentProject!==project.id))return;
+  const editors=windows.map(w=>draftEditors.get(w)).filter(Boolean);
+  const finish=()=>{
+    for(const w of windows)w.close();
+    for(const entry of projectDrafts())drafts.delete(entry.sheet.id);
+    histories.delete(project.id);
+    documentsByProject.delete(project.id);
+    openIds().clear();
+    saveOpenViews();
+    openedViews.delete(project.id);
+    state.project=null;
+    state.sheets=[];
+    inspectedModel=null;
+    treeAnchor=null;
+    $('context-menu').hidden=true;
+    $('tree-search').value='';
+    $('navigator-search').value='';
+    remember('project','');
+    chooseSheet(null);
+  };
+  if(!isDirty() && !editors.some(e=>e.dirty())){finish();return}
+  const discard=button('Discard changes and close',()=>{finish();dialog.close()});
+  showDialog('Close project?', [html('p','Save changes to “'+project.name+'” before closing?'),discard],async()=>{
+    discard.disabled=true;
+    try {
+      for(const editor of editors)if(editor.dirty())await editor.save();
+      await flushSave();
+      finish();
+    } finally {discard.disabled=false}
+  },'Save changes and close');
+}
+
 function renameModel(id) {
   const views=modelViews(id);
   if(!views.length || views.some(s=>s.readOnly))return;
@@ -462,9 +498,9 @@ $('export-png').onclick = run(async () => {
 
 function renderProjects() {
   const options = state.projects.map(project => html('option', project.name, { value: project.id }));
-  if (!state.projects.length) options.push(html('option', 'No project', { value: '' }));
+  if (!state.project) options.unshift(html('option', 'No project', { value: '' }));
   $('projects').replaceChildren(...options);
-  if (state.project) $('projects').value = state.project.id;
+  $('projects').value = state.project?.id??'';
 }
 const sectionNames = { views: 'Views', archimate: 'ArchiMate', bpmn: 'BPMN', sequence: 'Sequence', free: 'Primitives' };
 const defaultArchimateFolders = {
@@ -1436,6 +1472,11 @@ function renderBlank() {
   empty.hidden = !!state.sheet?.nodes.length;
   if (empty.hidden) return;
   if (!state.sheet) {
+    if(!state.project && !state.busy){
+      const actions=[button('New project…',()=>$('new-project').click()),button('Open project file…',()=>$('project-file').click())];
+      if(state.projects.length)actions.push(button('Open stored project…',()=>pick('Open stored project',state.projects.map(p=>[p.id,p.name]),null,id=>openProject(state.projects.find(p=>p.id===id)))));
+      empty.replaceChildren(html('h1','No project open'),...actions);return;
+    }
     if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1','No view open'),html('p','Choose a view in the project tree to continue editing.'));return}
     empty.replaceChildren(html('h1', state.busy ? 'Opening project…' : 'Create a diagram'),
       html('p', 'Import Open Group XML or start with an empty canvas.'),
@@ -2512,6 +2553,7 @@ window.studioCommand=run(async command=>{
   if(['copy','cut','paste','all'].includes(command)&&editingText(document.activeElement)){
     document.execCommand(command==='all'?'selectAll':command);return;
   }
+  if(command==='close-project')return closeProject();
   if(command==='save-changes'&&draftEditors.size){for(const editor of draftEditors.values())if(editor.dirty())await editor.save();return}
   if(document.querySelector('dialog[open]') || state.busy)return;
   if(command==='publish-html'&&!state.project)throw new Error('Open a project first.');
@@ -2539,7 +2581,6 @@ window.studioCommand=run(async command=>{
     case 'close-all':return closeModelViews(null);
     case 'find-element':return findElements();
     case 'delete-model':return deleteModel(inspectedModel??state.sheet?.modelId);
-    case 'choose-project':return pick('Switch project',state.projects.map(p=>[p.id,p.name]),state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
     case 'cut':cutSelection();if(clipboard)await navigator.clipboard?.writeText(JSON.stringify(clipboard)).catch(()=>{});return;
     case 'all':for(const n of state.sheet?.nodes??[])selection.add(n.id);renderSelection();return;
     case 'quit':notice('Close this browser tab to exit the web editor.');return;
@@ -2709,7 +2750,8 @@ run(async () => {
     request('/api/archistudio/catalog'), request('/archistudio/relationships.json'), refreshProjects()
   ]);
   state.catalog = { ...catalog, matrix };
-  const preferred = state.projects.find(project => project.id === recall('project')) ?? state.projects[0];
+  const lastProject=recall('project');
+  const preferred=lastProject==='' ? null : state.projects.find(project=>project.id===lastProject)??state.projects[0];
   if (preferred) await openProject(preferred);
   else render();
   await setupMenus();await systemPanel();fit();

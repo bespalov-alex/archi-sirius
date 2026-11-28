@@ -20,7 +20,9 @@ export async function openDocuments(api,section,selected){
   const path='documents/'+project.id;
   let entry=await library(path);
   const {editMarkdown,exportDocument}=await import('./vendor/editor.js');
+  if(api.project()?.id!==project.id)return;
   const {dialog,body,heading}=surface(section);
+  dialog.dataset.documentProject=project.id;
   api.refreshTree(entry.data.documents??[]);
   let editor,dirty=false,doc;
   dialog.permitClose=()=>!dirty||confirm('Discard unsaved document changes?');

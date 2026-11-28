@@ -2,10 +2,10 @@
 
 ## Start a diagram
 
-1. Choose **File → Add model…**. Enter a name to create the model and its first view. For a second diagram of the same model, choose **File → New view…** while the first view is active.
+1. Click **+** in the **Project Tree** header. Enter a name to create the model and its first view. For a second diagram of the same model, right-click the model in **Project Tree** and choose **New view…**.
 2. Open **View → Palette**, choose **ArchiMate** and expand a domain such as **Business**. Drag **Business Process** onto the canvas. Double-click the figure to rename it.
 3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type when prompted.
-4. Choose **File → Save project changes** to commit edits to the Sirius project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
+4. Choose **File → Save changes** to commit edits to the Sirius project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
 
 A **project** is the workspace that stores models. A **model** groups concepts, relationships and views. A **view** is one drawing of those concepts. For example, a service on two views shares a model identity and name, while each drawing has its own position, fill and display label.
 
@@ -15,7 +15,7 @@ Use **View** to open or close an individual panel. **Element data** edits identi
 
 Right-click a model under **Project Tree → Models** to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
 
-**Open views** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Use **File → Close model views** to close its tabs together.
+**Open views** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Right-click a model and choose **Close model views** to close its tabs together. **File → Close project** closes the entire project. From the empty workspace you can open a stored project or a project file.
 
 The toolbar groups history, clipboard and deletion, diagram editing and arrangement, and view controls. Hover over controls and canvas handles for their action. The **Primitives** palette contains generic shapes for diagrams and Draw.io interchange.
 
@@ -31,7 +31,7 @@ The toolbar groups history, clipboard and deletion, diagram editing and arrangem
 
 1. In the tree or on the canvas, click the element that should survive. On the canvas, Shift-click the other elements. In the tree, use Command-click or Ctrl-click to pick individual concepts from the same model. Shift-click selects a contiguous range in tree order.
 2. Right-click a selected element and choose **Merge duplicates…**. The confirmation identifies the survivor. Different types are rejected before anything changes.
-3. Confirm to update every affected view in one undoable operation. Choose **File → Save project changes** to commit. A conflicting model revision requires reloading before a merge can be saved.
+3. Confirm to update every affected view in one undoable operation. Choose **File → Save changes** to commit. A conflicting model revision requires reloading before a merge can be saved.
 
 The first element keeps its identity, name, folder and external ID. Unique descriptions and distinct custom key/value pairs are combined. Other external IDs become custom properties. A view containing only the duplicate retains its drawing and position, linked to the surviving concept. Where both elements appear in a view, connectors and nested children move to the surviving drawing. If a remap would violate relationship rules (for example a BPMN pool boundary), the view keeps the separate drawings of the same surviving concept. Existing relationship IDs, including relationships used as endpoints, are preserved. The model file is the most complete exchange format for these links.
 
