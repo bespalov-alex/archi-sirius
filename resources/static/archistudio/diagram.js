@@ -144,7 +144,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const [defaultFill, border] = tone(family,kind);
   const event = family === 'event' ? eventSpec(kind) : null;
   const fill = node.style?.fill || defaultFill;
-  const stroke = selected ? '#2a52d0' : border;
+  const stroke = selected ? '#2a52d0' : node.details?.line?.color??border;
   const group = svg('g', { 'data-node': node.id, 'aria-label': node.name + ' (' + title(kind) + ')' });
   if (kind === 'Lifeline' || kind === 'SequenceActor') {
     const cx = x + width / 2;
@@ -160,7 +160,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const tooltip = svg('title');
   tooltip.textContent = node.name + ' · ' + title(kind);
   group.append(tooltip);
-  const outline = { fill, stroke, 'stroke-width': selected || highlighted ? 2.6 : 1.45 };
+  const outline = { fill, stroke, 'stroke-width': selected || highlighted ? 2.6 : node.details?.line?.width??1.45 };
   if (family === 'free') {
     group.append(drawFreeShape(node, outline));
     if (kind === 'ImageShape') {
@@ -178,12 +178,13 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
       if (appearance.captions) labelNode(group, node, { x, y, width, height }, 0);
       return group;
     }
-    const header = Math.min(44, width * .28);
+    const imported=drawioAttributes(node), topHeader=imported.horizontal==='1';
+    const header=Math.min(Number(imported.startSize)||44,(topHeader?height:width)*.4);
     const inside = fill;
     group.append(svg('rect', { ...outline, x, y, width, height, fill: inside }),
-      svg('rect', { x, y, width: header, height, fill: stroke, 'fill-opacity': '.15', stroke }));
+      svg('rect', { x, y, width: topHeader?width:header, height:topHeader?header:height, fill: stroke, 'fill-opacity': '.15', stroke }));
     if (appearance.captions) {
-      const center = { x: x + header / 2, y: y + height / 2 };
+      const center = { x: x + (topHeader?width:header)/2, y: y + (topHeader?header:height)/2 };
       const fmt={...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
       const text = svg('text', { 'text-decoration':decoration(fmt), 'font-style':fmt.italic?'italic':'normal','font-weight':fmt.bold?'bold':'normal','font-family':fontFamily(fmt.font), x: center.x, y: center.y, 'dominant-baseline': 'central',
         'text-anchor': 'middle', 'font-size': fmt.size || 12, fill: fmt.ink || '#213047',
@@ -216,7 +217,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const activation = node.kind === 'Activation';
   if (canvasShape) {
     group.append(svg('rect', { x, y, width, height, rx: family === 'activity' ? 10 : 5,
-      fill, 'fill-opacity': frame ? '.21' : '1', stroke, 'stroke-width': selected || highlighted ? 2.6 : 1.45 }));
+      fill, 'fill-opacity': frame ? '.21' : '1', stroke, 'stroke-width': selected || highlighted ? 2.6 : node.details?.line?.width??1.45 }));
   } else {
     const size = Math.min(width, height);
     if (family === 'gateway') {
@@ -395,7 +396,17 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   }
   for (const node of sheet.nodes) if (!seen.has(node.id)) ordered.push(node);
   // Parents paint before descendants. Peer branches retain their stacking order.
-  for (const node of ordered) scene.append(draw(node));
+  const containers=new Map();
+  for (const node of ordered) {
+    const group=containers.get(node.parent)??scene;
+    group.append(draw(node));
+    if(parents.has(node.id)){
+      const id='children-'+node.id;
+      const children=svg('g',{'clip-path':'url(#'+id+')'});
+      group.append(svg('clipPath',{id},svg('rect',{x:node.x,y:node.y,width:node.width,height:node.height})),children);
+      containers.set(node.id,children);
+    }
+  }
   const edgeReferences = new Set(sheet.links.flatMap(link => [link.source, link.target]));
   for (const [index, link] of sheet.links.entries()) {
     const layout = (layouts ??= edgeLayouts(sheet)).get(link.id);
@@ -486,6 +497,12 @@ function flowGroups(sheet, nodes) {
 export function arrange(sheet, selection, command, layerOrder) {
   const mode = ['grid', 'layers', 'layers-compact', 'layers-aligned', 'layers-columns', 'flow', 'sequence'].includes(command);
   const ids = new Set(selection.size ? selection : mode ? sheet.nodes.filter(node => !node.parent).map(node => node.id) : []);
+  if(command==='size') {
+    const index=new Map(sheet.nodes.map(n=>[n.id,n]));
+    const [first,...rest]=[...ids].map(id=>index.get(id)).filter(Boolean);
+    for(const n of rest){n.width=first.width;n.height=first.height}
+    return rest.length>0;
+  }
   const parentById = new Map(sheet.nodes.map(node => [node.id, node.parent]));
   const nodes = sheet.nodes.filter(node => {
     if (!ids.has(node.id)) return false;
@@ -550,14 +567,12 @@ export function arrange(sheet, selection, command, layerOrder) {
       at += node[dimension] + gap;
     }
   } else {
-    const width = Math.max(...nodes.map(node => node.width));
-    const height = Math.max(...nodes.map(node => node.height));
     for (const node of nodes) {
       if (command === 'left') place(node, frame.x, node.y);
       if (command === 'top') place(node, node.x, frame.y);
       if (command === 'hcenter') place(node, node.x, frame.y + (frame.height - GAP - node.height) / 2);
       if (command === 'vcenter') place(node, frame.x + (frame.width - node.width) / 2, node.y);
-      if (command === 'size') Object.assign(node, { width, height });
+
     }
   }
   for (const node of nodes) expandContainers(sheet, node.id);

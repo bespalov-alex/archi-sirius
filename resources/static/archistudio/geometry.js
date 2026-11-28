@@ -225,19 +225,10 @@ export function nearestSegment(points, position) {
 
 export function resizeNode(node, before, direction, pointer, free, children) {
   const x = before.x, y = before.y, right = x + before.width, bottom = y + before.height;
-  const minimum = value => free ? value : gridCeil(value);
-  const minWidth = minimum(node.kind === 'Activation' ? 12 : 42);
-  const minHeight = minimum(participant(node) && node.kind !== 'Activation' ? 85 : 34);
+  const minWidth=free?1:gridStep,minHeight=minWidth;
   let left = direction.includes('w') ? Math.min(snap(pointer.x, free), right - minWidth) : x;
   let top = direction.includes('n') ? Math.min(snap(pointer.y, free), bottom - minHeight) : y;
   let endX = direction.includes('e') ? Math.max(snap(pointer.x, free), x + minWidth) : right;
   let endY = direction.includes('s') ? Math.max(snap(pointer.y, free), y + minHeight) : bottom;
-  for (const child of children) {
-    if (child.kind.endsWith('BoundaryEvent') && node.family === 'activity') continue;
-    left = Math.min(left, free ? child.x - 12 : gridFloor(child.x - 12));
-    top = Math.min(top, free ? child.y - 24 : gridFloor(child.y - 24));
-    endX = Math.max(endX, free ? child.x + child.width + 12 : gridCeil(child.x + child.width + 12));
-    endY = Math.max(endY, free ? child.y + child.height + 12 : gridCeil(child.y + child.height + 12));
-  }
   Object.assign(node, { x: left, y: top, width: endX - left, height: endY - top });
 }

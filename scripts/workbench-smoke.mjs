@@ -304,3 +304,10 @@ const stale={sheet:styledView,revision:styledView.revision,expectedViews:{}};
 const conflict=await json(context+'/commit','POST',{updates:[stale]},400);
 assert.match(conflict.error,/model changed/);
 console.log('Verified multi-view merge, protected relationship endpoints, type mismatch, merge revision conflicts and vertical text exchange.');
+
+const sizes=[{id:'small',width:22,height:44},{id:'large',width:154,height:88}];
+arrange({nodes:sizes},new Set(['small','large']),'size',[]);
+assert.equal(sizes[1].width,22);
+sizes[1].width=88;
+arrange({nodes:sizes},new Set(['large','small']),'size',[]);
+assert.equal(sizes[0].width,88);

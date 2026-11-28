@@ -15,8 +15,11 @@ const archiType = kind => ['AndJunction', 'OrJunction'].includes(kind) ? 'Juncti
 export function relationshipChoices(source, target, catalog, nodes = []) {
   if (!source?.family || !target?.family) return [association];
   const from = notation(source.family), to = notation(target.family);
-  if (from === 'free' || to === 'free') return [association];
-  if (from !== to) return cross;
+  if (from==='free' || to==='free' || from!==to) {
+    const kinds=new Map(catalog.archimateLinks.map(k=>[k,title(k)]));
+    if(from!==to)for(const [k,v] of cross)kinds.set(k,v);
+    return [...kinds];
+  }
   if (from === 'sequence') return participant(source) && participant(target)
     ? catalog.sequenceLinks.map(kind => [kind, title(kind)]) : [association];
   if (from === 'bpmn') {

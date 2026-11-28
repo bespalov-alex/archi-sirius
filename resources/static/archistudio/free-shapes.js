@@ -3,7 +3,7 @@ import { svg } from './notation.js';
 export function drawioAttributes(item) {
   const raw = item.details?.properties?.find(property => property.key === 'drawio.style')?.value;
   const attributes = {};
-  for (const name of ['fillColor', 'strokeColor', 'dashed', 'endArrow', 'endFill']) {
+  for (const name of ['fillColor', 'strokeColor', 'dashed', 'endArrow', 'endFill','horizontal','startSize']) {
     const match = raw?.match(new RegExp('(?:^|;)' + name + '=([^;]*)'));
     if (match) attributes[name] = match[1];
   }

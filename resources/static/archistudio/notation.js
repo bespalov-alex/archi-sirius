@@ -102,7 +102,7 @@ export function glyph(kind, family) {
   if (family === 'event') {
     const spec = eventSpec(kind);
     const end = spec?.phase === 'EndEvent';
-    circle(10.9, 'none', end ? 2.8 : 1.2);
+    circle(end ? 10.3 : 10.9, 'none', end ? 2.8 : 1.2);
     if (spec?.doubled) circle(8.8, 'none', 1.12);
     if (spec?.interrupting === false) {
       for (const ring of drawing.children) ring.setAttribute('stroke-dasharray', '2.5 1.9');

@@ -42,7 +42,7 @@
     </section>
   </aside>
   <section class="workspace" aria-label="Diagram editor">
-    <div class="canvas-header"><div id="active-title" class="canvas-title">Workspace</div><span id="save-status" role="status"></span></div>
+    <div class="canvas-header" hidden><div id="active-title" class="canvas-title">Workspace</div><span id="save-status" role="status"></span></div>
     <div class="toolbar" aria-label="Diagram tools">
       <button id="undo" disabled title="Undo (⌘Z)" aria-label="Undo">↶</button>
       <button id="redo" disabled title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
@@ -53,7 +53,7 @@
       <span class="tool-separator" role="separator"></span>
       <button id="connect" aria-pressed="false">Connect</button>
       <button id="group" disabled>Group</button>
-      <button id="detach" disabled>Detach from container</button>
+
       <details id="arrange-menu"><summary>Arrange <span aria-hidden="true">⌄</span></summary>
         <div class="menu">
           <button data-arrange="left">Align left edges</button>
@@ -65,12 +65,16 @@
           <button data-arrange="size">Match sizes</button>
           <hr>
           <button data-arrange="grid">Arrange on grid</button>
+          <button data-arrange="appearance">Match appearance</button>
+          <button data-arrange="relations">Show model relationships</button>
+          <button data-arrange="sequence">Sequence · align participants</button>
+          <button data-arrange="flow">Arrange by flow</button>
+        </div></details>
+      <details id="layer-menu"><summary title="ArchiMate arrangements">ArchiMate</summary><div class="menu">
           <button data-arrange="layers">ArchiMate · layers top to bottom</button>
           <button data-arrange="layers-compact">ArchiMate · compact layers</button>
           <button data-arrange="layers-aligned">ArchiMate · aligned layer columns</button>
           <button data-arrange="layers-columns">ArchiMate · layers left to right</button>
-          <button data-arrange="sequence">Sequence · align participants</button>
-          <button data-arrange="flow">Arrange by flow</button>
         </div>
       </details>
       <span class="tool-separator" role="separator"></span>

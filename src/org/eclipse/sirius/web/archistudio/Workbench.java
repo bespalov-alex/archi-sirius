@@ -477,7 +477,7 @@ public class Workbench implements IEditingContextEventHandler {
         if (details.label() != null) checked(details.label(), 100000, "display label");
         if (details.modelDescription() != null) checked(details.modelDescription(), 100000, "model description");
         if (details.recentTypes() != null) {
-            require(details.recentTypes().size() <= 10 && details.recentTypes().stream().allMatch(tool ->
+            require(details.recentTypes().size() <= 48 && details.recentTypes().stream().allMatch(tool ->
                 tool != null && tool.kind() != null && Notation.GROUPS.stream().anyMatch(group ->
                     group.key().equals(tool.family()) && group.types().contains(tool.kind()))), "Invalid recent element type.");
         }

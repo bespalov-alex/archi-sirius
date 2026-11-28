@@ -33,8 +33,11 @@ final class RelationshipRules {
         if (source == null || target == null) return Set.of("Association");
         var from = notation(source.family());
         var to = notation(target.family());
-        if ("free".equals(from) || "free".equals(to)) return Set.of("Association");
-        if (!from.equals(to)) return Set.of("Association", "Trace", "Implements", "Supports", "CrossTrigger", "CrossNotationLink");
+        if ("free".equals(from) || !from.equals(to)) {
+            var types = new LinkedHashSet<>(Notation.ARCHIMATE_LINKS);
+            if (!from.equals(to)) types.addAll(Set.of("Trace","Implements","Supports","CrossTrigger","CrossNotationLink"));
+            return types;
+        }
         if ("sequence".equals(from)) {
             return SEQUENCE_PARTICIPANTS.contains(source.kind()) && SEQUENCE_PARTICIPANTS.contains(target.kind())
                 ? Set.copyOf(Notation.SEQUENCE_LINKS) : Set.of("Association");

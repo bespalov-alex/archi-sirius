@@ -82,6 +82,12 @@ final class ArchiImport {
                 var target = endpoints.get(edge.getAttribute("target"));
                 if (source == null || target == null) continue;
                 var link = addLink(sheet, entry.definition(), source, target);
+                var label = children(edge, "feature").stream().filter(f -> "labelExpression".equals(f.getAttribute("name")))
+                    .map(f -> f.getAttribute("value")).findFirst().orElse("");
+                if (!label.isEmpty()) {
+                    var props = children(entry.definition(),"property").stream().map(p -> new Workbench.Property(p.getAttribute("key"),p.getAttribute("value"))).toList();
+                    Model.set(link,"details",JSON.writeValueAsString(new Workbench.Details(label,props,folderPath(entry.definition()),null)));
+                }
                 endpoints.put(edge.getAttribute("id"), link);
                 var position = positions.get(sourceId);
                 if (position != null) {
@@ -112,8 +118,8 @@ final class ArchiImport {
             var bounds = children(child, "bounds").stream().findFirst().orElse(null);
             var x = number(bounds, "x", 0) + (container == null ? 0 : container.x());
             var y = number(bounds, "y", 0) + (container == null ? 0 : container.y());
-            var width = Math.max(24, number(bounds, "width", 120));
-            var height = Math.max(24, number(bounds, "height", 55));
+            var width = Math.max(1, number(bounds, "width", 120));
+            var height = Math.max(1, number(bounds, "height", 55));
             Model.set(node, "exchangeBounds", x + ", " + y + ", " + width + ", " + height);
             if (container != null) Model.set(node, "parent", container.node());
             var fill = child.getAttribute("fillColor");
@@ -123,8 +129,8 @@ final class ArchiImport {
                 case "4" -> "right";
                 default -> null;
             };
-            var style = new Workbench.Style(color(fill), color(ink), null, null, horizontal, null, null);
-            if (style.fill() != null || style.ink() != null || horizontal != null) Model.set(node, "style", JSON.writeValueAsString(style));
+            var style = new Workbench.Style(color(fill), color(ink), null, null, horizontal, switch(child.getAttribute("textPosition")) { case "1" -> "middle"; case "2" -> "bottom"; default -> "top"; }, null);
+            Model.set(node, "style", JSON.writeValueAsString(style));
             if ("1".equals(child.getAttribute("type"))) Model.set(node, "presentation", "symbol");
             var occurrence = new Occurrence(node, x, y, width, height);
             if (!id.isBlank()) occurrences.put(id, occurrence);

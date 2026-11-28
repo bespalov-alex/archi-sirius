@@ -27,7 +27,7 @@ function defaults(name) {
   for(const [panel,fraction] of stack) {
     const height=Math.floor(space*fraction)-4;
     if(panel===name) {
-      const width=Math.min(name==='palette'?302:318,Math.floor(innerWidth*.34));
+      const width=Math.min(318,Math.floor(innerWidth*.34));
       return {left:(left?8:innerWidth-width-8)+'px',top:(top+offset)+'px',width:width+'px',height:height+'px',zIndex:'5'};
     }
     offset+=height+6;

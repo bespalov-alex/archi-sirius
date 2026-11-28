@@ -207,3 +207,10 @@ section.visual {container-type:inline-size}
   .font-row {grid-template-columns:minmax(0,1fr) 44px}
   .font-row .format-buttons {grid-column:1 / -1}
 }
+
+.font-row .icon-control,.font-row input,.font-row select {height:28px;align-self:end;box-sizing:border-box}
+.font-row .icon-control {display:grid;place-items:center;padding:0}
+.font-row .icon-control svg {width:15px;height:15px}
+#recent-tools .recent-kind {background:var(--item-fill);border:1px solid var(--item-border)}
+.recent-kind span {display:none}
+.toolbar:has(#layer-menu[open]) {z-index:12}

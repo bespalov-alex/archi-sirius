@@ -249,7 +249,12 @@ final class DrawioImport {
         var reference = cell.element().getAttribute(side);
         if (!reference.isBlank()) return reference;
         var point = pointElement(cell.geometry(), side + "Point");
-        if (point == null) return "";
+        if (point == null) {
+            var path = children(cell.geometry(),"Array").stream().filter(a -> "points".equals(a.getAttribute("as")))
+                .flatMap(a -> children(a,"mxPoint").stream()).toList();
+            if (path.isEmpty()) return "";
+            point = "target".equals(side) ? path.getLast() : path.getFirst();
+        }
         var id = id();
         var node = new Workbench.Node(id, "", "", "", "Ellipse", "free", null,
             coordinate(origin.x() + number(point, "x") - 3), coordinate(origin.y() + number(point, "y") - 3), 6.0, 6.0,
@@ -295,6 +300,25 @@ final class DrawioImport {
         for (var group : Notation.GROUPS) if (group.types().contains(explicit)) return new Type(explicit, group.key());
         var style = cell.style();
         var shape = style.getOrDefault("shape", "").toLowerCase(Locale.ROOT);
+        if (shape.equals("mxgraph.bpmn.swimlane") || style.containsKey("swimlane"))
+            return new Type(parent != null && Set.of("Pool","Lane").contains(parent.kind()) ? "Lane" : "Pool","participant");
+        if (shape.equals("mxgraph.bpmn.task2")) return new Type(switch(style.getOrDefault("taskMarker","abstract")){
+            case "user" -> "UserTask"; case "service" -> "ServiceTask"; case "manual" -> "ManualTask"; default -> "Task";
+        },"activity");
+        if (shape.equals("mxgraph.bpmn.gateway2")) return new Type(switch(style.getOrDefault("gwType","exclusive")){
+            case "parallel" -> "ParallelGateway"; case "inclusive" -> "InclusiveGateway"; default -> "ExclusiveGateway";
+        },"gateway");
+        if (shape.equals("mxgraph.bpmn.event")) {
+            var phase=switch(style.getOrDefault("outline","standard")) {
+                case "end" -> "EndEvent"; case "eventNonint" -> "IntermediateCatchEvent"; default -> "StartEvent";
+            };
+            var trigger=switch(style.getOrDefault("symbol","general")){
+                case "message" -> "Message"; case "multiple" -> "Multiple"; case "terminate","terminate2" -> "Terminate"; default -> "";
+            };
+            return new Type(Notation.GROUPS.stream().anyMatch(g -> g.types().contains(trigger+phase)) ? trigger+phase : phase,"event");
+        }
+        if(shape.equals("datastore"))return new Type("Cylinder","free");
+        if(shape.equals("mxgraph.flowchart.start_2"))return new Type("RoundedRectangle","free");
         if (shape.startsWith("mxgraph.archimate.") || shape.startsWith("mxgraph.archimate3.")) {
             var kind = archimateType(shape.substring(shape.lastIndexOf('.') + 1), style);
             if (kind != null) return new Type(kind, Notation.archimateFamily(kind));
@@ -419,9 +443,15 @@ final class DrawioImport {
             }
         }
         var horizontal = cell.style().get("horizontal");
-        var format = "0".equals(horizontal) || "1".equals(horizontal)
-            ? new Workbench.TextFormat(null,null,null,null,null,null,null,null,null,"0".equals(horizontal) ? "vertical" : "horizontal") : null;
-        return new Workbench.Details(name.length() > 250 ? limit(name, 100000) : null, properties, folder, z, format, null, null, null);
+        var style=cell.style();
+        int flags=(int)number(style.getOrDefault("fontStyle","0"));
+        var orientation="0".equals(horizontal)?"vertical":"1".equals(horizontal)?"horizontal":null;
+        var appearance=appearance(style);
+        var format=new Workbench.TextFormat(null,appearance.size(),appearance.bold(),(flags&2)!=0,appearance.ink(),
+            color(style.get("labelBackgroundColor")),null,(flags&4)!=0,(flags&8)!=0,orientation);
+        var line=new Workbench.LineStyle(color(style.get("strokeColor")),style.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(style.get("strokeWidth")))):null,
+            "1".equals(style.get("dashed"))?"dashed":null);
+        return new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line);
     }
 
     private String label(String value) {

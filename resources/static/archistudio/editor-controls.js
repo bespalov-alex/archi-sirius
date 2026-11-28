@@ -24,8 +24,8 @@ export function controls(sheet, selection, zoom, drag, layouts) {
       fill: 'none', stroke: '#244fd1', 'stroke-width': 2 * scale, 'stroke-dasharray': 6 * scale + ' ' + 4 * scale, 'pointer-events': 'none' }));
     return overlay;
   }
-  if (selection.size !== 1 || (drag && !['resize', 'route'].includes(drag.type))) return overlay;
-  const id = selection.values().next().value;
+  if (!selection.size || (drag && !['resize', 'route'].includes(drag.type))) return overlay;
+  const id = [...selection].at(-1);
   const node = sheet.nodes.find(item => item.id === id);
   if (node) {
     for (const [dx, dy, direction] of [[0, 0, 'nw'], [1, 0, 'ne'], [1, 1, 'se'], [0, 1, 'sw'], [.5, 0, 'n'], [1, .5, 'e'], [.5, 1, 's'], [0, .5, 'w']]) {
@@ -33,6 +33,7 @@ export function controls(sheet, selection, zoom, drag, layouts) {
       overlay.append(svg('rect', { ...outline, x: x - radius, y: y - radius, width: radius * 2, height: radius * 2,
         rx: scale, 'data-resize': direction, 'data-control-node': id, 'aria-label': 'Resize ' + direction }));
     }
+    if(selection.size>1)return overlay;
     for (const side of Object.keys(sideNormal)) {
       const normal = sideNormal[side];
       for (const anchor of gridPorts(node, side)) {

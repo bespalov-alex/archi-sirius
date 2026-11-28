@@ -1,3 +1,4 @@
+import {addModelRelationships,preserveInInventory,removalSet} from './model-operations.js';
 import {mergeConcepts} from './merge.js';
 import {iconControl} from './icons.js';
 import {setupPanels,togglePanel,resetPanels} from './panels.js';
@@ -312,7 +313,14 @@ async function flushSave() {
   }
 }
 
-function closeModel(modelId) {
+function closeAllModels(){
+  if(!state.project)return;
+  const close=()=>{for(const id of new Set(visibleSheets().map(s=>s.modelId)))closeModel(id,true)};
+  if(!isDirty()){close();return}
+  const save=button('Save and close all',run(async()=>{await flushSave();close();dialog.close()}));
+  showDialog('Close all models',[html('p','Save pending changes before closing all models?'),save],close,'Discard and close all');
+}
+function closeModel(modelId, discard=false) {
   if (state.busy) return;
   const affected = projectDrafts().filter(entry => entry.sheet.modelId === modelId);
   const close = () => {
@@ -330,7 +338,7 @@ function closeModel(modelId) {
     if (state.sheet?.modelId === modelId) chooseSheet(visibleSheets().find(s=>openIds().has(s.id)));
     else render();
   };
-  if (!affected.length) { close(); return; }
+  if (discard || !affected.length) { close(); return; }
   const save=button('Save and close',run(async()=>{await flushSave();closeModel(state.sheets.find(s=>s.id===affected[0].sheet.id)?.modelId??modelId);dialog.close()}));
   showDialog('Close model', [html('p','This model has unsaved changes.'),save],
     close, 'Close without saving');
@@ -816,7 +824,36 @@ function findElements() {
     if(!first)results.append(html('p','No matching elements.',{class:'quiet'}));
   };
   for(const el of [query,scope,match,fields])el.oninput=search;
-  showDialog('Find element',[field('Search text',query),field('Match',match),field('Search in',fields),field('Model',scope),results],
+  const replacement=input('replacement','');
+  const replace=button('Replace all matches…',run(()=>{
+    const needle=query.value;if(!needle)return;
+    const escaped=Array.from(needle,c=>'\\^$.*+?()[]{}|'.includes(c)?'\\'+c:c).join('');
+    const regex=new RegExp(match.value==='exact'?'^'+escaped+'$':escaped,'gi');
+    const changedViews=[];let count=0;
+    for(const source of views){
+      if(scope.value && scope.value!==source.modelId)continue;
+      const sheet=editableSheet(source);const before=count;
+      const edit=(obj,key,limit)=>{
+        if(typeof obj?.[key]!=='string')return;
+        const value=obj[key].replace(regex,()=>replacement.value);
+        if(value===obj[key])return;
+        if(value.length>limit)throw new Error('Replacement exceeds the field length.');
+        obj[key]=value;count++;
+      };
+      for(const obj of [...sheet.nodes,...sheet.links]){
+        edit(obj,'name',250);
+        if(fields.value==='all'){
+          edit(obj,'documentation',100000);edit(obj.details,'label',100000);
+          for(const p of obj.details?.properties??[]){edit(p,'key',500);edit(p,'value',100000)}
+        }
+      }
+      if(count>before){if(sheet.readOnly)throw new Error('A matching view is read-only.');changedViews.push(sheet)}
+    }
+    if(!count){notice('No editable text matches.');return}
+    if(!window.confirm('Replace '+count+' matching fields in '+changedViews.length+' views?'))return;
+    captureDrafts(changedViews);state.sheet=changedViews.find(s=>s.id===state.sheet?.id)??state.sheet;dialog.close();render();
+  }));
+  showDialog('Find element',[field('Search text',query),field('Match',match),field('Search in',fields),field('Model',scope),results,field('Replace with',replacement),replace],
     ()=>{if(!first)throw new Error('Enter text matching a model element.');first()},'Open first match');
   query.focus();
 }
@@ -901,6 +938,7 @@ function renderPalette() {
       const item = paletteItem(kind, group.key, title(kind), () => {
         if (!canEdit()) return;
         state.tool = { kind, family: group.key };
+        rememberTool(state.tool);changed('recent-types');
         state.linkFrom = null;
         updateToolbar();
       }, 'palette-item');
@@ -990,10 +1028,10 @@ $('navigator-search').oninput = renderNavigator;
 
 const colorPalette = ['#ffeb72', '#f9d28a', '#a9def4', '#9bd9dc', '#bce89e', '#82dec4', '#ded0fb', '#f8c5c8', '#dae5ef', '#ffffff', '#19324f', '#333333'];
 // Keep each hue in one column, increasing contrast down the palette.
-const shades=[0,.19,.38,.60].flatMap(depth=>colorPalette.map(hex=>{
+const shades=[0,.14,.43].flatMap(depth=>colorPalette.map(hex=>{
   const components=hex.slice(1).match(/../g).map(part=>parseInt(part,16));
   const light=Math.max(...components);
-  return '#'+components.map(c=>Math.max(0,Math.round((c-(light-c)*depth*.6)*(1-depth))).toString(16).padStart(2,'0')).join('');
+  return '#'+components.map(c=>Math.max(0,Math.round((c-(light-c)*depth*2.7)*(1-depth))).toString(16).padStart(2,'0')).join('');
 }));
 function colorField(label, value, defaultColor, onColor) {
   const root = html('div', null, { class: 'form-field' });
@@ -1194,14 +1232,13 @@ function renderInspector() {
       pair.append(alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center'),
         alignment('Vertical','vertical',[['top','Align top'],['middle','Center vertically'],['bottom','Align bottom']],
           style.vertical??'middle'));
-      looks.append(colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)),pair);
+      looks.append(pair,colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)));
     }
     const styleGroup=html('div',null,{class:'format-buttons',role:'group','aria-label':'Font style'});
     styleGroup.append(...styles);fontRow.append(styleGroup);
     const pool=['Pool','Lane'].includes(node?.kind);
-    const direction=select([['horizontal','Horizontal'],['vertical','Vertical']],style.orientation??(pool?'vertical':'horizontal'),'orientation');
-    direction.onchange=()=>set('orientation',direction.value);
-    looks.prepend(fontRow,field('Text orientation',direction));
+    const direction=alignment('Text direction','orientation',[['horizontal','Horizontal text'],['vertical','Vertical text']],style.orientation??(pool?'vertical':'horizontal'));
+    looks.prepend(fontRow,direction);
     looks.append(colorField('Text color',style.ink,'#19324f',value=>set('ink',value)),
       colorField('Text background',style.background,'#ffffff',value=>set('background',value)));
   }
@@ -1245,7 +1282,7 @@ function updateToolbar() {
   $('remove').disabled = !edit || !selected;
   $('copy').disabled = !node;
   $('paste').disabled = !edit;
-  $('detach').disabled = !edit || !state.sheet.nodes.some(item => selection.has(item.id) && item.parent);
+
   $('fit').disabled = !state.sheet;
   $('export-png').disabled = !state.sheet?.nodes.length || state.busy;
   $('save-model').disabled = !state.sheet || state.busy;
@@ -1460,7 +1497,9 @@ function nest(nodes, parent, dropped) {
 const contains = (node, point) => point.x >= node.x && point.x <= node.x + node.width && point.y >= node.y && point.y <= node.y + node.height;
 function hitNodes(point, filter) {
   const level = depths(state.sheet.nodes);
-  return state.sheet.nodes.filter(node => contains(node, point) && filter(node))
+  const index=new Map(state.sheet.nodes.map(n=>[n.id,n]));
+  const visible=node=>{for(let n=node;n;n=index.get(n.parent))if(!contains(n,point))return false;return true};
+  return state.sheet.nodes.filter(node => visible(node) && filter(node))
     .sort((a, b) => level.get(b.id) - level.get(a.id) || (b.details?.z ?? 0) - (a.details?.z ?? 0)
       || a.width * a.height - b.width * b.height);
 }
@@ -1513,7 +1552,7 @@ function startRoute(event, element, link) {
   const path = explicit.length ? [layout.points[0], ...explicit, layout.points.at(-1)] : layout.points;
   const index = nearestSegment(path, modelPoint(event));
   const points = structuredClone(explicit.length ? explicit : path.slice(1, -1));
-  pointerEdit(event, 'route', { link, source: layout.from, target: layout.to, before, anchor, edit, index, points, sequence: layout.sequence });
+  pointerEdit(event, 'route', { link, source: layout.from, target: layout.to, before, anchor, edit, index, points, sequence: layout.sequence, ends:!anchor && edit==null && data.insertBend==null && !explicit.length && layout.points.length===2?layout.points:null });
 }
 
 let spaceHeld = false;
@@ -1543,7 +1582,7 @@ canvas.onpointerdown = event => {
     if (target.dataset.resize) {
       const before = { x: node.x, y: node.y, width: node.width, height: node.height };
       pointerEdit(event, 'resize', { node, before, direction: target.dataset.resize,
-        children: state.sheet.nodes.filter(item => item.parent === node.id) });
+        peers:state.sheet.nodes.filter(n=>n!==node && selection.has(n.id)).map(n=>({n,width:n.width,height:n.height})) });
     } else if (target.dataset.connectSide) {
       const anchor = { side: target.dataset.connectSide, ratio: Number(target.dataset.connectRatio), free: event.altKey };
       const origin = sidePoint(node, anchor);
@@ -1657,7 +1696,8 @@ canvas.onpointermove = event => {
       drag.link.details={...drag.link.details,text:{...drag.link.details?.text,position:total?offset/total:.5}};break;
     }
     case 'resize':
-      resizeNode(drag.node, drag.before, drag.direction, point, event.altKey, drag.children);
+      resizeNode(drag.node, drag.before, drag.direction, point, event.altKey);
+      for(const p of drag.peers){p.n.width=Math.max(event.altKey?1:gridStep,snap(p.width*drag.node.width/drag.before.width,event.altKey));p.n.height=Math.max(event.altKey?1:gridStep,snap(p.height*drag.node.height/drag.before.height,event.altKey))}
       break;
     case 'connect':
       drag.pointerPosition = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
@@ -1670,6 +1710,7 @@ canvas.onpointermove = event => {
         route.free = event.altKey;
         route.messageOffset = Math.max(0, snap(point.y, event.altKey) - timeBase(drag.source, drag.target));
       }
+      else if(drag.ends){for(const [i,key] of ['source','target'].entries()){const p=drag.ends[i];route[key]=nearestSide(drag[key],{x:p.x+dx,y:p.y+dy},event.altKey)}}
       else if (drag.anchor) route[drag.anchor] = nearestSide(drag[drag.anchor], point, event.altKey);
       else {
         const position = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
@@ -1717,8 +1758,8 @@ function finishPointer(event, cancelled) {
     const target = edgeId && edgeId !== drag.node.id ? entity(edgeId) : hitNodes(modelPoint(event), () => true)[0];
     if (drag.moved && !cancelled && target) connectNodes(drag.node, target, drag.anchor, modelPoint(event), event.altKey);
   } else if (drag.type === 'resize') {
-    if (cancelled) Object.assign(drag.node, drag.before);
-    else if (drag.moved) { expandContainers(state.sheet, drag.node.id); changed(); }
+    if (cancelled) {Object.assign(drag.node,drag.before);for(const p of drag.peers)Object.assign(p.n,{width:p.width,height:p.height})}
+    else if(drag.moved)changed();
   } else if (drag.type === 'route') {
     if (cancelled) drag.link.route = drag.before;
     else if (drag.moved) {
@@ -1762,25 +1803,47 @@ $('connect').onclick = () => {
   }
   updateToolbar();
 };
-$('detach').onclick = () => {
-  if (!canEdit()) return;
-  const nodes = selectedRoots().filter(node => node.parent);
-  if (!nodes.length) return;
-  nodes.forEach(detach);
-  changed();
-  renderSelection();
-};
 function removeSelection() {
-  if (!canEdit() || !selection.size) return;
-  showDialog('Delete selection', [html('p', 'Selected objects: ' + selection.size + '. Nested elements will remain on the canvas.', { class: 'quiet' })], () => {
-    state.sheet.nodes = state.sheet.nodes.filter(node => !selection.has(node.id));
-    for (const node of state.sheet.nodes) if (selection.has(node.parent)) node.parent = null;
-    deleteLinks(selection);
-    selection.clear();
-    changed();
-    renderBlank();
-    renderSelection();
-  }, 'Delete');
+  if(!canEdit() || !selection.size)return;
+  const active=state.sheet,views=modelViews(active.modelId),inventoryKey='archi-sirius:inventory';
+  const scope=select([['view','Current view only'],['model','Entire model']],active.externalId===inventoryKey?'model':'view','scope');
+  if(active.externalId===inventoryKey)scope.disabled=true;
+  const nested=input('nested',false,'checkbox');
+  showDialog('Delete selection',[field('Remove from',scope),field('Include nested elements',nested)],()=>{
+    const local=removalSet(active,selection,nested.checked);
+    const concepts=new Set(active.nodes.filter(n=>local.has(n.id)).map(n=>n.concept));
+    const links=new Set(active.links.filter(l=>local.has(l.id)).map(l=>l.externalId||l.id));
+    const plan=[];
+    if(scope.value==='model' && nested.checked){
+      let count;
+      do {
+        count=concepts.size;
+        for(const view of views){
+          const ids=removalSet(view,view.nodes.filter(n=>concepts.has(n.concept)).map(n=>n.id),true);
+          for(const n of view.nodes)if(ids.has(n.id))concepts.add(n.concept);
+        }
+      }while(concepts.size!==count);
+    }
+    for(const original of views){
+      if(scope.value==='view' && original.id!==active.id)continue;
+      const sheet=editableSheet(original);
+      const ids=sheet.id===active.id && scope.value==='view'?local:removalSet(sheet,[
+        ...sheet.nodes.filter(n=>concepts.has(n.concept)).map(n=>n.id),...sheet.links.filter(l=>links.has(l.externalId||l.id)).map(l=>l.id)],false);
+      if(!ids.size)continue;
+      if(sheet.readOnly)throw new Error('A selected item belongs to a read-only view.');
+      sheet.nodes=sheet.nodes.filter(n=>!ids.has(n.id));
+      for(const n of sheet.nodes)if(ids.has(n.parent))n.parent=null;
+      sheet.links=sheet.links.filter(l=>!ids.has(l.id));plan.push(sheet);
+    }
+    if(scope.value==='model' && plan.some(s=>s.id!==active.id) && !window.confirm('Also delete these elements and relationships from every other view that uses them?'))return;
+    if(scope.value==='view'){
+      const existing=views.find(s=>s.externalId===inventoryKey);
+      const inventory=existing?editableSheet(existing):{...editableSheet(active),id:crypto.randomUUID(),revision:'',name:'Model inventory',externalId:inventoryKey,details:{},nodes:[],links:[],folders:[]};
+      preserveInInventory(active,inventory,local);plan.push(inventory);
+    }
+    captureDrafts(plan,null,Object.fromEntries(state.sheets.filter(s=>s.modelId===active.modelId).map(s=>[s.id,s.revision])));
+    state.sheet=plan.find(s=>s.id===active.id);selection.clear();render();
+  },'Delete');
 }
 $('remove').onclick = removeSelection;
 function groupSelection() {
@@ -1899,13 +1962,14 @@ canvas.oncontextmenu = event => {
   if (nodes.length) {
     if(entries.length)entries.push(html('hr'));
     entries.push(contextAction('Copy', () => $('copy').click()),
-      contextAction('Duplicate', () => { copyNodes(); pasteNodes(clipboard); }, !edit),
+      contextAction('Place another occurrence',()=>{copyNodes();pasteNodes(clipboard,true)},!edit),
+      contextAction('Duplicate independently', () => { copyNodes(); pasteNodes(clipboard); }, !edit),
       contextAction('Paste', () => $('paste').click(), !edit), html('hr'),
       contextAction('Merge duplicates…',()=>mergeSelection(state.sheet.modelId,selectedConcepts,selectedNodes[0].id),!edit || selectedConcepts.length<2),
       contextAction('Create relationship', () => $('connect').click(), !edit),
       contextAction('Group', groupSelection, !edit || nodes.length < 2),
       contextAction('Ungroup', ungroupSelection, !edit || !nodes.some(node => node.kind === 'Grouping')),
-      contextAction('Detach from container', () => $('detach').click(), !edit || !nodes.some(node => node.parent)),
+
       html('hr'),contextSubmenu('Stacking order', [
         contextAction('Bring to front', () => changeStack('top'), !edit),
         contextAction('Bring forward', () => changeStack('forward'), !edit),
@@ -1957,8 +2021,15 @@ function parseClipboard(raw) {
     return data;
   } catch { return null; }
 }
-function pasteNodes(data) {
+function pasteNodes(data,reference=false) {
   if (!canEdit() || !data) return;
+  if(reference && data.model!==state.sheet.modelId)throw new Error('References must belong to the current model.');
+  if(reference){
+    const canonical=new Map(modelViews(state.sheet.modelId).flatMap(s=>s.nodes.map(n=>[n.concept,n])));
+    if(data.nodes.some(n=>!canonical.has(n.concept)))throw new Error('A copied element no longer exists in this model.');
+    data={...data,nodes:data.nodes.map(n=>{const item=canonical.get(n.concept);return {...n,kind:item.kind,family:item.family,name:item.name,documentation:item.documentation,
+      details:{...n.details,folder:item.details?.folder,properties:item.details?.properties}}})};
+  }
   const from = bounds(data.nodes);
   const sameSheet = data.sheet === state.sheet.id;
 
@@ -1972,7 +2043,7 @@ function pasteNodes(data) {
     const node = structuredClone(origin);
     node.id = ids.get(origin.id);
     node.parent = ids.get(origin.parent) ?? null;
-    {
+    if(!reference){
       const original = origin.concept ?? origin.id;
       if (!concepts.has(original)) concepts.set(original, node.id);
       node.concept = concepts.get(original);
@@ -1986,7 +2057,7 @@ function pasteNodes(data) {
   for (const origin of data.links) {
     if (!origin || !ids.has(origin.source) || !ids.has(origin.target)) continue;
     const link = structuredClone(origin);
-    Object.assign(link, { id: crypto.randomUUID(), externalId:'', source: ids.get(origin.source), target: ids.get(origin.target) });
+    Object.assign(link, { id: crypto.randomUUID(), externalId:reference?(origin.externalId||origin.id):'', source: ids.get(origin.source), target: ids.get(origin.target) });
     const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), state.catalog, state.sheet.nodes));
     if (!kind) continue;
     link.kind = kind;
@@ -2031,7 +2102,7 @@ window.addEventListener('blur', () => { spaceHeld = false; });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     $('context-menu').hidden = true;
-    for(const menu of document.querySelectorAll('#arrange-menu[open],#app-menus details[open]'))menu.open=false;
+    for(const menu of document.querySelectorAll('#arrange-menu[open],#layer-menu[open],#app-menus details[open]'))menu.open=false;
     cancelTool();
     updateToolbar();
   }
@@ -2058,16 +2129,33 @@ document.addEventListener('keydown', event => {
   if (event.key === 'F2' && selection.size === 1) { event.preventDefault(); renameOnCanvas(selection.values().next().value); }
 });
 function applyArrangement(command) {
+  if(!canEdit())return;
+  if(command==='relations'){
+    const count=addModelRelationships(state.sheet,modelViews(state.sheet.modelId),selection);
+    if(count){changed();renderSelection()}notice('Relationships added: '+count);return;
+  }
+  if(command==='appearance'){
+    const [first,...others]=[...selection].map(entity).filter(Boolean);
+    if(!first || !others.length){notice('Select a source and at least one target.');return}
+    for(const item of others){
+      if(item.family && first.family){item.style=structuredClone(first.style);item.presentation=first.presentation}
+      const text=structuredClone(first.details?.text??{});
+      delete text.position;
+      item.details={...item.details,text:{...text,position:item.details?.text?.position}};
+      if(Boolean(item.family)===Boolean(first.family))item.details.line=structuredClone(first.details?.line??null);
+    }
+    changed();renderSelection();return;
+  }
   if (!canEdit()) return;
   if (arrange(state.sheet, selection, command, state.catalog.groups.map(group => group.key))) {
     changed();
     renderSelection();
   } else notice('Select at least two elements.');
 }
-$('arrange-menu').onclick = event => {
+$('layer-menu').onclick = $('arrange-menu').onclick = event => {
   const command = event.target.dataset.arrange;
   if (!command) return;
-  $('arrange-menu').open = false;
+  event.currentTarget.open=false;
   applyArrangement(command);
 };
 $('appearance').onclick = () => {
@@ -2156,6 +2244,8 @@ window.studioCommand=run(async command=>{
     case 'reset-layout':return resetPanels();
     case 'close-model':if(state.sheet)closeModel(state.sheet.modelId);return;
     case 'new-view':if(state.sheet)namedDialog('New view','',name=>newDiagram(name,state.sheet.modelId));return;
+    case 'paste-reference':return pasteNodes(clipboard,true);
+    case 'close-all':return closeAllModels();
     case 'find-element':return findElements();
     case 'recent':return recentModels();
     case 'choose-project':return pick('Switch project',state.projects.map(p=>[p.id,p.name]),state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
@@ -2184,7 +2274,7 @@ async function setupMenus(){
     iconControl(el,icon,el.title||el.getAttribute('aria-label')||el.textContent.replace('⌄','').trim());
   }
   document.addEventListener('pointerdown',event=>{
-    for(const menu of document.querySelectorAll('#arrange-menu[open],#app-menus details[open]'))if(!menu.contains(event.target))menu.open=false;
+    for(const menu of document.querySelectorAll('#arrange-menu[open],#layer-menu[open],#app-menus details[open]'))if(!menu.contains(event.target))menu.open=false;
   });
   if(window.webkit?.messageHandlers?.saveExport){setupPanels();return}
   const groups=await request('/archistudio/menus.json');
@@ -2198,9 +2288,10 @@ async function setupMenus(){
   setupPanels();
 }
 function rememberTool(tool){
-  const recent=readTools().filter(x=>x.kind!==tool.kind||x.family!==tool.family);
+  const mode=notation(tool.family);
+  const recent=readTools().filter(x=>notation(x.family)===mode && x.kind!==tool.kind);
   recent.unshift({kind:tool.kind,family:tool.family});
-  state.sheet.details={...state.sheet.details,recentTypes:recent.slice(0,10)};
+  state.sheet.details={...state.sheet.details,recentTypes:[...recent.slice(0,12),...readTools().filter(x=>notation(x.family)!==mode)]};
   renderTools();
 }
 function readTools(){return state.sheet?.details?.recentTypes??[]}
@@ -2208,10 +2299,13 @@ function renderTools(){
   const bar=$('recent-tools');
   const entries=readTools();
   bar.hidden=!entries.length;
-  bar.replaceChildren(...entries.map(({kind,family})=>{
-    const b=button(null,()=>{if(canEdit()){state.tool={kind,family};state.linkFrom=null;updateToolbar()}},{title:title(kind),'aria-label':title(kind)});
-    b.append(glyph(kind,family));return b;
-  }));
+  bar.replaceChildren();
+  for(const mode of ['archimate','bpmn','sequence','free']){
+    const group=entries.filter(e=>notation(e.family)===mode);
+    if(!group.length)continue;
+    if(bar.children.length)bar.append(html('span',null,{class:'tool-separator'}));
+    for(const {kind,family} of group)bar.append(paletteItem(kind,family,title(kind),()=>{if(canEdit()){state.tool={kind,family};state.linkFrom=null;updateToolbar()}},'recent-kind'));
+  }
 }
 
 run(async () => {

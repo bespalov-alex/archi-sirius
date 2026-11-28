@@ -1,4 +1,4 @@
-# Editing in Archi Sirius 0.8
+# Editing in Archi Sirius 0.9
 
 ## Workspace and views
 
@@ -12,7 +12,7 @@ The toolbar groups history, clipboard and deletion, diagram editing and arrangem
 
 - Type part of its name in the model tree to filter all open models in the project. Matching branches expand. Clear the filter to return to the full tree. Elements with no assigned folder appear under their domain. Imported and custom folders keep their hierarchy and group their contents by domain.
 - Enable the target button in the tree header to follow canvas selection. Turn it off to browse or select tree elements independently. **Show in view** in an element's context menu navigates explicitly.
-- Choose **Edit → Find element…** (⌘F on macOS). Initially the dialog searches for a case-insensitive substring of the name across all open models. Choose **Exact text** for whole-field equality, **All text attributes** to include descriptions, per-view labels, type, external IDs and custom property keys and values, or a specific model to narrow the scope. Click a result to open its matching occurrence. Results show each concept once per model.
+- Choose **Edit → Find and replace…** (⌘F on macOS). Initially the dialog searches for a case-insensitive substring of the name across all open models. Choose **Exact text** for whole-field equality, **All text attributes** to include descriptions, per-view labels, type, external IDs and custom property keys and values, or a specific model to narrow the scope. Click a result to open its matching occurrence. Results show each concept once per model.
 
 ## Merge duplicate model elements
 
@@ -24,7 +24,7 @@ The first element keeps its identity, name, folder and external ID. Unique descr
 
 ## Text, color and exchange
 
-In **Appearance**, the font selector, size and four emphasis buttons share a row. Set **Text orientation** to **Vertical** for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The three rows below it darken each hue in steps. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
+In **Appearance**, the font selector, size and four emphasis buttons share a row. Set **Text orientation** to **Vertical** for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
 
 | Format | Text orientation |
 |---|---|
@@ -33,3 +33,17 @@ In **Appearance**, the font selector, size and four emphasis buttons share a row
 | Draw.io | Writes and reads the cell style `horizontal=0` for vertical text or `horizontal=1` for horizontal text. |
 | Open Group ArchiMate Exchange XML | Exports diagram content using the standard schema. The workbench-specific orientation is omitted. |
 | SequenceDiagram.org | Exports the supported textual scenario. Label orientation is omitted. |
+
+## Selection, placement and deletion
+
+**Arrange → Match sizes** copies the dimensions of the first selected node. **Match appearance** copies formatting in selection order and preserves sizes, names and labels. To resize proportionally, Shift-click the reference node last and drag one of its handles. Nodes can shrink to one grid interval, or one diagram pixel with Option or Alt. A container clips child drawings at its border. ArchiMate layer layouts have their own toolbar menu.
+
+**Paste** creates independent concepts. **Edit → Place copied elements as references** reuses the copied concepts in another view of the same model. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Show model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types.
+
+**Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships accessible in a **Model inventory** view. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **File → Close all models** lets you save or discard drafts together.
+
+Drag the body of a straight connector to move both attachment points together. Individual endpoint and bend handles still edit their respective points. Relationships involving primitives and cross-notation elements offer the fundamental ArchiMate relationship types. Cross-notation types are workbench extensions.
+
+**Edit → Find and replace…** supports literal replacement in names, descriptions, display labels and custom property keys and values. Choose a model or all open models, enter a replacement, then review the affected field and view counts before confirming. Undo restores the batch.
+
+Archi import reads horizontal alignment, vertical position and occurrence-level connection labels. Draw.io import recognizes common BPMN task, swimlane, event and gateway stencils and imports supported fill, outline, line width, dash and font styles. Embedded images use placeholders. An unconnected edge end can use the final waypoint when the source file omits its target coordinates.
