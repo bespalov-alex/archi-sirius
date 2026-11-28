@@ -44,9 +44,13 @@ export function resetPanels() {
   }
   persist();
 }
+function bringForward(panel) {
+  const order=[...panels.values()].filter(p=>p!==panel).sort((a,b)=>Number(a.style.zIndex)-Number(b.style.zIndex));
+  [...order,panel].forEach((p,i)=>p.style.zIndex=5+i);
+}
 export function togglePanel(name) {
   const p=panels.get(name);
-  if (p) { p.hidden=!p.hidden; keepVisible(p); persist(); }
+  if (p) { p.hidden=!p.hidden; if(!p.hidden)bringForward(p); keepVisible(p); persist(); }
 }
 function addResizeGrip(panel,name) {
   const grip=document.createElement('button');
@@ -73,9 +77,22 @@ function addResizeGrip(panel,name) {
   };
 }
 
+// Divide the two original panels once on upgrade. Retain their saved positions and widths.
+function migrateLayout(saved) {
+  for(const [parent,child,ratio] of [['inspector','visual',.43],['diagrams','openviews',.68]]) {
+    const previous=saved?.[parent];
+    if(!previous?.floating || saved[child])continue;
+    const h=parseFloat(previous.height), top=parseFloat(previous.top);
+    if(!Number.isFinite(h) || !Number.isFinite(top) || h<190 || previous.hidden || previous.collapsed)continue;
+    const upper=Math.min(h-86,Math.round(h*ratio));
+    saved[parent]={...previous,height:upper+'px'};
+    saved[child]={...previous,top:(top+upper+5)+'px',height:(h-upper-5)+'px'};
+  }
+}
 export function setupPanels() {
   let saved;
   try { saved=JSON.parse(localStorage.getItem(key)); } catch {}
+  migrateLayout(saved);
   for (const name of names) {
     const p=document.querySelector('section.'+name), header=p.querySelector('.panel-header');
     panels.set(name,p);
@@ -91,10 +108,7 @@ export function setupPanels() {
     Object.assign(p.style,defaults(name));
     if (old?.floating) for (const prop of ['left','top','width','height','zIndex']) if (old[prop]) p.style[prop]=old[prop];
     collapse(p,!!old?.collapsed); p.hidden=!!old?.hidden; keepVisible(p);
-    p.addEventListener('pointerdown',()=>{
-      const order=[...panels.values()].sort((a,b)=>Number(a.style.zIndex)-Number(b.style.zIndex)).filter(other=>other!==p);
-      [...order,p].forEach((other,i)=>other.style.zIndex=5+i);
-    },true);
+    p.addEventListener('pointerdown',()=>bringForward(p),true);
     header.onpointerdown=e=>{
       if (e.button || e.target.closest('button')) return;
       const box=p.getBoundingClientRect(), x=e.clientX, y=e.clientY;
