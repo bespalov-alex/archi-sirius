@@ -29,7 +29,7 @@ jobs:
           jq -e '.path==".github/workflows/macos.yml" and .head_branch=="main" and .conclusion=="success"' <<<"$run"
           sha=$(jq -r .head_sha <<<"$run")
           git merge-base --is-ancestor "$sha" origin/main
-          version=$(git show "$sha:mac/Info.plist" | python3 -c 'import plistlib,sys; print(plistlib.load(sys.stdin.buffer)["CFBundleShortVersionString"])')
+          version=$(git show "$sha:mac/Info.plist" | python3 -c 'import plistlib,sys; print(plistlib.loads(sys.stdin.buffer.read())["CFBundleShortVersionString"])')
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
