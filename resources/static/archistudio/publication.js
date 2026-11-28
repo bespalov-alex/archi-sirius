@@ -1,4 +1,4 @@
-import {bounds,drawing,normalize} from './diagram.js';
+import {publicationScene} from './diagram.js';
 import {systemRef} from './inventories.js';
 import {el} from './library-ui.js';
 import {svg,title} from './notation.js';
@@ -14,11 +14,11 @@ export function publishViews(projectName,views){
     article:target{outline:2px solid #6685b2}svg [data-node],svg [data-link]{cursor:pointer}@media print{nav,button{display:none}section{break-before:page}}`);
   head.append(style);root.append(head,body);body.append(el('h1',projectName));
   const nav=el('nav',null,{'aria-label':'Views'});body.append(nav);
-  for(const original of views){
-    const sheet=normalize(structuredClone(original)),section=el('section',null,{id:'view-'+sheet.id});
+  for(const sheet of views){
+    const section=el('section',null,{id:'view-'+sheet.id});
     const name=sheet.modelName+' / '+sheet.name;
     nav.append(el('a',name,{href:'#'+section.id}));section.append(el('h2',name),el('p',sheet.documentation));
-    const b=bounds(sheet.nodes),image=svg('svg',{viewBox:[b.x-80,b.y-80,b.width+160,b.height+160].join(' '),'aria-label':name},drawing(sheet));
+    const {frame:b,scene}=publicationScene(sheet),image=svg('svg',{viewBox:[b.x-80,b.y-80,b.width+160,b.height+160].join(' '),'aria-label':name},scene);
     // Scope SVG definitions so figures with shared imported IDs cannot resolve another view's marker.
     const ids=new Map([...image.querySelectorAll('[id]')].map(n=>[n.id,sheet.id+'-'+n.id]));
     for(const n of image.querySelectorAll('*')){

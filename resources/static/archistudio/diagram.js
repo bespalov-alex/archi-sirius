@@ -1,6 +1,6 @@
 import { glyph, isBpmn, notation, svg, title, tone } from './notation.js';
 import { linkGeometry, midpoint, message, participant, snap } from './geometry.js';
-import { gridStep, gridCeil } from './lattice.js';
+import { gridStep, gridCeil, setGridStep } from './lattice.js';
 import { routePath } from './routing.js';
 import { bpmnActivityMarker, bpmnContainer, eventSpec } from './bpmn.js';
 import { drawFreeShape, drawioAttributes } from './free-shapes.js';
@@ -765,13 +765,22 @@ export function canNest(node, parent) {
   return node.kind.endsWith('BoundaryEvent') && parent.family === 'activity';
 }
 
+export function publicationScene(original) {
+  const previous=gridStep;
+  setGridStep(original.appearance.gridStep);
+  try{
+    const sheet=normalize(structuredClone(original));
+    return {frame:bounds(sheet.nodes),scene:drawing(sheet)};
+  }finally{setGridStep(previous)}
+}
+
 export async function png(sheet) {
-  const frame = bounds(sheet.nodes);
+  const {frame,scene}=publicationScene(sheet);
   const padding = 85;
   const width = Math.ceil(frame.width + padding * 2), height = Math.ceil(frame.height + padding * 2);
   const x = frame.x - padding, y = frame.y - padding;
   const root = svg('svg', { width, height, viewBox: [x, y, width, height].join(' ') },
-    svg('rect', { x, y, width, height, fill: '#ffffff' }), drawing(sheet));
+    svg('rect', { x, y, width, height, fill: '#ffffff' }), scene);
   const source = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml' }));
   try {
     const image = await new Promise((resolve, reject) => {

@@ -1,7 +1,7 @@
 import {el,bar,action,field,control,surface,library} from './library-ui.js';
 import {collectInventory,inventoryMarkdown} from './inventories.js';
 import {digest,sheetContent} from './project-file.js';
-import {png,normalize} from './diagram.js';
+import {png} from './diagram.js';
 
 export const draftEditors=new Map();
 export const sections=['Solutions','ADR','Standards & Guidelines'];
@@ -78,7 +78,7 @@ export async function openDocuments(api,section,selected){
       editor.replaceSelection('\n\n'+text+'\n\n');if(visual)editor.changeMode('wysiwyg');dirty=true;
     };
     async function figure(sheet){
-      const blob=await png(normalize(structuredClone(sheet))),data=await asData(blob),img=new Image();img.src=data;await img.decode();
+      const blob=await png(sheet),data=await asData(blob),img=new Image();img.src=data;await img.decode();
       const key=id();assets[key]={data,width:img.naturalWidth,height:img.naturalHeight,view:sheet.id,fingerprint:await digest(sheetContent(sheet))};
       return '/api/archistudio/library/'+path+'/figures/'+key+'.png';
     }
