@@ -59,9 +59,6 @@ await page.waitForFunction(id=>document.querySelector('#projects').value===id,bu
 await page.waitForFunction(()=>document.querySelector('#toast').textContent==='Project opened.');
 await cmd('documents-2');await pane.getByRole('button',{name:'Event delivery · Draft'}).waitFor();
 await click('Close');
-await cmd('publish-html');const report=page.waitForEvent('download');await page.locator('#dialog-confirm').click();
-const html=await readFile(await (await report).path(),'utf8');
-assert.ok(html.includes('<svg')&&html.includes('href="#object-'));
 const zoom=()=>page.locator('#zoom-label').textContent();
 await page.locator('#diagram').focus();await page.keyboard.press('Control+0');assert.equal(await zoom(),'100%');
 await page.keyboard.press('Control+=');assert.equal(await zoom(),'120%');

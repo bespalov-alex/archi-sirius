@@ -292,3 +292,4 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 #diagram [data-connect-side], #diagram[data-tool=connect] [data-resize] {cursor:url("connect-cursor.svg") 2 2,crosshair}
 #diagram [data-connect-side]:hover, #diagram[data-tool=connect] [data-resize]:hover {fill:#8eaaff}
 #diagram.invalid-target, #diagram.invalid-target * {cursor:not-allowed}
+.diagram-list > [data-project] > summary[aria-current=true] { color: var(--blue); font-weight: 650; }

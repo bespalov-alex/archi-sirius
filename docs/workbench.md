@@ -13,7 +13,9 @@ A **project** is the workspace that stores models. A **model** groups concepts, 
 
 Use **View** to open or close an individual panel. **Element data** edits identity, type, description and custom properties. **Appearance** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
-Right-click a model under **Project Tree → Models** to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
+Each open project has a root in **Project Tree**. Choose **File → New project…** to create a project in the database, or **File → Open project from database…** to select an existing one. Click a project root to activate it. Right-click its name and choose **Rename project…** to update its stored name. **File → Close project** closes the active project and keeps the other projects open.
+
+Right-click a model under the project’s **Models** branch to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
 
 **Open views** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Right-click a model and choose **Close model views** to close its tabs together. **File → Close project** closes the entire project. From the empty workspace you can open a stored project or a project file.
 
@@ -98,5 +100,3 @@ Select several figures or connectors to apply an appearance change to all compat
 ## Canvas navigation and notes
 
 Zoom with Command/Ctrl and +, − or 0 (100%), or pinch the trackpad over the canvas. The toolbar offers fit-to-window and fit-to-width between floating panels. Use **Note** next to **Group**, then click the canvas. Notes use a white fill, a black outline and Association links.
-
-**File → Publish interactive HTML…** exports the whole project or a selected model as a standalone browser document. Open the file, choose a view, then select a shape or connector to read its properties and captured catalog attributes.

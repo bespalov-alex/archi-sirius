@@ -31,6 +31,7 @@ const expandedModels = new Map();
 const layoutSelections=new Map();
 const documentsByProject=new Map();
 const openedViews = new Map();
+const openProjects = new Set();
 let trackSelection=recall('track-selection')!=='false';
 let treePicks=null,treeAnchor=null,inspectedModel=null;
 const catalogKey='archi-sirius:inventory';
@@ -131,17 +132,43 @@ function canEdit() { return !!state.sheet && !state.sheet.readOnly && !state.bus
 function remember(name, value) {
   try { const key='archi-sirius.'+name;
     localStorage.setItem(key,value);
-    if(name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='project'||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
+    if(name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='project'||name==='open-projects'||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
   } catch { /* storage can be disabled */ }
 }
 function recall(name) {
   try { return localStorage.getItem('archi-sirius.' + name); } catch { return null; }
 }
 async function refreshProjects() {
-  const data = await graphql('{ viewer { projects(first: 100) { edges { node { id name currentEditingContext { id } } } } } }');
-  state.projects = data.viewer.projects.edges.map(edge => edge.node).filter(project => project.currentEditingContext);
+  const projects=new Map();
+  let after=null;
+  do {
+    const data=await graphql('query Projects($after:String){viewer{projects(first:100,after:$after){edges{node{id name currentEditingContext{id}}} pageInfo{hasNextPage endCursor}}}}',{after});
+    const page=data.viewer.projects;
+    for(const {node} of page.edges)if(node.currentEditingContext)projects.set(node.id,node);
+    after=page.pageInfo.hasNextPage?page.pageInfo.endCursor:null;
+  } while(after);
+  state.projects=[...projects.values()];
   renderProjects();
 }
+async function chooseStoredProject() {
+  await refreshProjects();
+  const options=state.projects.map(p=>[p.id,p.name]);
+  pick('Open project from database',options,state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
+}
+
+function renameProject(project) {
+  namedDialog('Rename project',project.name,async name=>{
+    if(!name)throw new Error('Enter a project name.');
+    const {renameProject:result}=await graphql(
+      'mutation Rename($input:RenameProjectInput!){renameProject(input:$input){__typename ... on ErrorPayload{messages{body}}}}',
+      {input:{id:crypto.randomUUID(),projectId:project.id,newName:name}});
+    if(result.__typename!=='RenameProjectSuccessPayload')throw new Error(result.messages?.[0]?.body??'Could not rename project.');
+    project.name=name;
+    if(state.project?.id===project.id)state.project.name=name;
+    renderProjects();renderDiagramList();
+  },'Rename');
+}
+
 async function createProject(name, withSheet = true) {
   const { createProject: result } = await graphql(
     'mutation New($input: CreateProjectInput!) { createProject(input:$input) { ... on CreateProjectSuccessPayload { project { id name currentEditingContext { id } } } ... on ErrorPayload { messages { body } } } }',
@@ -157,7 +184,10 @@ async function openProject(project, focusFirst = false) {
     const result = await request('/api/archistudio/' + project.currentEditingContext.id + '/sheets');
     const docs=await library('documents/'+project.id);
     documentsByProject.set(project.id,docs.data.documents??[]);
+    if(state.project?.id!==project.id){inspectedModel=null;treeAnchor=null;$('tree-search').value=''}
     state.project = project;
+    openProjects.add(project.id);
+    remember('open-projects',JSON.stringify([...openProjects]));
     remember('project', project.id);
     state.sheets = result.sheets;
     const preferred = !focusFirst && recall('sheet.' + project.id);
@@ -174,7 +204,7 @@ function chooseSheet(sheet) {
   if(sheet)inspectedModel=sheet.modelId;
   if(isCatalog(sheet))sheet=null;
   setGridStep(sheet?.appearance.gridStep);
-  state.sheet = sheet ? editableSheet(drafts.get(sheet.id)?.sheet ?? sheet) : null;
+  state.sheet = sheet ? editableSheet(drafts.get(draftKey(sheet.id))?.sheet ?? sheet) : null;
   treePicks=null;
   if (sheet) {openIds().add(sheet.id);saveOpenViews();remember('sheet.' + state.project.id, sheet.id);}
   selection.clear();
@@ -197,6 +227,7 @@ async function newDiagram(name, model = null, folder = []) {
   render();
 }
 const drafts = new Map();
+const draftKey=id=>state.project.id+'/'+id;
 const histories = new Map();
 function journal() {
   const id = state.project?.id;
@@ -237,8 +268,8 @@ function captureDrafts(sheets, key = null, expectedViews = null) {
   history.at = Date.now();
   for (const sheet of sheets) {
     const entry = { project: state.project.id, sheet: structuredClone(sheet),
-      expectedViews:drafts.get(sheet.id)?.expectedViews ?? (sheet===sheets[0] ? expectedViews : null) };
-    drafts.set(sheet.id, entry);
+      expectedViews:drafts.get(draftKey(sheet.id))?.expectedViews ?? (sheet===sheets[0] ? expectedViews : null) };
+    drafts.set(draftKey(sheet.id), entry);
     history.current.set(sheet.id, entry);
   }
   saveIndicator();
@@ -253,8 +284,8 @@ function undoRedo(redo) {
   const previous = from.pop();
   if (!previous) return;
   to.push({ frame: history.current, active: state.sheet?.id });
-  for (const entry of projectDrafts()) drafts.delete(entry.sheet.id);
-  for (const [id, entry] of previous.frame) drafts.set(id, entry);
+  for (const entry of projectDrafts()) drafts.delete(draftKey(entry.sheet.id));
+  for (const [id, entry] of previous.frame) drafts.set(draftKey(id), entry);
   history.current = previous.frame;
   history.active = previous.active;
   history.key = null;
@@ -318,7 +349,7 @@ async function flushSave() {
     const result = await saving;
     historyAfterSave(state.sheets, result.sheets, pending);
     state.sheets = result.sheets;
-    for (const { sheet } of pending) drafts.delete(sheet.id);
+    for (const { sheet } of pending) drafts.delete(draftKey(sheet.id));
     const next = state.sheets.find(sheet => sheet.id === active);
     if (next) {state.sheet = editableSheet(next); inspectedModel=next.modelId;}
     notice('Changes saved.');
@@ -342,14 +373,16 @@ function closeProject() {
   const windows=[...document.querySelectorAll('dialog[open]')];
   if(windows.some(w=>w.dataset.documentProject!==project.id))return;
   const editors=windows.map(w=>draftEditors.get(w)).filter(Boolean);
-  const finish=()=>{
+  const finish=async()=>{
     for(const w of windows)w.close();
-    for(const entry of projectDrafts())drafts.delete(entry.sheet.id);
+    for(const entry of projectDrafts())drafts.delete(draftKey(entry.sheet.id));
     histories.delete(project.id);
     documentsByProject.delete(project.id);
     openIds().clear();
     saveOpenViews();
     openedViews.delete(project.id);
+    openProjects.delete(project.id);
+    remember('open-projects',JSON.stringify([...openProjects]));
     state.project=null;
     state.sheets=[];
     inspectedModel=null;
@@ -359,15 +392,17 @@ function closeProject() {
     $('navigator-search').value='';
     remember('project','');
     chooseSheet(null);
+    const next=state.projects.find(p=>openProjects.has(p.id));
+    if(next)await openProject(next);
   };
-  if(!isDirty() && !editors.some(e=>e.dirty())){finish();return}
-  const discard=button('Discard changes and close',()=>{finish();dialog.close()});
+  if(!isDirty() && !editors.some(e=>e.dirty()))return finish();
+  const discard=button('Discard changes and close',run(async()=>{dialog.close();await finish()}));
   showDialog('Close project?', [html('p','Save changes to “'+project.name+'” before closing?'),discard],async()=>{
     discard.disabled=true;
     try {
       for(const editor of editors)if(editor.dirty())await editor.save();
       await flushSave();
-      finish();
+      await finish();
     } finally {discard.disabled=false}
   },'Save changes and close');
 }
@@ -856,7 +891,30 @@ function renderDiagramList() {
     });
     list.push(collection('Documents',categories));
   }
-  container.replaceChildren(...(query && !list.length?[html('p','No matching elements.',{class:'quiet'})]:list));
+  const roots=[];
+  for(const id of openProjects){
+    const project=state.projects.find(p=>p.id===id);
+    if(!project)continue;
+    const active=id===state.project?.id;
+    const root=html('details',null,{'data-project':id});
+    const heading=html('summary',project.name,{'aria-current':String(active)});
+    heading.prepend(treeIcon('model'));
+    heading.title=active?'Expand or collapse '+project.name:'Activate '+project.name;
+    heading.oncontextmenu=e=>{
+      e.preventDefault();openTreeMenu(e,[contextAction('Rename project…',()=>renameProject(project))]);
+    };
+    root.append(heading);
+    if(active){
+      root.append(...list);
+      root.open=!!query || (expandedModels.get('project/'+id)??true);
+      root.ontoggle=()=>{if(root.isConnected&&!query)expandedModels.set('project/'+id,root.open)};
+    }else heading.onclick=run(async e=>{
+      e.preventDefault();
+      if(!state.busy){expandedModels.set('project/'+id,true);await openProject(project)}
+    });
+    roots.push(root);
+  }
+  container.replaceChildren(...roots);
   if(trackSelection || treePicks)for(const row of container.querySelectorAll('[data-concept][aria-pressed="true"],[data-relationship][aria-pressed="true"]')) {
     for(let parent=row.parentElement;parent!==container;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
     if(selection.size===1)row.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -1473,7 +1531,7 @@ function renderBlank() {
   if (!state.sheet) {
     if(!state.project && !state.busy){
       const actions=[button('New project…',()=>$('new-project').click()),button('Open project file…',()=>$('project-file').click())];
-      if(state.projects.length)actions.push(button('Open stored project…',()=>pick('Open stored project',state.projects.map(p=>[p.id,p.name]),null,id=>openProject(state.projects.find(p=>p.id===id)))));
+      actions.push(button('Open project from database…',run(chooseStoredProject)));
       empty.replaceChildren(html('h1','No project open'),...actions);return;
     }
     if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1','No view open'),html('p','Choose a view in the project tree to continue editing.'));return}
@@ -2555,7 +2613,6 @@ window.studioCommand=run(async command=>{
   if(command==='close-project')return closeProject();
   if(command==='save-changes'&&draftEditors.size){for(const editor of draftEditors.values())if(editor.dirty())await editor.save();return}
   if(document.querySelector('dialog[open]') || state.busy)return;
-  if(command==='publish-html'&&!state.project)throw new Error('Open a project first.');
   if(command==='catalogs')return openCatalog(libraryApi);
   if(command.startsWith('documents-'))return openDocuments(libraryApi,sections[Number(command.slice(10))]);
   if(command==='save-project')return saveProjectFile();
@@ -2563,14 +2620,7 @@ window.studioCommand=run(async command=>{
   if(command.startsWith('panel-')) return togglePanel(command.slice(6));
   if(command.endsWith('-export')) return exportView(command.split('-')[0]);
   switch(command) {
-    case 'publish-html':{
-      const views=libraryApi.views(),models=new Map(views.map(s=>[s.modelId,s.modelName]));
-      const options=[['*','Entire project'],...[...models]];
-      return pick('Publish interactive documentation',options,'*',async key=>{
-        const {publishViews}=await import('./publication.js'),name=key==='*'?state.project.name:models.get(key);
-        await saveFile(publishViews(name,views.filter(s=>key==='*'||s.modelId===key)),filename(name)+'.html');
-      });
-    }
+    case 'open-stored-project':return chooseStoredProject();
     case 'reset-layout':return resetPanels();
     case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModelViews(id);return}
     case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog('New view','',name=>newDiagram(name,model));return}
@@ -2750,7 +2800,9 @@ run(async () => {
   ]);
   state.catalog = { ...catalog, matrix };
   const lastProject=recall('project');
-  const preferred=lastProject==='' ? null : state.projects.find(project=>project.id===lastProject)??state.projects[0];
+  const storedIds=JSON.parse(recall('open-projects')??'[]');
+  for(const id of storedIds)if(state.projects.some(p=>p.id===id))openProjects.add(id);
+  const preferred=state.projects.find(p=>p.id===lastProject)??state.projects.find(p=>openProjects.has(p.id));
   if (preferred) await openProject(preferred);
   else render();
   await setupMenus();await systemPanel();fit();

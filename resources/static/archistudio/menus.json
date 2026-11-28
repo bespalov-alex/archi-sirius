@@ -1,6 +1,7 @@
 {
   "File": [
     ["New project…", "new-project"],
+    ["Open project from database…", "open-stored-project"],
     ["Reload project", "reload-project"],
     ["Open project file…", "project-file", "o"],
     ["Save changes", "save-changes", "s"],
@@ -19,7 +20,6 @@
     ["Import SequenceDiagram.org…", "sequence-file"],
     [],
     ["Export view as PNG…", "export-png"],
-    ["Publish interactive HTML…", "publish-html"],
     [],
     ["Quit application", "quit", "q"]
   ],
