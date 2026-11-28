@@ -1,6 +1,7 @@
 import {svg} from './notation.js';
 
 const paths = {
+  track:'M12 2v4m0 12v4M2 12h4m12 0h4M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-5 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   add:'M12 5v14M5 12h14', close:'m6 6 12 12M18 6 6 18', collapse:'m6 15 6-6 6 6', expand:'m6 9 6 6 6-6',
   undo:'m8 4-5 5 5 5M4 9h9a6 6 0 0 1 0 12', redo:'m16 4 5 5-5 5m4-5h-9a6 6 0 0 0 0 12',
   group:'M3 3h18v18H3zM6 7h6v5H6zm6 5h6v5h-6z', fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',

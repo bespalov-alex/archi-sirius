@@ -27,13 +27,15 @@
 <main>
   <aside class="sidebar left">
     <section class="diagrams">
-      <div class="panel-header"><h2>Model tree</h2><button id="new-diagram" class="icon" title="New model" aria-label="New model">＋</button></div>
+      <div class="panel-header"><h2>Model tree</h2><button id="track-selection" aria-pressed="true" title="Track canvas selection in the model tree"></button><button id="new-diagram" class="icon" title="New model" aria-label="New model">＋</button></div>
+      <label class="search"><input id="tree-search" type="search" placeholder="Find by element name" aria-label="Filter model tree by name"></label>
       <div id="diagrams" class="diagram-list"></div>
     </section>
+    <section class="openviews"><div class="panel-header"><h2>Open views</h2></div><div id="open-views"></div></section>
     <section class="palette">
       <div class="panel-header"><h2>Palette</h2></div>
       <div class="segmented" id="palette-tabs" aria-label="Palette notation">
-        <button data-mode="archimate" aria-pressed="true">ArchiMate</button><button data-mode="bpmn" aria-pressed="false">BPMN</button><button data-mode="sequence" aria-pressed="false">Sequence</button><button data-mode="free" aria-pressed="false">Draw.io</button>
+        <button data-mode="archimate" aria-pressed="true">ArchiMate</button><button data-mode="bpmn" aria-pressed="false">BPMN</button><button data-mode="sequence" aria-pressed="false">Sequence</button><button data-mode="free" aria-pressed="false">Primitives</button>
       </div>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="palette-search" type="search" placeholder="Find element type" aria-label="Find element type"></label>
       <div id="palette-list" class="palette-list"></div>
@@ -44,8 +46,14 @@
     <div class="toolbar" aria-label="Diagram tools">
       <button id="undo" disabled title="Undo (⌘Z)" aria-label="Undo">↶</button>
       <button id="redo" disabled title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+      <span class="tool-separator" role="separator"></span>
+      <button id="copy" disabled title="Copy selection (⌘C)">Copy</button>
+      <button id="paste" disabled title="Paste onto canvas (⌘V)">Paste</button>
+      <button id="remove" disabled>Delete</button>
+      <span class="tool-separator" role="separator"></span>
+      <button id="connect" aria-pressed="false">Connect</button>
       <button id="group" disabled>Group</button>
-      <button id="fit" title="Fit diagram to window">Fit</button>
+      <button id="detach" disabled>Detach from container</button>
       <details id="arrange-menu"><summary>Arrange <span aria-hidden="true">⌄</span></summary>
         <div class="menu">
           <button data-arrange="left">Align left edges</button>
@@ -65,11 +73,8 @@
           <button data-arrange="flow">Arrange by flow</button>
         </div>
       </details>
-      <button id="connect" aria-pressed="false">Connect</button>
-      <button id="copy" disabled title="Copy selection (⌘C)">Copy</button>
-      <button id="paste" disabled title="Paste onto canvas (⌘V)">Paste</button>
-      <button id="detach" disabled>Detach from container</button>
-      <button id="remove" disabled>Delete</button>
+      <span class="tool-separator" role="separator"></span>
+      <button id="fit" title="Fit diagram to window">Fit</button>
       <button id="appearance" class="appearance">View settings</button>
     </div>
     <div id="recent-tools" class="toolbar" aria-label="Recent element types" hidden></div>
@@ -81,7 +86,8 @@
     </div>
   </section>
   <aside class="sidebar right">
-    <section class="inspector"><div class="panel-header"><h2>Properties</h2></div><div id="inspector"></div></section>
+    <section class="inspector"><div class="panel-header"><h2>Element data</h2></div><div id="inspector"></div></section>
+    <section class="visual"><div class="panel-header"><h2>Appearance</h2></div><div id="visual-properties"></div></section>
     <section class="navigator">
       <div class="panel-header"><h2>Navigator</h2></div>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="navigator-search" type="search" placeholder="Find in view" aria-label="Find in view"></label>

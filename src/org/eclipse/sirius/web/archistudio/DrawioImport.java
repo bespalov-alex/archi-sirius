@@ -418,7 +418,10 @@ final class DrawioImport {
                 }
             }
         }
-        return new Workbench.Details(name.length() > 250 ? limit(name, 100000) : null, properties, folder, z);
+        var horizontal = cell.style().get("horizontal");
+        var format = "0".equals(horizontal) || "1".equals(horizontal)
+            ? new Workbench.TextFormat(null,null,null,null,null,null,null,null,null,"0".equals(horizontal) ? "vertical" : "horizontal") : null;
+        return new Workbench.Details(name.length() > 250 ? limit(name, 100000) : null, properties, folder, z, format, null, null, null);
     }
 
     private String label(String value) {

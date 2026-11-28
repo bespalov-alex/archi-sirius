@@ -2,7 +2,7 @@
   "File": [
     ["New model…","new-diagram","n"],["New view…","new-view"],["Open file…","model-file","o"],["Recent models…","recent"],["Save changes","save-changes","s"],["Save as…","save-model","S"],["Close model","close-model","w"],["Import ArchiMate / Draw.io…","xml-file"],["Import SequenceDiagram.org…","sequence-file"],["Export ArchiMate…","archimate-export"],["Export Draw.io…","drawio-export"],["Export SequenceDiagram.org…","sequence-export"],["Export view as PNG…","export-png"],["Examples…","examples"],["Switch project…","choose-project"],["New project…","new-project"],["Quit application","quit","q"]
   ],
-  "Edit": [["Undo","undo","z"],["Redo","redo","Z"],[],["Copy","copy","c"],["Cut","cut","x"],["Paste","paste","v"],[],["Select all","all","a"]],
-  "View": [["Model tree","panel-diagrams"],["Palette","panel-palette"],["Properties","panel-inspector"],["Navigator","panel-navigator"],["View settings…","appearance"]],
+  "Edit": [["Undo","undo","z"],["Redo","redo","Z"],[],["Copy","copy","c"],["Cut","cut","x"],["Paste","paste","v"],[],["Select all","all","a"],["Find element…","find-element","f"]],
+  "View": [["Model tree","panel-diagrams"],["Palette","panel-palette"],["Open views","panel-openviews"],["Element data","panel-inspector"],["Appearance","panel-visual"],["Navigator","panel-navigator"],["View settings…","appearance"]],
   "Window": [["Reset window layout","reset-layout"]]
 }

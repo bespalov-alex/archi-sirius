@@ -180,3 +180,30 @@ main {grid-template-columns:0 minmax(260px,1fr) 0}
 .toolbar:has(#arrange-menu[open]) {z-index:12}
 #context-menu {z-index:10003}
 .zoom {right:50%;transform:translateX(50%)}
+
+.openviews,.visual {display:flex;flex-direction:column;min-height:0}
+#open-views,#visual-properties {min-height:0;overflow:auto;padding:0 12px 14px}
+#visual-properties form {display:grid;gap:10px}
+.sidebar .floating {resize:none;padding-bottom:12px}
+.panel-resize {position:absolute;z-index:2;right:0;bottom:0;width:17px;height:17px;border:0;padding:0;border-radius:0;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,#8293a6 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.view-row {display:flex;align-items:center;gap:4px}
+.view-row > button:first-child {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;border:0}
+.view-row > button[aria-current=true] {color:var(--blue);background:var(--soft-blue)}
+.color-ramp {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.color-ramp button {height:18px;width:100%;min-width:0;border-radius:3px}
+.color-field .reset-color {width:28px;height:24px;background:linear-gradient(135deg,white 45%,#cc3542 46% 54%,white 55%);border-color:#8e9fb7}
+.font-row {display:grid;grid-template-columns:minmax(55px,1fr) 44px auto;gap:4px;align-items:end}
+.font-row input,.font-row select {min-width:0}
+.font-row input {width:44px;padding:4px}
+.font-row .icon-control {width:22px;height:26px;padding:3px}
+.tool-separator {align-self:stretch;border-left:1px solid var(--stroke);margin:2px 4px}
+.toolbar .appearance {margin-left:0}
+#context-menu hr {border:0;border-top:1px solid var(--stroke);margin:4px}
+.search-results {overflow:auto;max-height:35vh;display:grid;gap:2px}
+.search-results button {text-align:left;white-space:normal}
+
+section.visual {container-type:inline-size}
+@container (max-width:245px) {
+  .font-row {grid-template-columns:minmax(0,1fr) 44px}
+  .font-row .format-buttons {grid-column:1 / -1}
+}

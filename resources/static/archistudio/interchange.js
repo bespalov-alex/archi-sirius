@@ -112,11 +112,12 @@ export function drawioXML(sheet) {
   const layerIcons={Process:'proc',Function:'func',Service:'serv',Interaction:'interaction',Interface:'interface',Collaboration:'collab',Event:'event'};
   const shape=n=>notation(n.family)==='archimate'?'shape=mxgraph.archimate3.application;appType='+(icons[n.kind]??layerIcons[n.kind.replace(/^(Business|Application|Technology)/,'')]??n.kind[0].toLowerCase()+n.kind.slice(1))+';archiType=square':
     ({Lifeline:'shape=umlLifeline',SequenceActor:'shape=umlLifeline',InteractionFrame:'shape=umlFrame',Ellipse:'ellipse',Diamond:'rhombus',Cylinder:'shape=cylinder',Pool:'swimlane',Lane:'swimlane'}[n.kind]??(n.family==='event'?'ellipse':n.family==='gateway'?'rhombus':'rounded=1'));
+  const direction=n=>n.details?.text?.orientation ? ';horizontal='+(n.details.text.orientation==='vertical'?'0':'1') : '';
   const vertices=sheet.nodes.map(n=>{
     const parent=nodes.get(n.parent);
     const raw=n.details?.properties?.find(p=>p.key==='drawio.style')?.value??shape(n);
-    return '<mxCell id="'+ids.get(n.id)+'" studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0]))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
+    return '<mxCell id="'+ids.get(n.id)+'" studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0])+direction(n))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
   });
-  const edges=sheet.links.map(l=>'<mxCell id="'+ids.get(l.id)+'" value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;"><mxGeometry as="geometry" relative="1"><Array as="points">'+(l.route?.points??[]).map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>');
+  const edges=sheet.links.map(l=>'<mxCell id="'+ids.get(l.id)+'" value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="edgeStyle=orthogonalEdgeStyle;endArrow=block'+direction(l)+';"><mxGeometry as="geometry" relative="1"><Array as="points">'+(l.route?.points??[]).map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>');
   return '<mxfile><diagram name="'+xml(sheet.name)+'"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+vertices.join('')+edges.join('')+'</root></mxGraphModel></diagram></mxfile>';
 }

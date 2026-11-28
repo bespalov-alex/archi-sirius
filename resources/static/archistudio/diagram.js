@@ -125,6 +125,8 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   if (caption(link)) {
     const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': 'middle', fill: format.ink??color, stroke: '#f9fbfd',
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'text-decoration':decoration(format), 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
+    const labelTip=svg('title');labelTip.textContent='Drag to move the relationship label';label.append(labelTip);
+    if(format.orientation==='vertical')label.setAttribute('transform','rotate(-90 '+mid.x+' '+(mid.y-6)+')');
     caption(link).split(/\r?\n/).forEach((line, i) => {
       const span = svg('tspan', { x: mid.x, dy: i ? (format.size??12)*1.2 : 0 });
       span.textContent = line;
@@ -185,7 +187,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
       const fmt={...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
       const text = svg('text', { 'text-decoration':decoration(fmt), 'font-style':fmt.italic?'italic':'normal','font-weight':fmt.bold?'bold':'normal','font-family':fontFamily(fmt.font), x: center.x, y: center.y, 'dominant-baseline': 'central',
         'text-anchor': 'middle', 'font-size': fmt.size || 12, fill: fmt.ink || '#213047',
-        transform: 'rotate(-90 ' + center.x + ' ' + center.y + ')', 'pointer-events': 'none' });
+        transform: 'rotate('+(fmt.orientation==='horizontal'?0:-90)+' ' + center.x + ' ' + center.y + ')', 'pointer-events': 'none' });
       text.textContent = caption(node).replace(/\s+/g, ' ');
       textBackground(group,text,fmt.background,node.id);group.append(text);
     }
@@ -268,6 +270,12 @@ function labelNode(group, node, frame, iconSpace) {
   const value = caption(node);
   if (!value) return;
   const style = {...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
+  if(style.orientation==='vertical') {
+    const cx=frame.x+frame.width/2,cy=frame.y+frame.height/2;
+    const rotated=svg('g',{transform:'rotate(-90 '+cx+' '+cy+')'});
+    group.append(rotated);group=rotated;
+    frame={x:cx-frame.height/2,y:cy-frame.width/2,width:frame.height,height:frame.width};
+  }
   const horizontal = style.horizontal ?? 'center';
   const vertical = style.vertical ?? 'middle';
   const size = style.size ?? 13;

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { deflateRawSync } from 'node:zlib';
+import { mergeConcepts } from '../resources/static/archistudio/merge.js';
+import { archimateXML, drawioXML } from '../resources/static/archistudio/interchange.js';
 import { relationshipChoices } from '../resources/static/archistudio/relationship-rules.js';
 import { gridPorts, gridStep, linkGeometry, nearestSide, sidePoint } from '../resources/static/archistudio/geometry.js';
 import { arrange, depths } from '../resources/static/archistudio/diagram.js';
@@ -267,3 +269,38 @@ assert((await json(context+'/sheets')).sheets.some(s=>s.id===draftId));
 const deletion=await json(context+'/commit','POST',{updates:[removeView]});
 assert(!deletion.sheets.some(s=>s.id===draftId));
 console.log('Verified activation boundaries, per-view connector and font styles, and revision-checked view deletion.');
+
+const first={...other,id:crypto.randomUUID(),concept:crypto.randomUUID(),name:'Primary',documentation:'Primary note',
+    details:{properties:[{key:'Owner',value:'Data'}],text:{orientation:'vertical'}}};
+const duplicate={...first,id:crypto.randomUUID(),concept:crypto.randomUUID(),name:'Duplicate',documentation:'Second note',
+    details:{properties:[{key:'Owner',value:'Operations'}]}};
+const consumer={...first,id:crypto.randomUUID(),concept:crypto.randomUUID(),kind:'ApplicationService',name:'Consumer'};
+const relation={...validEdge,source:duplicate.id,target:consumer.id,details:{text:{orientation:'vertical'}}};
+const overview={...styledView,nodes:[first,duplicate,consumer],links:[relation,{...edgeEndpoint,source:relation.id,target:duplicate.id}]};
+const detail={...overview,id:crypto.randomUUID(),nodes:[{...duplicate,id:crypto.randomUUID()}],links:[]};
+const merged=mergeConcepts([overview,detail],[first.concept,duplicate.concept],first.id,()=>true);
+assert.deepEqual(merged[0].nodes.map(n=>n.id),[first.id,consumer.id]);
+assert.equal(merged[0].links[0].source,first.id);
+assert.equal(merged[0].links[1].source,relation.id);
+assert.equal(merged[0].links[1].target,first.id);
+assert.deepEqual(merged[0].nodes[0].details.properties.map(p=>p.value),['Data','Operations']);
+assert.equal(merged[1].nodes[0].concept,first.concept);
+assert.equal(merged[1].nodes[0].id,detail.nodes[0].id);
+assert.throws(()=>mergeConcepts([overview],[first.concept,consumer.concept],first.id,()=>true),/different types/);
+assert.equal(overview.nodes.length,3);
+assert.equal(mergeConcepts([overview],[first.concept,duplicate.concept],first.id,()=>false)[0].nodes.length,3);
+
+const exchangeView={...merged[0],links:[merged[0].links[0]]};
+const og=archimateXML(exchangeView);
+assert(!/orientation|horizontal=/.test(og));
+await upload(context,'xml','vertical.xml',og);
+const mx=drawioXML(exchangeView);
+assert(mx.includes('horizontal=0'));
+const read=await upload(context,'drawio','vertical.drawio',mx);
+const roundTrip=read.sheets.find(s=>s.id===read.active);
+assert.equal(roundTrip.nodes.find(n=>n.name==='Primary').details.text.orientation,'vertical');
+assert.equal(roundTrip.links[0].details.text.orientation,'vertical');
+const stale={sheet:styledView,revision:styledView.revision,expectedViews:{}};
+const conflict=await json(context+'/commit','POST',{updates:[stale]},400);
+assert.match(conflict.error,/model changed/);
+console.log('Verified multi-view merge, protected relationship endpoints, type mismatch, merge revision conflicts and vertical text exchange.');

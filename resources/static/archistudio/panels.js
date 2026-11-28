@@ -1,6 +1,6 @@
 import {iconControl} from './icons.js';
 
-const names = ['diagrams','palette','inspector','navigator'];
+const names = ['diagrams','palette','inspector','navigator','visual','openviews'];
 const panels = new Map();
 const key = 'studio.panel-layout.v1';
 let timer;
@@ -20,12 +20,18 @@ function keepVisible(panel) {
   panel.style.top = Math.max(top, Math.min(innerHeight-44, parseFloat(panel.style.top)))+'px';
 }
 function defaults(name) {
-  const left = name==='diagrams' || name==='palette', lower = name==='palette' || name==='navigator';
-  const top = canvasTop()+8, space = Math.max(165,innerHeight-top-16);
-  const upperHeight = Math.round(space*(left ? .46 : .60));
-  const width = Math.min(name==='palette'?302:318,Math.floor(innerWidth*.34));
-  return {left:(left ? 8 : innerWidth-width-8)+'px',top:(lower ? top+upperHeight+6 : top)+'px',
-    width:width+'px',height:(lower ? space-upperHeight-6 : upperHeight)+'px',zIndex:'5'};
+  const left = ['diagrams','palette','openviews'].includes(name);
+  const stack = left ? [['diagrams',.38],['palette',.43],['openviews',.19]] : [['inspector',.34],['visual',.47],['navigator',.19]];
+  const top=canvasTop()+6, space=Math.max(180,innerHeight-top-18);
+  let offset=0;
+  for(const [panel,fraction] of stack) {
+    const height=Math.floor(space*fraction)-4;
+    if(panel===name) {
+      const width=Math.min(name==='palette'?302:318,Math.floor(innerWidth*.34));
+      return {left:(left?8:innerWidth-width-8)+'px',top:(top+offset)+'px',width:width+'px',height:height+'px',zIndex:'5'};
+    }
+    offset+=height+6;
+  }
 }
 function collapse(panel,value) {
   panel.classList.toggle('collapsed',value);
@@ -42,12 +48,39 @@ export function togglePanel(name) {
   const p=panels.get(name);
   if (p) { p.hidden=!p.hidden; keepVisible(p); persist(); }
 }
+function addResizeGrip(panel,name) {
+  const grip=document.createElement('button');
+  grip.className='panel-resize';
+  grip.title='Resize '+name+' panel. Drag the corner or use the arrow keys.';
+  grip.setAttribute('aria-label',grip.title);
+  panel.append(grip);
+  const resize=(width,height)=>{
+    const box=panel.getBoundingClientRect();
+    panel.style.width=Math.max(180,Math.min(width,innerWidth-box.left))+'px';
+    panel.style.height=Math.max(70,Math.min(height,innerHeight-box.top))+'px';
+  };
+  grip.onpointerdown=e=>{
+    if(e.button)return;
+    e.preventDefault();
+    const box=panel.getBoundingClientRect(),x=e.clientX,y=e.clientY;
+    grip.setPointerCapture(e.pointerId);
+    grip.onpointermove=move=>resize(box.width+move.clientX-x,box.height+move.clientY-y);
+    grip.onlostpointercapture=()=>{grip.onpointermove=null;persist()};
+  };
+  grip.onkeydown=e=>{
+    const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
+    if(delta){e.preventDefault();resize(panel.offsetWidth+delta[0],panel.offsetHeight+delta[1]);persist()}
+  };
+}
+
 export function setupPanels() {
   let saved;
   try { saved=JSON.parse(localStorage.getItem(key)); } catch {}
   for (const name of names) {
     const p=document.querySelector('section.'+name), header=p.querySelector('.panel-header');
     panels.set(name,p);
+    header.title='Drag to move '+header.querySelector('h2').textContent;
+    addResizeGrip(p,header.querySelector('h2').textContent);
     const fold=document.createElement('button');
     fold.dataset.collapse=''; header.append(fold);
     fold.onclick=()=>{collapse(p,!p.classList.contains('collapsed'));persist()};

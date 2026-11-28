@@ -76,6 +76,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
                     let key = entry.count > 2 ? entry[2] : ""
                     let item = submenu.addItem(withTitle: entry[0], action: #selector(command(_:)), keyEquivalent: key.lowercased())
                     if key != key.lowercased() { item.keyEquivalentModifierMask = [.command, .shift] }
+                    item.toolTip = entry[0]
                     item.representedObject = entry[1]
                     item.target = self
                 }
@@ -226,7 +227,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         }
         if message.name == "preferences" {
             guard let key = payload["key"], key.count <= 200, let value = payload["value"], value.utf8.count <= 65536,
-                  key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") else {
+                  key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") || key.hasPrefix("archi-sirius.views.") || key == "archi-sirius.track-selection" else {
                 replyHandler(nil, "Invalid preference.")
                 return
             }

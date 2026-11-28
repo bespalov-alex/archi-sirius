@@ -48,13 +48,13 @@ public class Workbench implements IEditingContextEventHandler {
                  Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders) {}
     record Property(String key, String value) {}
     record ToolType(String kind, String family) {}
-    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike) {}
+    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike, String orientation) {}
     record LineStyle(String color, Double width, String pattern) {}
     record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line) {
         Details(String label, List<Property> properties, List<String> folder, Integer z) { this(label,properties,folder,z,null,null,null,null); }
     }
     record Folder(String section, List<String> path) {}
-    record Update(String revision, Sheet sheet, boolean deleted) {}
+    record Update(String revision, Sheet sheet, boolean deleted, Map<String,String> expectedViews) {}
     record ModelFile(String format, int version, List<Sheet> sheets) {}
     private record Save(EObject root, Sheet before, Sheet next) {}
     private record Bounds(double x, double y, double width, double height) {}
@@ -190,6 +190,13 @@ public class Workbench implements IEditingContextEventHandler {
             validate(next);
             require(validId(next.id()) && ids.add(next.id()), "Duplicate or invalid view ID.");
             var root = byId.get(next.id());
+            if (update.expectedViews() != null) {
+                var revisions = new HashMap<String,String>();
+                for (var existing : roots) if (modelId(existing).equals(next.modelId())) {
+                    revisions.put(identity.getId(existing), snapshot(context, existing).revision());
+                }
+                require(revisions.equals(update.expectedViews()), "The model changed in another window. Reload before merging elements.");
+            }
             if (update.deleted()) {
                 if (root != null) {
                     require(!readOnly(root) && snapshot(context, root).revision().equals(update.revision()), "Cannot delete a read-only or changed view.");
@@ -315,7 +322,7 @@ public class Workbench implements IEditingContextEventHandler {
             var old = oldById.get(node.id());
             if (old != null && (!node.name().equals(old.name()) || !node.documentation().equals(old.documentation())
                     || !conceptDetails(node.details()).equals(conceptDetails(old.details())) || !sameKind(old, node))) {
-                updates.put(old.concept(), node);
+                updates.put(node.concept() == null ? old.concept() : node.concept(), node);
             }
         }
         if (updates.isEmpty()) return;
@@ -482,6 +489,7 @@ public class Workbench implements IEditingContextEventHandler {
         }
         var text = details.text();
         if (text != null) {
+            require(text.orientation() == null || Set.of("horizontal","vertical").contains(text.orientation()), "Invalid text orientation.");
             validateStyle(new Style(text.background(), text.ink(), text.font(), text.size(), null, null, text.bold()));
             require(text.position() == null || text.position() >= 0 && text.position() <= 1, "Invalid label position.");
         }

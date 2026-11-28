@@ -12,7 +12,7 @@ Projects and logs (`server.log` and `postgres.log`) live in `~/Library/Applicati
 
 1. Choose **File → New model…** and give it a name. This creates the first view. To add another view to the same model, right-click its name in **Model tree** and choose **New view…**.
 2. Open **View → Palette**, choose a notation and drag an element type onto the canvas. You can also click a type and then click its location. The toolbar keeps the last ten types used in the current view. Drag from the model tree to reuse an existing element. Pasting a copy creates an independent model element.
-3. Double-click a shape to edit its name. In **Properties**, set a multiline **Label** to override the name in this view. Set the font family, size, emphasis, alignment, text color and background. Custom properties appear below the description. Changing an element type applies its default appearance and converts relationships to compatible types where necessary.
+3. Double-click a shape to edit its name. In **Appearance**, set a multiline **Label** to override the name in this view. Set the font family, size, emphasis, alignment, text color and background. In **Element data**, custom properties appear below the description. Changing an element type applies its default appearance and converts relationships to compatible types where necessary.
 4. Select an element and drag a handle on its border to another element to connect them. Handles and bends snap to the 22-unit grid. Hold **Option** or **Alt** for pixel positioning, including when moving or resizing shapes. Select a connector to change its color, width, dash pattern, bends or label position. A connector can itself be a relationship endpoint. **View settings** offers straight, orthogonal and obstacle-avoiding routes with square or rounded corners.
 5. Drag on empty canvas to select a region. **Shift** adds to the selection. Move, arrange, group or change the fill of the selection together. Pan with **Space** or the middle mouse button. To nest elements, drop on the intended container and choose the relationship or visual nesting. Extracting a child reveals its relationship to the former container. The context menu provides stacking, alignment and bend removal.
 
@@ -20,7 +20,9 @@ Projects and logs (`server.log` and `postgres.log`) live in `~/Library/Applicati
 
 Right-click the model or a folder for **New folder…**. Right-click a folder to rename it or delete it and its contents after confirmation. Drag folders onto a parent folder or the notation heading to move them within that section. Dropping an element on a folder updates its model location across views. Selecting an element on the canvas reveals its folder in the tree. Selecting an element in the tree focuses an occurrence, opening its view when necessary.
 
-The tree, palette, properties and navigator float above the canvas. Drag their headers to move, drag their lower-right corners to resize, and use the header buttons to collapse or close them. Placement, size and visibility are remembered. Use **View** to reopen a panel or **Window → Reset window layout** to restore defaults. On macOS these commands are in the system menu bar.
+The model tree, palette, open views, element data, appearance and navigator panels float above the canvas. Drag their headers to move, drag their lower-right corners to resize, and use the header buttons to collapse or close them. Placement, size and visibility are remembered. Use **View** to reopen a panel or **Window → Reset window layout** to restore defaults. On macOS these commands are in the system menu bar.
+
+See the [editing guide](docs/workbench.md) for view navigation, search, merging duplicates and text orientation.
 
 ## Save and exchange
 
