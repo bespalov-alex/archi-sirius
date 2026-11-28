@@ -2,10 +2,10 @@ import { notation, title } from './notation.js';
 import { participant } from './geometry.js';
 
 const cross = [
-  ['Trace', 'Трассирует'], ['Implements', 'Реализует'], ['Supports', 'Поддерживает'],
-  ['CrossTrigger', 'Инициирует'], ['CrossNotationLink', 'Общая связь между нотациями'], ['Association', 'Ассоциация']
+  ['Trace', 'Traces'], ['Implements', 'Implements'], ['Supports', 'Supports'],
+  ['CrossTrigger', 'Triggers'], ['CrossNotationLink', 'Cross-notation link'], ['Association', 'Association']
 ];
-const association = ['Association', 'Ассоциация'];
+const association = ['Association', 'Association'];
 const data = new Set(['DataObjectReference', 'CollectionDataObject', 'DataStoreReference', 'DataInput', 'DataOutput']);
 const scope = new Set(['Pool', 'BlackBoxPool', 'Lane', 'Group', 'TextAnnotation', 'Message', 'Conversation', 'SubConversation', 'CallConversation']);
 const poolKind = kind => kind === 'Pool' || kind === 'BlackBoxPool';

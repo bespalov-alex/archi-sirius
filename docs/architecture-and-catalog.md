@@ -1,78 +1,78 @@
-# Archi Sirius 0.6. Рабочее место моделирования и каталог архитектуры
+# Modeling workbench and architecture catalog
 
-Разбор относится к версии 0.6.0. Сборка и проверка комплектного сервера завершились на ARM64-раннере macOS. [Проверенная сборка](https://github.com/bespalov-alex/archi-sirius/actions/runs/46128213218)
+This review covers release 0.6.0. Its bundled server passed integration tests on an ARM64 macOS runner. [Verified build](https://github.com/bespalov-alex/archi-sirius/actions/runs/46128213218)
 
-## Что умеет опубликованная версия
+## What the workbench represents
 
-Один вид объединяет архитектуру, ход процесса и обмен сообщениями. Например, на схеме подтверждения доставки бизнес-сервис связан с задачей курьера, задача трассируется к участнику UML, а сообщение показывает конкретный вызов API. Это три разных утверждения. Стрелка Message Flow обозначает обмен между участниками BPMN. Связь Trace указывает, где искать уточняющее представление. Для отчёта о зависимости бизнеса от системы одной трассировки недостаточно.
+A view combines architecture, process flow and message exchanges. In the delivery example a business service connects to a courier task, the task traces to a UML participant, and a message identifies an API call. Each link records a distinct claim. A BPMN Message Flow records communication between participants. A Trace identifies a more detailed representation. Establishing that a business process depends on a system requires evidence for the dependency itself.
 
-| Область | Сильная сторона | Ограничение для анализа или обмена |
+| Area | Strength | Limits on analysis and exchange |
 |---|---|---|
-| ArchiMate 3.2 | Слои, матрица типов отношений, папки, вложенность и несколько изображений одного понятия | Импорт поддерживает Open Group XML и Archi 5.x. Экспорт выбранного вида в Open Group XML передаёт архитектурные узлы и связи между узлами. Пользовательские свойства, связи со стрелкой и графические детали требуют собственного файла модели |
-| BPMN | Пулы, дорожки, события, задачи, шлюзы. В редакторе есть ограничения для потока управления и обмена сообщениями | Рисунок фиксирует предполагаемое поведение. Для проверки достижимости, выполнения процесса и сопоставления с журналом исполнения нужны отдельные модель поведения, валидатор и идентификаторы фактических операций |
-| UML Sequence | Видно, кто вызывает какой компонент и где приходит ответ. Порядок по вертикали помогает проверить сценарий | Текстовый обмен покрывает участников, сообщения, активации, заметки и основные фрагменты. Геометрия, оформление, сложные ветви, создание и уничтожение участников могут упроститься. Файл со строкой вне поддерживаемого синтаксиса получает ошибку с номером строки |
-| Draw.io | Обмен редактируемой схемой, страницами и геометрией. Известные типы можно связать с понятиями модели | Смысл зависит от библиотеки трафаретов и стиля ячейки. Произвольный прямоугольник с текстом «Заказ» может изображать документ, сервис или сообщение. Неопознанные типы остаются свободными фигурами |
-| Связи нотаций | Trace, Implements, Supports и CrossTrigger позволяют зафиксировать соответствие с явными концами и направлением | Сами названия связей не задают степень покрытия функции, источник сведений, ответственность и срок действия. Выгрузка одной нотации оставляет другие нотации за пределами файла |
+| ArchiMate 3.2 | Layers, relationship matrix, folders, nesting and multiple occurrences of a concept | Imports Open Group XML and Archi 5.x. Open Group export contains architecture nodes and node-to-node relationships from one view. Use the native model file for custom properties, edge endpoints and graphical details. |
+| BPMN | Pools, lanes, events, activities, gateways and rules for control and message flows | Reachability checks, execution and comparison with event logs would require a behavioral model, a validator and stable runtime activity identifiers. |
+| UML Sequence | Participants, calls and replies show the order of a scenario | Text exchange handles participants, messages, activations, notes and basic fragments. Geometry, formatting, complex branches and creation or destruction can simplify during exchange. Unsupported statements produce a line-specific import error. |
+| Draw.io | Supports multipage interchange, graphical shapes and shared diagrams | A graphical stencil alone cannot establish service or message identity. Unrecognized shapes remain free shapes. |
+| Cross-notation relationships | Trace, Implements, Supports and CrossTrigger record directed mappings | Coverage, provenance, accountability and validity periods require additional attributes. A single-notation export omits relationships to other notations. |
 
-### Фактическое хранение
+### Current persistence
 
-Sirius Web сохраняет ресурс модели с представлениями Sheet. Динамическая метамодель EMF содержит Sheet, Element и Relationship. Элемент принадлежит представлению и несёт одновременно тип, имя и геометрию. Поле concept объединяет появления одного понятия. При сохранении сервер синхронизирует семантические изменения между появлениями. У отношений концы могут ссылаться и на элементы, и на отношения. Стиль текста, позиция подписи и координаты относятся к появлению. Пакетное сохранение проверяет ревизии видов, что позволяет обнаружить конфликт двух окон. [Метамодель](../src/org/eclipse/sirius/web/archistudio/Model.java) · [Сохранение и синхронизация](../src/org/eclipse/sirius/web/archistudio/Workbench.java)
+Sirius Web stores model resources containing Sheet views. The dynamic EMF metamodel contains Sheet, Element and Relationship. An element belongs to a view and stores its type, name and geometry. The concept identifier links occurrences. The server propagates semantic changes across those occurrences when saving. Relationships can end on elements or other relationships. Text style, label position and geometry belong to individual occurrences. Batch saves check view revisions for concurrent edits. [Metamodel](../src/org/eclipse/sirius/web/archistudio/Model.java) · [Persistence](../src/org/eclipse/sirius/web/archistudio/Workbench.java)
 
-Такая структура удобна для автономного редактора. Весь вид можно перенести одним файлом и восстановить позиции. Запрос «какие процессы зависят от этого сервиса во всех представлениях» требует объединить повторные появления и определить тождество отношений. Удаление последнего появления ставит вопрос о жизненном цикле самого понятия. Поиск по названию создаёт ложные совпадения между системами и версиями сервисов. Поэтому каталог целесообразно строить на стабильных идентификаторах объектов и отношений.
+A view can be moved as one file with its layout intact. Finding every process that depends on a service across views requires resolving repeated occurrences and establishing relationship identity. Removing the final occurrence also affects the lifetime of its concept. Matching on name alone can conflate different systems or service versions. A catalog needs stable identifiers for both objects and relationships.
 
-## Предлагаемая схема PostgreSQL
+## Proposed PostgreSQL schema
 
-SQL-прототип содержит 16 таблиц и проверен в PostgreSQL 17 в транзакции с откатом. Это проект целевой структуры для следующей версии. Текущий релиз использует хранение Sirius. [SQL-схема](catalog-schema.sql)
+The 16-table prototype was tested in a rolled-back PostgreSQL 17 transaction. The released application continues to use Sirius persistence. [SQL schema](catalog-schema.sql)
 
-| Группа | Таблицы | Решение |
+| Area | Tables | Design |
 |---|---|---|
-| Модель и метамодель | model, vocabulary, object_type, relation_rule | Словарь имеет пространство имён и версию. Тип задаёт категорию entity или relation и схему дополнительных атрибутов. Правила перечисляют допустимые комбинации типов концов |
-| Семантика | model_object | У каждого объекта один UUID в модели. Отношение также имеет UUID и два конца. Так можно связать сообщение с контрактом и привязать комментарий к самому отношению |
-| Конкретный вид | model_view, occurrence | Один объект имеет произвольное число появлений. Для каждого хранятся родитель-контейнер, геометрия, z-порядок, стиль и переопределение подписи. Для изображения отношения хранятся идентификаторы появлений концов |
-| Происхождение | source_document, source_binding | Ключ источника, версия содержимого и локатор связывают импортированный фрагмент с каноническим UUID. Повторный импорт может показывать разницу и использовать прежнюю привязку |
-| Каталог и контроль | catalog_entry, classification, classified_entry, responsibility, service_target, review_decision, mapping_evidence | Критичность, владельцы, обязательства и история решений доступны для SQL-запросов. Отдельное свидетельство подкрепляет конкретное утверждение о соответствии |
+| Model and metamodel | model, vocabulary, object_type, relation_rule | A vocabulary has a namespace and version. Each type declares an entity or relationship category and an additional attribute schema. Rules register permitted endpoint types. |
+| Semantics | model_object | Each object has a UUID within its model. A relationship also has a UUID and two endpoints. A message can refer to a contract and an annotation can refer to the relationship itself. |
+| Views | model_view, occurrence | Each object can appear multiple times. Store its visual container, geometry, stacking order, style and optional label per occurrence. An edge occurrence identifies the occurrences of its endpoints. |
+| Provenance | source_document, source_binding | Source key, content revision and fragment locator bind imported content to a canonical UUID. Reimport can reuse the binding and display the changes. |
+| Catalog and governance | catalog_entry, classification, classified_entry, responsibility, service_target, review_decision, mapping_evidence | Expose owners, criticality, commitments and decisions to queries. Attach evidence to a specific mapping claim. |
 
-Независимость от нотации достигается регистрацией типов. Профиль BPMN объявляет Task, Participant, SequenceFlow и ограничения концов. Профиль ArchiMate объявляет BusinessProcess, ApplicationService, Serving. Профиль соответствий объявляет свои межнотационные типы. Новая нотация расширяет реестр, валидатор, импортёр и отрисовку. Таблицы графа и появлений обслуживают все профили.
+A BPMN profile registers Task, Participant, SequenceFlow and endpoint rules. An ArchiMate profile registers BusinessProcess, ApplicationService and Serving. A mapping profile registers the cross-notation relationships. Each new notation extends the type registry, validator, importer and renderer. The graph and occurrence tables serve all profiles.
 
-**Пример идентичности.** «Авторизация оплаты» получает один UUID сервиса. На карте систем у него синий прямоугольник, в схеме отказоустойчивости — красный значок с короткой подписью. Перетаскивание из дерева создаёт второе occurrence с прежним object_id. Вставка независимой копии создаёт новый model_object и новое occurrence. Удаление вида удаляет его появления. Удаление понятия требует проверки входящих зависимостей во всей модели.
+**Identity.** Payment Authorization has one service UUID. Its system map shows a blue rectangle and its resilience view shows a red icon with a shorter label. Dragging it from the tree creates an occurrence with the same object_id. Pasting an independent copy creates a model_object and an occurrence. Deleting a view removes its occurrences. Deleting a concept requires checking incoming dependencies throughout the model.
 
-**Границы целостности.** Составные внешние ключи SQL исключают концы из чужой модели и родителя из другого вида. Дополнительно сервис записи должен проверить правила relation_rule, отсутствие циклов визуального вложения и соответствие концов изображения концам семантического отношения. Контекстные правила BPMN, например принадлежность пулам, требуют обхода графа. Редактирование имени понятия и перемещение одного появления должны проверять разные ревизии. В многопользовательском варианте права задаются на модель и на операции одобрения. Путь к исходному файлу остаётся пользовательской настройкой устройства.
+**Integrity.** Composite foreign keys keep endpoints within their model and visual containers within their view. The write service must also check relation_rule, nesting cycles and consistency between visual and semantic endpoints. Context-sensitive rules such as BPMN pool membership need a graph traversal. A semantic rename and moving one occurrence need separate revision checks. Multiuser authorization applies to models and approval operations. Local file paths remain device preferences.
 
-**Переход.** Сначала сформировать отчёт по concept, внешним идентификаторам и повторным представлениям. Объединять надёжно совпавшие понятия в пределах модели. Для неоднозначных отношений сохранять отдельные UUID до сверки владельцем. Переносить координаты и изгибы в occurrence с таблицей соответствия старых идентификаторов. Сравнить количество появлений по видам, число неразрешённых концов и тестовые выгрузки. Переключать запись после пробного переноса и проверки восстановления из резервной копии.
+**Migration.** Inventory concept identifiers, external identifiers and repeated occurrences. Merge reliable concept matches within a model. Keep ambiguous relationships distinct until their owner reviews them. Migrate geometry and bends to occurrence using an old-to-new ID map. Compare occurrence counts by view, unresolved endpoints and sample exports. Switch writes after a trial migration and backup restoration test.
 
-## Отдельные профили для контрактов и данных
+## Contract and data profiles
 
-| Источник | Гранулярность и устойчивый ключ | Что связывать с каталогом | Особенность обновления |
+| Source | Granularity and stable key | Catalog mapping | Update behavior |
 |---|---|---|---|
-| SOAP / WSDL и XSD | Сервис, порт, binding, операция, сообщение, тип. Ключ включает пространство имён и квалифицированное имя родителя | Развёрнутый endpoint предоставляет порт, операция реализует операцию бизнес-сервиса, сообщение использует тип XSD | Различать логический контракт и адрес конкретной среды. Изменение URL окружения и несовместимое изменение XSD имеют разный эффект |
-| OpenAPI | API, операция, параметр, ответ, схема. Предпочтителен стабильный operationId в пределах API. Резервный ключ — метод и нормализованный путь | Система публикует API, задача вызывает операцию, операция читает сущность данных | Сопоставлять версии через source_binding, показывать удалённые операции и изменения обязательных полей. Переименование пути требует сверки |
-| JSON / JSON Schema | Документ, схема, свойство, ограничение. Использовать URI схемы и JSON Pointer | Сообщение ссылается на схему полезной нагрузки. Свойство можно сопоставить с атрибутом бизнес-объекта | JSON-пример даёт наблюдение о конкретном сообщении. Типизация и обязательность, выведенные по образцу, требуют подтверждения. Учитывать внешние ссылки и циклические схемы |
-| Реляционная БД | Экземпляр, схема, таблица, колонка, индекс, ключ и ограничение. Использовать идентификатор источника плюс квалифицированное имя или стабильный ID СУБД | Сервис читает и записывает таблицу. Таблица хранит бизнес-сущность. Колонка материализует атрибут | Различать физическую зависимость FK и аналитическое соответствие. При переименовании сохранять версию сопоставления, фиксировать среду и дату снимка |
+| SOAP / WSDL and XSD | Service, port, binding, operation, message and type. Include the namespace and qualified parent name. | A deployed endpoint exposes a port, an operation implements a business service operation, a message uses an XSD type. | Track logical contracts and environment addresses separately. A URL change and a breaking XSD change affect different dependencies. |
+| OpenAPI | API, operation, parameter, response and schema. Prefer a stable operationId within an API. Fall back to method and normalized path. | A system publishes an API, a task calls an operation, an operation reads a data entity. | Match versions through source_binding. Show removed operations and changes to required fields. Review renamed paths. |
+| JSON / JSON Schema | Document, schema, property and constraint identified by schema URI and JSON Pointer. | A message uses a payload schema. A property maps to a business attribute. | Examples describe individual messages. Inferred types and required fields need confirmation. Resolve external references and cyclic schemas. |
+| Relational database | Instance, schema, table, column, index, key and constraint. Combine a source identifier with a qualified name or stable engine identifier. | A service reads or writes a table, a table stores a business entity, a column represents an attribute. | Record foreign keys and analytical mappings separately. Preserve mapping revisions across renames and capture environment and snapshot date. |
 
-Импорт контрактов имеет смысл начать в режиме предварительного сравнения. Хранить ссылку на исходный документ, хеш, версию профиля и локатор фрагмента. Для разрешения внешних ссылок определить доверенные источники. Содержимое примеров запросов может включать персональные данные и ключи доступа, поэтому для каталога достаточно схемы, обезличенного образца и ссылки на защищённое хранилище.
+Start contract imports with a preview of differences. Store the source document reference, digest, profile version and fragment locator. Define trusted sources for external references. Request examples may contain credentials or personal data. Store the schema, a sanitized sample and a reference to protected storage.
 
-## Каталог систем, сервисов и бизнес-покрытия
+## Systems, services and business coverage
 
-Единицей учёта системы служит эксплуатируемый продукт с собственным владельцем и жизненным циклом. У бизнес-сервиса есть потребители и ожидаемый результат. У прикладного сервиса есть поставщик, операции, контракты и потребители. Один SOAP-порт и REST API могут предоставлять один прикладной сервис. Разделение этих уровней позволяет считать сервисы по назначению, а интерфейсы — по способу доступа.
+A system is an operated product with an owner and lifecycle. A business service has consumers and an expected outcome. An application service has a provider, operations, contracts and consumers. A SOAP port and REST API can expose the same application service. These identities allow service inventory by purpose and interface inventory by access method.
 
-| Область карточки | Рекомендуемые поля и правила |
+| Record area | Fields and rules |
 |---|---|
-| Идентификация | Неизменяемый inventory_key, название, описание результата, тип, домен, группа продуктов, ссылки на CMDB и документацию. Один объект может состоять в нескольких классификациях |
-| Эксплуатация | Планируется, пилот, промышленная эксплуатация, вывод, выведен. Среды, регионы и экземпляры развёртывания моделируются отдельными объектами |
-| Ответственность | Бизнес-владелец отвечает за результат, ИТ-владелец за сопровождение, команда эксплуатации за инциденты. Хранить идентификатор команды или сотрудника и период действия назначения |
-| Критичность и наследие | Шкала 1–4 с согласованным определением, например 1 для остановки критичного процесса. Статус legacy, основание, целевой преемник, дата вывода и оценка риска хранятся отдельно от фактического статуса эксплуатации |
-| SLA и устойчивость | Метрика, сравнение, числовая цель, единица, среда, окно измерения, календарь и источник фактов. Например доступность ≥99,9% за месяц для production 24×7. Отдельные цели для p95 задержки, RTO, RPO. Для годности SLA сравнивать одинаковые календари и окна |
-| Одобрение и актуальность | Автор предложения, ревизия объекта, решение, согласующий, дата, обоснование, источник и дата следующего пересмотра. После существенного изменения прежнее одобрение остаётся в истории предыдущей ревизии |
+| Identity | Immutable inventory_key, name, expected outcome, type, domain, product group, CMDB and documentation references. Permit multiple classifications. |
+| Operations | Planned, pilot, production, retiring and retired. Represent environments, regions and deployment instances as separate objects. |
+| Responsibility | Business owner for outcomes, IT owner for maintenance, operations team for incidents. Store a person or team identifier and assignment validity. |
+| Criticality and legacy | Define a 1–4 scale, e.g. 1 for an outage that stops a critical process. Track legacy status, rationale, successor, retirement date and risk separately from operational status. |
+| SLA and resilience | Metric, comparison, numeric target, unit, environment, observation window, calendar and source of actuals. Example: production availability ≥99.9% per month on a 24×7 calendar. Define separate p95 latency, RTO and RPO targets. Compare equivalent calendars and windows. |
+| Approval and freshness | Proposer, object revision, decision, approver, date, rationale, source and next review date. Retain approvals on their original revisions after material changes. |
 
-**Предлагаемый процесс маппинга.** Владелец процесса выделяет функцию и конкретный шаг BPMN. Архитектор связывает функцию с шагом отношением «реализуется шагом», шаг с прикладным сервисом отношением «использует», а сервис с системой отношением «предоставляется системой». Технический владелец добавляет привязку к операции контракта и подтверждение из документации или трассы. Для ручного шага явно отмечается ручное выполнение. Каждый маппинг проходит состояния предложения, проверки и одобрения. Неподтверждённые гипотезы доступны для поиска и исключаются из официальных показателей покрытия.
+**Mapping workflow.** The process owner identifies a function and its BPMN step. The architect maps the function to its implementing step, the step to the application service it uses, and the service to its providing system. The technical owner binds a contract operation and provides documentation or a trace. Mark manual steps explicitly. Move each mapping through proposal, review and approval. Keep unconfirmed hypotheses searchable and count approved mappings in official coverage.
 
-**Пример анализа.** В процессе возврата денег шаг «Провести возврат» использует сервис возвратов. Сервис предоставляется платёжной платформой, а конкретный вызов соответствует операции refund. Перед выводом платформы обратным обходом получаем сервисы, шаги, функции и владельцев затронутых процессов. Если замена одобрена только для операции списания, зависимость возврата продолжает блокировать вывод. В отчёте стоит показывать всю цепочку UUID и свидетельство каждого перехода.
+**Impact analysis.** A refund step uses the refunds service provided by the payments platform and calls its refund operation. Before retirement, traverse dependencies back to affected services, steps, functions and process owners. If the replacement is approved only for charging a payment, refunds still block retirement. Show the UUID chain and the evidence for each link.
 
-**Рабочие представления каталога**
+**Catalog views**
 
-- Матрица «функция × сервис». В ячейке указывать роль сервиса и степень покрытия с основанием. Одна связь Trace на картинке не подтверждает полное покрытие функции.
-- Карта риска. Пересекать критичные процессы с действующими legacy-системами, отсутствующими владельцами и истекающими SLA. Из результата должен быть переход к владельцу и дате следующего решения.
-- Карта дублирования. Искать несколько сервисов с одинаковым назначением и потребителями. Разделять дублирование, резервирование и временную параллельную работу во время миграции.
-- Отчёт покрытия. Знаменатель — перечень шагов процесса согласованной версии, требующих поддержки ИТ. Числитель — уникальные шаги хотя бы с одной действующей одобренной связью с сервисом. Отдельно показывать ручные шаги, предложения на проверке и пробелы. Количество изображений на схемах в расчёт не входит.
+- A function-by-service matrix records service role, coverage and evidence at each intersection.
+- A risk map crosses critical processes with live legacy systems, missing owners and expiring SLAs. Link each result to the accountable owner and next decision date.
+- A duplication map finds services with a common purpose and consumers. Distinguish duplication, redundancy and temporary coexistence during migration.
+- A coverage report counts unique IT-supported steps with an active, approved service mapping against all steps requiring IT support in the agreed process revision. Show manual steps, pending proposals and gaps separately. Occurrence counts do not affect coverage.
 
-Практичный первый этап — инвентаризация систем и прикладных сервисов, назначение владельцев и пилот на одном сквозном процессе. Критерий приёмки пилота — воспроизводимый список зависимых бизнес-шагов для выбранной системы с владельцами и доказательствами. После сверки с эксплуатацией стоит подключать автоматическую загрузку контрактов и отчёты по изменениям.
+Pilot the inventory with system and service owners on one end-to-end process. Acceptance requires a reproducible list of business steps that depend on a selected system, their owners and supporting evidence. Reconcile with operations before automating contract ingestion and change reports.

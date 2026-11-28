@@ -1,3 +1,4 @@
+import {iconControl} from './icons.js';
 import {setupPanels,togglePanel,resetPanels} from './panels.js';
 import {sequenceText,readSequence,drawioXML,archimateXML} from './interchange.js';
 import { glyph, familyLabel, notation, svg, title, tone } from './notation.js';
@@ -63,7 +64,7 @@ function input(name, value, type = 'text') {
   else element.value = value;
   return element;
 }
-function showDialog(label, children, action, confirmation = 'Сохранить') {
+function showDialog(label, children, action, confirmation = 'Save') {
   $('dialog-title').textContent = label;
   $('dialog-body').replaceChildren(...children);
   $('dialog-confirm').textContent = confirmation;
@@ -86,7 +87,7 @@ function namedDialog(label, defaultName, onSubmit) {
   const name = input('name', defaultName);
   name.maxLength = 250;
   name.required = true;
-  showDialog(label, [field('Название', name)], values => onSubmit(String(values.get('name')).trim()), 'Создать');
+  showDialog(label, [field('Name', name)], values => onSubmit(String(values.get('name')).trim()), 'Create');
   name.select();
 }
 
@@ -94,7 +95,7 @@ async function request(path, options = {}) {
   const headers = options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {};
   const response = await fetch(path, { ...options, headers });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || result.message || 'Не удалось выполнить запрос (' + response.status + ').');
+  if (!response.ok) throw new Error(result.error || result.message || 'Request failed (' + response.status + ').');
   return result;
 }
 async function graphql(query, variables = {}) {
@@ -123,7 +124,7 @@ async function createProject(name, withSheet = true) {
     'mutation New($input: CreateProjectInput!) { createProject(input:$input) { ... on CreateProjectSuccessPayload { project { id name currentEditingContext { id } } } ... on ErrorPayload { messages { body } } } }',
     { input: { id: crypto.randomUUID(), name, templateId: withSheet ? 'archi-sirius' : 'blank-project', libraryIds: [] } }
   );
-  if (!result.project) throw new Error(result.messages?.[0]?.body ?? 'Не удалось создать проект.');
+  if (!result.project) throw new Error(result.messages?.[0]?.body ?? 'Could not create the project.');
   await refreshProjects();
   await openProject(result.project, true);
 }
@@ -178,7 +179,7 @@ function projectDrafts() {
 function visibleSheets() {
   const result = new Map(state.sheets.map(sheet => [sheet.id, sheet]));
   for (const { sheet } of projectDrafts()) result.set(sheet.id, sheet);
-  return [...result.values()].filter(sheet => !closedModels.get(state.project?.id)?.has(sheet.modelId));
+  return [...result.values()].filter(sheet => !sheet.deleted && !closedModels.get(state.project?.id)?.has(sheet.modelId));
 }
 function editableSheet(value) {
   const sheet = normalize(structuredClone(value));
@@ -186,8 +187,8 @@ function editableSheet(value) {
   return sheet;
 }
 function saveIndicator() {
-  $('save-status').textContent = state.busy ? 'Загрузка…' : state.sheet?.readOnly ? 'Только чтение'
-    : projectDrafts().length ? 'Есть несохранённые изменения' : state.sheet ? 'Сохранено' : '';
+  $('save-status').textContent = state.busy ? 'Loading…' : state.sheet?.readOnly ? 'Read-only'
+    : projectDrafts().length ? 'Unsaved changes' : state.sheet ? 'Saved' : '';
   $('save-changes').disabled = !projectDrafts().length || state.busy;
   const history = journal();
   $('undo').disabled = !history.past.length || state.busy;
@@ -254,7 +255,11 @@ function historyAfterSave(previous, saved, pending) {
       const base = current.get(id);
       const snapshot = frame.get(id)?.sheet ?? old.get(id);
       // A committed new view is retained. Earlier frames can still undo edits in it.
-      if (!base || !snapshot) { frame.delete(id); continue; }
+      if (!base || !snapshot) {
+        if(!base && snapshot && !snapshot.deleted)frame.set(id,{project:state.project.id,sheet:{...snapshot,revision:''}});
+        else frame.delete(id);
+        continue;
+      }
       const sheet = { ...snapshot, revision: base.revision, modelId: base.modelId, modelName: base.modelName };
       if (compare(sheet) === savedContents.get(id)) frame.delete(id);
       else frame.set(id, { project: state.project.id, sheet });
@@ -277,7 +282,7 @@ async function flushSave() {
   const pending = projectDrafts();
   const active = state.sheet?.id;
   saving = request(endpoint('/commit'), { method: 'POST', body: JSON.stringify({ active,
-    updates: pending.map(({ sheet }) => ({ revision: sheet.revision, sheet })) }) });
+    updates: pending.map(({ sheet: {deleted,...sheet} }) => ({ revision: sheet.revision, sheet, deleted:!!deleted })) }) });
   try {
     const result = await saving;
     historyAfterSave(state.sheets, result.sheets, pending);
@@ -285,7 +290,7 @@ async function flushSave() {
     for (const { sheet } of pending) drafts.delete(sheet.id);
     const next = state.sheets.find(sheet => sheet.id === active);
     if (next) state.sheet = editableSheet(next);
-    notice('Изменения сохранены.');
+    notice('Changes saved.');
   } finally {
     saving = null;
     state.busy = false;
@@ -310,9 +315,9 @@ function closeModel(modelId) {
     else render();
   };
   if (!affected.length) { close(); return; }
-  const save=button('Сохранить и закрыть',run(async()=>{await flushSave();closeModel(state.sheets.find(s=>s.id===affected[0].sheet.id)?.modelId??modelId);dialog.close()}));
-  showDialog('Закрыть модель', [html('p','В модели есть несохранённые изменения.'),save],
-    close, 'Закрыть без сохранения');
+  const save=button('Save and close',run(async()=>{await flushSave();closeModel(state.sheets.find(s=>s.id===affected[0].sheet.id)?.modelId??modelId);dialog.close()}));
+  showDialog('Close model', [html('p','This model has unsaved changes.'),save],
+    close, 'Close without saving');
 }
 
 window.addEventListener('beforeunload', event => {
@@ -343,7 +348,7 @@ async function openFile(control, format) {
   const path=window.studioPickedPath??file.name;
   if (/\.drawio$/i.test(file.name)) format = 'drawio';
   else if (/\.(archimate|xml)$/i.test(file.name)) format = 'xml';
-  await importModel(file, format, file.name.replace(/\.[^.]+$/, '') || 'Импорт');
+  await importModel(file, format, file.name.replace(/\.[^.]+$/, '') || 'Import');
   for(const s of modelSheets())remember('path.'+s.id,path);
 }
 
@@ -358,10 +363,10 @@ async function importModel(file, format, name) {
     const result = await request(endpoint('/import'), { method: 'POST', body });
     state.sheets = result.sheets;
     chooseSheet(state.sheets.find(sheet => sheet.id === result.active));
-    if (format === 'model') notice('Модель загружена в текущий проект.');
+    if (format === 'model') notice('Model opened in the current project.');
     else {
       const warnings = result.report.slice(1).filter(line => !line.startsWith('Sirius Web arranges'));
-      const summary = result.report[0]?.startsWith('Draw.io:') ? 'Схема Draw.io импортирована.' : 'Модель ArchiMate импортирована.';
+      const summary = result.report[0]?.startsWith('Draw.io:') ? 'Draw.io diagram imported.' : 'ArchiMate model imported.';
       notice(summary + (warnings.length ? '\n' + warnings.slice(0, 4).join('\n') : ''), warnings.length > 0);
     }
   } finally {
@@ -376,11 +381,11 @@ $('examples').onclick = run(async () => {
   const description = html('p', examples[0].description, { class: 'quiet' });
   const selectedExample = () => examples.find(example => example.id === choice.value);
   choice.onchange = () => { description.textContent = selectedExample().description; };
-  showDialog('Примеры моделей', [field('Пример', choice), description], async () => {
+  showDialog('Example models', [field('Example', choice), description], async () => {
     const example = selectedExample();
     const file = new File([JSON.stringify(example.model)], filename(example.name) + '.archisirius', { type: 'application/json' });
     await importModel(file, 'model', example.name);
-  }, 'Открыть');
+  }, 'Open');
 });
 
 async function saveFile(blob, name) {
@@ -402,8 +407,8 @@ async function saveFile(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 function filename(label) { return (label || 'archi-sirius').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100); }
-$('new-project').onclick = () => namedDialog('Новый проект', '', createProject);
-$('new-diagram').onclick = () => namedDialog('Новая модель', '', newDiagram);
+$('new-project').onclick = () => namedDialog('New project', '', createProject);
+$('new-diagram').onclick = () => namedDialog('New model', '', newDiagram);
 $('projects').onchange = run(event => openProject(state.projects.find(item => item.id === event.target.value)));
 $('xml-file').onchange = run(() => openFile($('xml-file'), 'xml'));
 $('model-file').onchange = run(() => openFile($('model-file'), 'model'));
@@ -413,17 +418,17 @@ $('save-model').onclick = run(async () => {
   const file = { format: 'archi-sirius', version: 1, sheets };
   const saved = await saveFile(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }), filename(state.sheet.modelName) + '.archisirius');
   if(typeof saved==='string') for(const sheet of sheets)remember('path.'+sheet.id,saved);
-  if (saved !== false) notice('Файл модели сохранён.');
+  if (saved !== false) notice('Model file saved.');
 });
 $('export-png').onclick = run(async () => {
   if (!state.sheet) return;
   const saved = await saveFile(await png(state.sheet), filename(state.sheet.name) + '.png');
-  if (saved !== false) notice('PNG экспортирован.');
+  if (saved !== false) notice('PNG exported.');
 });
 
 function renderProjects() {
   const options = state.projects.map(project => html('option', project.name, { value: project.id }));
-  if (!state.projects.length) options.push(html('option', 'Нет проекта', { value: '' }));
+  if (!state.projects.length) options.push(html('option', 'No project', { value: '' }));
   $('projects').replaceChildren(...options);
   if (state.project) $('projects').value = state.project.id;
 }
@@ -449,21 +454,119 @@ function draftTarget(sheet) {
 }
 function storeViews(values) {
   if (values.length) captureDrafts(values);
-  renderDiagramList();
   renderSelection();
 }
-function createFolder(modelId, section, path) {
-  const owner = visibleSheets().find(sheet => sheet.modelId === modelId && !sheet.readOnly);
-  if (!owner) return;
-  namedDialog('Новая папка', '', name => {
-    if (!name) return;
-    const target = draftTarget(owner);
-    const nested = [...path, name];
-    if (!target.folders.some(item => item.section === section && JSON.stringify(item.path) === JSON.stringify(nested))) {
-      target.folders.push({ section, path: nested });
-      storeViews([target]);
+const FOLDER_DRAG = 'application/x-archisirius-folder';
+const prefix = (path, parent) => parent.every((part,i)=>path?.[i]===part);
+function modelViews(id) { return visibleSheets().filter(sheet=>sheet.modelId===id); }
+
+function folderPaths(sheet,section) {
+  const paths=(sheet.folders??[]).filter(f=>f.section===section).map(f=>f.path);
+  if(section==='views') paths.push(sheet.details?.folder??[]);
+  else for(const n of sheet.nodes) if(notation(n.family)===section) paths.push(pathOf(n));
+  return paths;
+}
+function assertFreeFolder(sheets,section,path) {
+  if(sheets.some(s=>folderPaths(s,section).some(p=>prefix(p,path)))) throw new Error('A folder with that name already exists.');
+}
+function createFolder(model,section,path) {
+  const sheets=modelViews(model), owner=sheets.find(s=>!s.readOnly);
+  if(!owner || state.busy)return;
+  const name=input('name','');name.required=true;name.maxLength=250;
+  const group=select(Object.entries(sectionNames),section??'views','section');
+  showDialog('New folder',[...(!section?[field('Section',group)]:[]),field('Name',name)],()=>{
+    const text=name.value.trim();if(!text)throw new Error('Enter a folder name.');
+    const target=draftTarget(owner), nested=[...path,text], key=section??group.value;
+    assertFreeFolder(sheets,key,nested);
+    target.folders.push({section:key,path:nested});storeViews([target]);
+  },'Create');
+  name.focus();
+}
+function editFolder(model,section,path,destination) {
+  const sheets=modelViews(model);
+  if(state.busy || sheets.some(s=>s.readOnly))return;
+  const removing=destination===null;
+  if(!removing) {
+    if(JSON.stringify(destination)===JSON.stringify(path))return;
+    if(prefix(destination,path))throw new Error('Choose a destination outside this folder.');
+    assertFreeFolder(sheets,section,destination);
+  }
+  const rewrite=p=>[...destination,...p.slice(path.length)];
+  const affectedConcepts=new Set();
+  for(const s of sheets)for(const n of s.nodes)if(notation(n.family)===section && prefix(pathOf(n),path))affectedConcepts.add(n.concept);
+  const changed=[];
+  for(const source of sheets) {
+    const sheet=draftTarget(source);
+    let dirty=false;
+    const folders=[];
+    for(const folder of sheet.folders) {
+      if(folder.section!==section || !prefix(folder.path,path))folders.push(folder);
+      else { dirty=true;if(!removing)folders.push({...folder,path:rewrite(folder.path)}); }
     }
-  });
+    sheet.folders=folders;
+    if(section==='views' && prefix(sheet.details?.folder??[],path)) {
+      dirty=true;
+      if(removing)sheet.deleted=true;
+      else sheet.details={...sheet.details,folder:rewrite(sheet.details.folder)};
+    }
+    const ids=new Set();
+    for(const n of sheet.nodes)if(affectedConcepts.has(n.concept)) {
+      dirty=true;
+      if(removing)ids.add(n.id);
+      else n.details={...n.details,folder:rewrite(pathOf(n))};
+    }
+    if(ids.size) {
+      sheet.nodes=sheet.nodes.filter(n=>!ids.has(n.id));
+      for(const n of sheet.nodes)if(ids.has(n.parent))n.parent=null;
+      deleteLinks(ids,sheet);
+    }
+    if(dirty)changed.push(sheet);
+  }
+  // A model resource needs one view. Keep an empty starting view if its last view was deleted.
+  const removed=changed.filter(s=>s.deleted);
+  if(removed.length) {
+    let survivor=sheets.find(s=>!removed.some(gone=>gone.id===s.id));
+    survivor=survivor && (changed.find(s=>s.id===survivor.id)??draftTarget(survivor));
+    if(!survivor) {
+      survivor={...removed[0],id:crypto.randomUUID(),name:'Overview',documentation:'',externalId:'',revision:'',
+        deleted:false,details:{...removed[0].details,folder:[],recentTypes:[]},folders:[],nodes:[],links:[]};
+    }
+    // Explicit model directories may have been stored in the view that owned them.
+    for(const s of removed)for(const f of s.folders)if(!survivor.folders.some(other=>other.section===f.section && JSON.stringify(other.path)===JSON.stringify(f.path)))survivor.folders.push(f);
+    if(!changed.includes(survivor))changed.push(survivor);
+  }
+  captureDrafts(changed);
+  if(state.sheet?.deleted)chooseSheet(modelViews(model)[0]);
+  else {
+    if(state.sheet)for(const id of selection)if(!entity(id))selection.delete(id);
+    render();
+  }
+}
+function folderMenu(event,model,section,path) {
+  event.preventDefault();event.stopPropagation();
+  const disabled=state.busy || modelViews(model).some(s=>s.readOnly);
+  const entries=[contextAction('New folder…',()=>createFolder(model,section,path),disabled)];
+  if(section==='views')entries.push(contextAction('New view…',()=>namedDialog('New view','',name=>newDiagram(name,model,path)),disabled));
+  if(path.length) {
+    entries.push(contextAction('Rename folder…',()=>{
+      const name=input('name',path.at(-1));name.required=true;name.maxLength=250;
+      showDialog('Rename folder',[field('Name',name)],()=>{
+        if(!name.value.trim())throw new Error('Enter a folder name.');
+        editFolder(model,section,path,[...path.slice(0,-1),name.value.trim()]);
+      },'Rename');name.select();
+    },disabled),contextAction('Delete folder…',()=>showDialog('Delete folder and contents?',[
+      html('p','Delete “'+path.join(' / ')+'” and its subfolders? '+(section==='views'
+        ? 'All views in this folder will be removed.'
+        : 'Its elements and their relationships will be removed from every view in this model.'))],
+      ()=>editFolder(model,section,path,null),'Delete'),disabled));
+  }
+  openTreeMenu(event,entries);
+}
+function openTreeMenu(event,entries) {
+  const menu=$('context-menu');
+  menu.replaceChildren(...entries);menu.hidden=false;
+  menu.style.left=Math.max(0,Math.min(event.clientX,innerWidth-menu.offsetWidth))+'px';
+  menu.style.top=Math.max(0,Math.min(event.clientY,innerHeight-menu.offsetHeight))+'px';
 }
 function moveToFolder(model, section, path, data) {
   if (data.model !== model) return;
@@ -488,16 +591,19 @@ function folderBranch(model, section, item, depth = 0) {
   details.ontoggle = () => { if (details.isConnected) expandedModels.set(lookup, details.open); };
   const summary = html('summary', depth ? item.path.at(-1) : sectionNames[section]);
   details.append(summary);
-  const actions = html('div', null, { class: 'folder-actions' });
-  actions.append(button('＋ Папка', () => createFolder(model, section, item.path), { title: 'Создать вложенную папку' }));
-  if (section === 'views' && depth) {
-    summary.oncontextmenu=event=>treeMenu(event,model,item.path);
+  summary.oncontextmenu=event=>folderMenu(event,model,section,item.path);
+  if(depth) {
+    summary.draggable=true;
+    summary.ondragstart=event=>{
+      event.dataTransfer.setData(FOLDER_DRAG,JSON.stringify({model,section,path:item.path}));
+      event.dataTransfer.effectAllowed='move';
+    };
   }
-  details.append(actions, ...item.items);
+  details.append(...item.items);
   for (const child of item.children.values()) details.append(folderBranch(model, section, child, depth + 1));
   const format = section === 'views' ? VIEW_DRAG : CONCEPT_DRAG;
   summary.ondragover = event => {
-    if (!event.dataTransfer.types.includes(format)) return;
+    if (![format,FOLDER_DRAG].some(type=>event.dataTransfer.types.includes(type))) return;
     event.preventDefault();
     event.stopPropagation();
     details.dataset.drop = '';
@@ -505,6 +611,13 @@ function folderBranch(model, section, item, depth = 0) {
   };
   summary.ondragleave = () => delete details.dataset.drop;
   summary.ondrop = event => {
+    const folder=event.dataTransfer.getData(FOLDER_DRAG);
+    if(folder) {
+      event.preventDefault();event.stopPropagation();delete details.dataset.drop;
+      const data=JSON.parse(folder);
+      if(data.model===model && data.section===section)run(()=>editFolder(model,section,data.path,[...item.path,data.path.at(-1)]))();
+      return;
+    }
     const payload = event.dataTransfer.getData(format);
     if (!payload) return;
     event.preventDefault();
@@ -560,17 +673,22 @@ function renderDiagramList() {
         if (!concepts.has(node.concept)) concepts.set(node.concept, node);
       }
     }
+    const selectedConcepts=new Set(active ? state.sheet.nodes.filter(n=>selection.has(n.id)).map(n=>n.concept) : []);
     for (const node of concepts.values()) {
       const row = paletteItem(node.kind, node.family, caption(node) || title(node.kind), () => {
-        if (!canEdit()) return;
-        const occurrence = state.sheet.modelId === modelId && state.sheet.nodes.find(item => item.concept === node.concept);
-        if (occurrence) jump(occurrence);
-        else {
-          state.tool = placement(node, modelId);
-          state.linkFrom = null;
-          updateToolbar();
+        if (state.busy) return;
+        let occurrence=state.sheet?.modelId===modelId && state.sheet.nodes.find(n=>n.concept===node.concept);
+        if(!occurrence) {
+          const owner=sheets.find(s=>s.nodes.some(n=>n.concept===node.concept));
+          if(!owner)return;
+          chooseSheet(owner);
+          occurrence=state.sheet.nodes.find(n=>n.concept===node.concept);
         }
+        jump(occurrence);
       }, 'palette-item');
+      row.dataset.concept=node.concept;
+      const selected=selectedConcepts.has(node.concept);
+      row.setAttribute('aria-pressed',String(selected));
       row.draggable = true;
       row.ondragstart = event => {
         event.dataTransfer.setData(CONCEPT_DRAG, JSON.stringify({ concept: node.concept, model: modelId }));
@@ -578,18 +696,21 @@ function renderDiagramList() {
       };
       insertFolder(trees[notation(node.family)], pathOf(node), row);
     }
-    for (const [section, tree] of Object.entries(trees)) model.append(folderBranch(modelId, section, tree));
+    for (const [section, tree] of Object.entries(trees)) if(tree.children.size || tree.items.length)model.append(folderBranch(modelId, section, tree));
     list.push(model);
   }
   container.replaceChildren(...list);
+  for(const row of container.querySelectorAll('[data-concept][aria-pressed="true"]')) {
+    for(let parent=row.parentElement;parent!==container;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+    if(selection.size===1)row.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
 }
 
 function treeMenu(event,id,path=[]){
   event.preventDefault();
-  const menu=$('context-menu');
-  menu.replaceChildren(contextAction('Новое представление…',()=>namedDialog('Новое представление','',name=>newDiagram(name,id,path))),
-    contextAction('Свойства модели',()=>modelInspector(id)),contextAction('Закрыть модель',()=>closeModel(id)));
-  menu.style.left=Math.min(event.clientX,innerWidth-220)+'px';menu.style.top=Math.min(event.clientY,innerHeight-120)+'px';menu.hidden=false;
+  openTreeMenu(event,[contextAction('New folder…',()=>createFolder(id,null,[])),
+    contextAction('New view…',()=>namedDialog('New view','',name=>newDiagram(name,id,path))),
+    contextAction('Model properties',()=>modelInspector(id)),contextAction('Close model',()=>closeModel(id))]);
 }
 function modelInspector(id){
   const sheets=visibleSheets().filter(s=>s.modelId===id);
@@ -599,11 +720,11 @@ function modelInspector(id){
   notes.oninput=()=>{const views=sheets.map(s=>draftTarget(visibleSheets().find(v=>v.id===s.id)));
     for(const view of views)view.details={...view.details,modelDescription:notes.value};
     captureDrafts(views,'model-description:'+id)};
-  $('inspector').replaceChildren(html('h3',first.modelName),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Хранится в проекте Sirius'),field('Описание модели',notes));
+  $('inspector').replaceChildren(html('h3',first.modelName),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
 }
 function paletteItem(kind, family, label, handler, className) {
   const item = button(null, handler, { class: className, title: label });
-  const [fill, border] = tone(family);
+  const [fill, border] = tone(family,kind);
   item.style.setProperty('--item-fill', fill);
   item.style.setProperty('--item-border', border);
   item.append(glyph(kind, family), html('span', label));
@@ -611,11 +732,11 @@ function paletteItem(kind, family, label, handler, className) {
 }
 const expandedEventPhases = new Set(['StartEvent']);
 const eventPhases = {
-  StartEvent: 'Начало',
-  IntermediateCatchEvent: 'Промежуточные принимающие',
-  IntermediateThrowEvent: 'Промежуточные отправляющие',
-  BoundaryEvent: 'Граничные',
-  EndEvent: 'Завершение'
+  StartEvent: 'Start',
+  IntermediateCatchEvent: 'Intermediate catch',
+  IntermediateThrowEvent: 'Intermediate throw',
+  BoundaryEvent: 'Boundary',
+  EndEvent: 'End'
 };
 
 function renderPalette() {
@@ -660,7 +781,7 @@ function renderPalette() {
     }
     visible.push(details);
   }
-  $('palette-list').replaceChildren(...(visible.length ? visible : [html('p', 'Совпадений нет.', { class: 'quiet' })]));
+  $('palette-list').replaceChildren(...(visible.length ? visible : [html('p', 'No matches.', { class: 'quiet' })]));
 }
 $('palette-search').oninput = renderPalette;
 $('palette-tabs').onclick = event => {
@@ -674,14 +795,15 @@ $('palette-tabs').onclick = event => {
 function jump(node) {
   selection.clear();
   selection.add(node.id);
-  state.camera.x = node.x + node.width / 2 - canvas.clientWidth / (2 * state.camera.zoom);
+  const visible=clearCanvasWidth();
+  state.camera.x = node.x + node.width / 2 - (visible.left+visible.width/2) / state.camera.zoom;
   state.camera.y = node.y + node.height / 2 - canvas.clientHeight / (2 * state.camera.zoom);
   renderSelection();
 }
 function renderNavigator() {
   const container = $('navigator-list');
   if (!state.sheet?.nodes.length) {
-    container.replaceChildren(html('p', 'Элементы диаграммы появятся здесь.', { class: 'quiet' }));
+    container.replaceChildren(html('p', 'Diagram elements will appear here.', { class: 'quiet' }));
     return;
   }
   const query = $('navigator-search').value.trim().toLowerCase();
@@ -715,7 +837,7 @@ function renderNavigator() {
   }
   const byId = new Map(state.sheet.nodes.map(node => [node.id, node]));
   const links = html('details', null, { open: '' });
-  links.append(html('summary', 'Связи'));
+  links.append(html('summary', 'Relationships'));
   for (const link of state.sheet.links) {
     const source = byId.get(link.source)?.name;
     const target = byId.get(link.target)?.name;
@@ -728,7 +850,7 @@ function renderNavigator() {
     }, { class: 'nav-row', title: label, 'aria-current': String(selection.has(link.id)) }));
   }
   if (links.children.length > 1) groups.push(links);
-  container.replaceChildren(...(groups.length ? groups : [html('p', 'Совпадений нет.', { class: 'quiet' })]));
+  container.replaceChildren(...(groups.length ? groups : [html('p', 'No matches.', { class: 'quiet' })]));
 }
 $('navigator-search').oninput = renderNavigator;
 
@@ -737,7 +859,7 @@ function colorField(label, value, defaultColor, onColor) {
   const root = html('div', null, { class: 'form-field' });
   const ramp = html('div', null, { class: 'color-ramp' });
   const custom = input('custom-color', value ?? defaultColor, 'color');
-  custom.setAttribute('aria-label', label + ' · свой цвет');
+  custom.setAttribute('aria-label', label + ' · custom color');
   const set = color => {
     onColor(color);
     custom.value = color ?? defaultColor;
@@ -750,15 +872,15 @@ function colorField(label, value, defaultColor, onColor) {
   }
   custom.oninput = () => set(custom.value);
   const row = html('div', null, { class: 'color-field' });
-  row.append(custom, button('По умолчанию', () => set(null)));
+  row.append(custom, button('Default', () => set(null)));
   root.append(html('span', label), ramp, row);
   return root;
 }
 function propertiesEditor(object, update) {
   const root = html('div', null, { class: 'property-list' });
-  root.append(html('h2', 'Пользовательские свойства'));
+  root.append(html('h2', 'Custom properties'));
   const list = html('div', null, { class: 'property-list' });
-  const add = button('＋ Свойство', () => {
+  const add = button('＋ Property', () => {
     if (!canEdit()) return;
     addRow({ key: '', value: '' }, list.children.length);
     list.lastElementChild?.querySelector('input')?.focus();
@@ -772,12 +894,12 @@ function propertiesEditor(object, update) {
   function addRow(entry, i) {
     const row = html('div', null, { class: 'property-line' });
     const key = input('property-key', entry.key);
-    key.placeholder = 'Ключ';
+    key.placeholder = 'Key';
     key.maxLength = 500;
-    key.setAttribute('aria-label', 'Ключ свойства');
-    const value = html('textarea', entry.value, { name: 'property-value', placeholder: 'Значение', 'aria-label': 'Значение свойства' });
+    key.setAttribute('aria-label', 'Property key');
+    const value = html('textarea', entry.value, { name: 'property-value', placeholder: 'Value', 'aria-label': 'Property value' });
     key.oninput = value.oninput = () => collect('properties:' + i);
-    row.append(key, value, button('×', () => { row.remove(); collect(null); }, { 'aria-label': 'Удалить свойство' }));
+    row.append(key, value, button('×', () => { row.remove(); collect(null); }, { 'aria-label': 'Delete property' }));
     list.append(row);
   }
   for (const [i, property] of (object.details?.properties ?? []).entries()) addRow(property, i);
@@ -797,6 +919,13 @@ function changeEntityType(node, kind) {
     for (const current of sheet.nodes.filter(item => affected.has(item.id))) {
       current.kind = kind;
       current.family = group.key;
+      current.presentation = '';
+      current.style = {...current.style,fill:null};
+      if(current.details?.properties?.some(p=>p.key==='drawio.style')) {
+        current.details.properties=current.details.properties.map(p=>p.key==='drawio.style'?{...p,key:'drawio.originalStyle'}:p);
+      }
+      if(!sheet.nodes.some(child=>child.parent===current.id))Object.assign(current,measure(group.key,kind));
+      expandContainers(sheet,current.id);
     }
     const endpoints = new Map(sheet.nodes.map(item => [item.id, item]));
     for (const link of sheet.links.filter(link => affected.has(link.source) || affected.has(link.target))) {
@@ -809,7 +938,7 @@ function changeEntityType(node, kind) {
     changes.push(sheet);
   }
   storeViews(changes);
-  if (converted) notice('Преобразовано связей: ' + converted + '.');
+  if (converted) notice('Converted relationships: ' + converted + '.');
 }
 
 function renderInspector() {
@@ -817,10 +946,10 @@ function renderInspector() {
   const node = state.sheet?.nodes.find(item => selection.has(item.id));
   const link = state.sheet?.links.find(item => selection.has(item.id));
   if (!state.sheet || selection.size > 1) {
-    area.replaceChildren(html('p', selection.size > 1 ? 'Выбрано объектов: ' + selection.size : 'Откройте диаграмму.', { class: 'quiet' }));
+    area.replaceChildren(html('p', selection.size > 1 ? 'Selected objects: ' + selection.size : 'Open a diagram.', { class: 'quiet' }));
     if (state.sheet && canEdit()) {
       const nodes = state.sheet.nodes.filter(item => selection.has(item.id));
-      if (nodes.length) area.append(colorField('Заливка выделенных', null, '#ffffff', fill => {
+      if (nodes.length) area.append(colorField('Selection fill', null, '#ffffff', fill => {
         for (const node of nodes) node.style = { ...node.style, fill };
         changed();
         renderCanvas();
@@ -833,12 +962,13 @@ function renderInspector() {
   form.onsubmit = event => event.preventDefault();
   const name = input('name', object.name);
   name.maxLength = 250;
-  if (link) name.placeholder = 'Введите текст на линии';
+  if (link) name.placeholder = 'Enter the relationship label';
   const notes = html('textarea', object.documentation, { name: 'documentation', maxlength: '100000' });
   const update = (key = null) => {
     changed(key ? object.id + ':' + key : null);
     renderCanvas();
     renderNavigator();
+    renderDiagramList();
     $('active-title').textContent = state.sheet.name;
   };
   name.oninput = () => {
@@ -855,10 +985,10 @@ function renderInspector() {
     } else object.documentation = notes.value;
     changed(object.id + ':documentation');
   };
-  form.append(field(link ? 'Название связи' : 'Название', name));
+  form.append(field(link ? 'Relationship name' : 'Name', name));
   if (node || link) {
     const label = html('textarea', object.details?.label ?? '', { name: 'display-label', maxlength: '100000',
-      placeholder: 'Текст на диаграмме, если заполнен' });
+      placeholder: 'Optional display text for this view' });
     label.oninput = () => {
       if (!canEdit()) return;
       object.details={...object.details,label:label.value};
@@ -866,7 +996,8 @@ function renderInspector() {
     };
     form.append(field('Label', label));
   }
-  form.append(field('Описание', notes));
+  const description=field('Description', notes);
+  form.append(description);
   if (node || link) form.prepend(html('div', title(object.kind), { class: 'quiet' }));
   if (node) {
     const types = state.catalog.groups.filter(group => notation(group.key) === notation(node.family))
@@ -874,11 +1005,11 @@ function renderInspector() {
     if (!types.some(([kind]) => kind === node.kind)) types.unshift([node.kind, title(node.kind)]);
     const type = select(types, node.kind, 'element-kind');
     type.onchange = () => changeEntityType(node, type.value);
-    form.append(field('Тип элемента', type));
+    form.append(field('Element type', type));
     if (notation(node.family) === 'archimate') {
-      const mode = select([['', 'Как на диаграмме'], ['classic', 'Карточка со значком'], ['symbol', 'Крупный символ']], node.presentation, 'presentation');
+      const mode = select([['', 'Use view default'], ['classic', 'Card with icon'], ['symbol', 'Large symbol']], node.presentation, 'presentation');
       mode.onchange = () => { node.presentation = mode.value; update(); };
-      form.append(field('Значок', mode));
+      form.append(field('Symbol', mode));
     }
   }
   if(node || link){
@@ -889,44 +1020,64 @@ function renderInspector() {
       else object.details={...object.details,text:{...object.details?.text,[key]:value}};
       update();
     };
-    const font = select([['system', 'Системный'], ['sans', 'Arial'], ['serif', 'Georgia'], ['mono', 'Моноширинный']], style.font ?? 'system', 'font');
+    const font = select([['system', 'System'], ['sans', 'Arial'], ['serif', 'Georgia'], ['mono', 'Monospace']], style.font ?? 'system', 'font');
     font.onchange = () => set('font', font.value);
     const size = input('font-size', style.size ?? 13, 'number');
     Object.assign(size, { min: '8', max: '64', step: '1', required: true });
     size.oninput = () => { if (size.checkValidity()) set('size', size.valueAsNumber); };
-    const bold = input('bold', !!style.bold, 'checkbox');
-    bold.onchange = () => set('bold', bold.checked);
-    const horizontal = select([['left', 'Слева'], ['center', 'По центру'], ['right', 'Справа']], style.horizontal ?? 'center', 'horizontal');
-    horizontal.onchange = () => set('horizontal', horizontal.value);
-    const defaultVertical = state.sheet.nodes.some(child => child.parent === node?.id) ? 'top' : 'middle';
-    const vertical = select([['top', 'Сверху'], ['middle', 'По центру'], ['bottom', 'Снизу']], style.vertical ?? defaultVertical, 'vertical');
-    vertical.onchange = () => set('vertical', vertical.value);
-    const fontRow = html('div', null, { class: 'property-pair' });
-    fontRow.append(field('Шрифт', font), field('Размер', size));
-    const alignment = html('div', null, { class: 'property-pair' });
-    alignment.append(field('По горизонтали', horizontal), field('По вертикали', vertical));
-    if(node)form.append(colorField('Заливка', style.fill, tone(node.family)[0], value => set('fill', value)),alignment);
-    const italic=input('italic',!!style.italic,'checkbox');italic.onchange=()=>set('italic',italic.checked);
-    form.append(field('Курсив',italic),colorField('Фон текста',style.background,'#ffffff',value=>set('background',value)),button('Убрать фон текста',()=>set('background',null)),
-      colorField('Цвет текста', style.ink, '#19324f', value => set('ink', value)),
-      fontRow, field('Полужирный', bold, 'check-field'));
+    const group=(label,buttons)=>{
+      const box=html('div',null,{class:'form-field'}),row=html('div',null,{class:'format-buttons',role:'group','aria-label':label});
+      row.append(...buttons);box.append(html('span',label),row);return box;
+    };
+    const alignment=(label,key,values,initial)=>{
+      const buttons=values.map(([value,title])=>iconControl(button(null,()=>{
+        set(key,value);
+        buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(values[i][0]===value)));
+      },{'aria-pressed':String(value===initial)}),value,title));
+      return group(label,buttons);
+    };
+    const fontRow=html('div',null,{class:'property-pair'});
+    fontRow.append(field('Font',font),field('Size',size));
+    const styles=Object.entries({bold:'Bold',italic:'Italic',underline:'Underline',strike:'Strikethrough'}).map(([key,label])=>{
+      const b=iconControl(button(null,()=>{
+        const on=b.getAttribute('aria-pressed')!=='true';
+        b.setAttribute('aria-pressed',String(on));set(key,on);
+      },{'aria-pressed':String(!!style[key])}),key,label);
+      return b;
+    });
+    if(node){
+      const pair=html('div',null,{class:'property-pair'});
+      pair.append(alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center'),
+        alignment('Vertical','vertical',[['top','Align top'],['middle','Center vertically'],['bottom','Align bottom']],
+          style.vertical??'middle'));
+      form.append(colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)),pair);
+    }
+    form.append(fontRow,group('Font style',styles),colorField('Text color',style.ink,'#19324f',value=>set('ink',value)),
+      colorField('Text background',style.background,'#ffffff',value=>set('background',value)),button('Clear text background',()=>set('background',null)));
   }
   if (link) {
+    const line=link.details?.line??{};
+    const setLine=(key,value)=>{link.details={...link.details,line:{...link.details?.line,[key]:value}};update()};
+    const width=input('line-width',line.width??1.65,'number');Object.assign(width,{min:'0.5',max:'12',step:'any',required:true});
+    width.oninput=()=>{if(width.checkValidity())setLine('width',width.valueAsNumber)};
+    const pattern=select([['','Notation default'],['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']],line.pattern??'','line-pattern');
+    pattern.onchange=()=>setLine('pattern',pattern.value||null);
+    form.append(colorField('Line color',line.color,'#4c6481',v=>setLine('color',v)),field('Line width',width),field('Line pattern',pattern));
     const pos=input('position',Math.round((link.details?.text?.position??.5)*100),'range');
     pos.oninput=()=>{link.details={...link.details,text:{...link.details?.text,position:Number(pos.value)/100}};update('position')};
-    form.append(field('Положение подписи вдоль связи',pos));
+    form.append(field('Label position along connector',pos));
     const source = entity(link.source);
     const target = entity(link.target);
     const choices = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
     if (!choices.some(([kind]) => kind === link.kind)) choices.unshift([link.kind, title(link.kind)]);
     const kind = select(choices, link.kind, 'relation-kind');
     kind.onchange = () => { link.kind = kind.value; update(); };
-    form.prepend(field('Тип связи', kind));
+    form.prepend(field('Relationship type', kind));
     form.append(html('div', [caption(source) || title(source?.kind), caption(target) || title(target?.kind)].join(' → '), { class: 'quiet' }));
-    if (link.route) form.append(button('Убрать все изгибы', () => resetRoutes()),
-      button('Сбросить весь маршрут', () => { link.route = null; update(); renderInspector(); }));
+    if (link.route) form.append(button('Clear all bends', () => resetRoutes()),
+      button('Reset entire route', () => { link.route = null; update(); renderInspector(); }));
   }
-  if (node || link) form.append(propertiesEditor(object, key => {
+  if (node || link) description.after(propertiesEditor(object, key => {
     if (node) for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept && occurrence !== node) {
       occurrence.details = { ...occurrence.details, properties: structuredClone(node.details.properties) };
     }
@@ -954,8 +1105,8 @@ function updateToolbar() {
   $('examples').disabled = $('xml-file').disabled = $('model-file').disabled = state.busy;
   $('connect').setAttribute('aria-pressed', String(state.tool === 'link'));
   $('canvas-instruction').textContent = state.tool === 'link'
-    ? state.linkFrom ? 'Выберите целевой элемент' : 'Выберите исходный элемент'
-    : state.tool ? 'Щёлкните по холсту, чтобы поставить ' + title(state.tool.kind) : '';
+    ? state.linkFrom ? 'Select the target element' : 'Select the source element'
+    : state.tool ? 'Click the canvas to place ' + title(state.tool.kind) : '';
   if (state.tool) canvas.dataset.tool = 'active';
   else delete canvas.dataset.tool;
 }
@@ -964,17 +1115,17 @@ function renderBlank() {
   empty.hidden = !!state.sheet?.nodes.length;
   if (empty.hidden) return;
   if (!state.sheet) {
-    empty.replaceChildren(html('h1', state.busy ? 'Открываем проект…' : 'Создайте диаграмму'),
-      html('p', 'Импортируйте XML The Open Group или начните с пустого холста.'),
-      button('Новая диаграмма', () => namedDialog('Новая диаграмма', '', newDiagram), { class: 'primary' }));
+    empty.replaceChildren(html('h1', state.busy ? 'Opening project…' : 'Create a diagram'),
+      html('p', 'Import Open Group XML or start with an empty canvas.'),
+      button('New diagram', () => namedDialog('New diagram', '', newDiagram), { class: 'primary' }));
   } else {
-    empty.replaceChildren(html('h1', 'Пустая диаграмма'), html('p', 'Выберите элемент в палитре слева и щёлкните по холсту либо перетащите его.'));
+    empty.replaceChildren(html('h1', 'Empty diagram'), html('p', 'Choose a palette item and click the canvas or drag it onto the diagram.'));
   }
 }
-function renderSelection() { renderNavigator(); renderInspector(); updateToolbar(); renderCanvas(); }
+function renderSelection() { renderDiagramList(); renderNavigator(); renderInspector(); updateToolbar(); renderCanvas(); }
 function render() {
-  renderTools(); renderProjects(); renderDiagramList(); renderPalette(); renderSelection(); renderBlank();
-  $('active-title').textContent = state.sheet?.name ?? 'Рабочая область';
+  renderTools(); renderProjects(); renderPalette(); renderSelection(); renderBlank();
+  $('active-title').textContent = state.sheet?.name ?? 'Workspace';
   saveIndicator();
 }
 
@@ -1000,11 +1151,21 @@ function renderCanvas() {
   if (canEdit()) layers.push(controls(state.sheet, selection, zoom, state.drag, state.layouts));
   canvas.replaceChildren(...layers);
 }
+function clearCanvasWidth() {
+  const rect=canvas.getBoundingClientRect();
+  let left=0,right=rect.width;
+  for(const panel of document.querySelectorAll('.floating:not([hidden]):not(.collapsed)')) {
+    const box=panel.getBoundingClientRect();
+    if(box.left-rect.left<rect.width*.18)left=Math.max(left,box.right-rect.left);
+    if(rect.right-box.right<rect.width*.18)right=Math.min(right,box.left-rect.left);
+  }
+  return right-left>180 ? {left,width:right-left} : {left:0,width:rect.width};
+}
 function fit() {
   const frame = bounds(state.sheet?.nodes ?? []);
-  const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
+  const visible=clearCanvasWidth(), width=Math.max(1,visible.width), height=Math.max(1,canvas.clientHeight);
   const zoom = Math.min(1.2, width / (frame.width + 112), height / (frame.height + 100));
-  state.camera = { zoom, x: frame.x + (frame.width - width / zoom) / 2, y: frame.y + (frame.height - height / zoom) / 2 };
+  state.camera = { zoom, x: frame.x + (frame.width - width / zoom) / 2-visible.left/zoom, y: frame.y + (frame.height - height / zoom) / 2 };
   renderCanvas();
 }
 function zoomBy(factor, atX = canvas.clientWidth / 2, atY = canvas.clientHeight / 2) {
@@ -1066,9 +1227,9 @@ function entity(id) {
 }
 function connectNodes(source, target, anchor = null, drop = null, free = false) {
   const types = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
-  if (!types.length) { notice('Для этих объектов нет допустимого типа связи.', true); return; }
+  if (!types.length) { notice('No relationship type is available for these objects.', true); return; }
   const kind = select(types, types[0][0], 'kind');
-  showDialog('Тип связи', [html('p', (caption(source) || title(source.kind)) + ' → ' + (caption(target) || title(target.kind)), { class: 'quiet' }), field('Связь', kind)], values => {
+  showDialog('Relationship type', [html('p', (caption(source) || title(source.kind)) + ' → ' + (caption(target) || title(target.kind)), { class: 'quiet' }), field('Connect', kind)], values => {
     const link = makeLink(source.id, target.id, String(values.get('kind')));
     if (drop) {
       if (message(link.kind)) link.route = { ...emptyRoute(), free, messageOffset: Math.max(0, snap(drop.y, free) - timeBase(source, target)) };
@@ -1080,7 +1241,7 @@ function connectNodes(source, target, anchor = null, drop = null, free = false) 
     selection.add(link.id);
     changed();
     renderSelection();
-  }, 'Создать связь');
+  }, 'Create relationship');
 }
 
 function detach(node) { node.parent = null; }
@@ -1096,13 +1257,13 @@ function selectedRoots() {
 }
 
 function nest(nodes, parent, dropped) {
-  const direction = select([['out', 'Контейнер → элемент'], ['in', 'Элемент → контейнер']], 'out', 'direction');
+  const direction = select([['out', 'Container → element'], ['in', 'Element → container']], 'out', 'direction');
   const kind = select([], '', 'kind');
   function options() {
     const all = nodes.map(node => direction.value === 'out'
       ? relationshipChoices(parent, node, state.catalog, state.sheet.nodes) : relationshipChoices(node, parent, state.catalog, state.sheet.nodes));
     const common = all[0].filter(([id]) => all.every(choices => choices.some(([value]) => id === value)));
-    kind.replaceChildren(...[['', 'Только визуальное вложение'], ...common].map(([id, label]) => html('option', label, { value: id })));
+    kind.replaceChildren(...[['', 'Visual nesting only'], ...common].map(([id, label]) => html('option', label, { value: id })));
   }
   direction.onchange = options;
   options();
@@ -1137,10 +1298,10 @@ function nest(nodes, parent, dropped) {
     renderSelection();
   };
   if(nodes.every(known)){apply(new Map([['kind','']]));return}
-  showDialog('Вложить элемент', [
-    html('p', 'В контейнер «' + parent.name + '» будет помещено объектов: ' + nodes.length + '.', { class: 'quiet' }),
-    field('Направление связи', direction), field('Тип связи', kind)
-  ], apply, 'Вложить');
+  showDialog('Nest elements', [
+    html('p', 'Nest ' + nodes.length + (nodes.length===1?' element':' elements') + ' inside “' + parent.name + '”.', { class: 'quiet' }),
+    field('Relationship direction', direction), field('Relationship type', kind)
+  ], apply, 'Nest');
 
 }
 
@@ -1458,7 +1619,7 @@ $('detach').onclick = () => {
 };
 function removeSelection() {
   if (!canEdit() || !selection.size) return;
-  showDialog('Удалить выделенное', [html('p', 'Выбрано объектов: ' + selection.size + '. Вложенные элементы останутся на холсте.', { class: 'quiet' })], () => {
+  showDialog('Delete selection', [html('p', 'Selected objects: ' + selection.size + '. Nested elements will remain on the canvas.', { class: 'quiet' })], () => {
     state.sheet.nodes = state.sheet.nodes.filter(node => !selection.has(node.id));
     for (const node of state.sheet.nodes) if (selection.has(node.parent)) node.parent = null;
     deleteLinks(selection);
@@ -1466,7 +1627,7 @@ function removeSelection() {
     changed();
     renderBlank();
     renderSelection();
-  }, 'Удалить');
+  }, 'Delete');
 }
 $('remove').onclick = removeSelection;
 function groupSelection() {
@@ -1476,7 +1637,7 @@ function groupSelection() {
   const frame = bounds(nodes);
   const id = crypto.randomUUID();
   const sameParent = nodes.every(node => node.parent === nodes[0].parent);
-  const node = { id, name: 'Группа', documentation: '', externalId: '', concept: id, kind: 'Grouping', family: 'other',
+  const node = { id, name: 'Group', documentation: '', externalId: '', concept: id, kind: 'Grouping', family: 'other',
     parent: sameParent ? nodes[0].parent : null, x: snap(frame.x - 22, false), y: snap(frame.y - 44, false),
     width: frame.width + 44, height: frame.height + 63, style: null, presentation: '', details: { z: 0 } };
   state.sheet.nodes.push(node);
@@ -1488,14 +1649,14 @@ function groupSelection() {
 }
 $('group').onclick = groupSelection;
 
-function deleteLinks(ids) {
+function deleteLinks(ids,sheet=state.sheet) {
   const removed = new Set(ids);
   let count;
   do {
     count = removed.size;
-    for (const link of state.sheet.links) if (removed.has(link.source) || removed.has(link.target)) removed.add(link.id);
+    for (const link of sheet.links) if (removed.has(link.source) || removed.has(link.target)) removed.add(link.id);
   } while (removed.size !== count);
-  state.sheet.links = state.sheet.links.filter(link => !removed.has(link.id));
+  sheet.links = sheet.links.filter(link => !removed.has(link.id));
 }
 
 function ungroupSelection() {
@@ -1522,7 +1683,7 @@ function resetRoutes(all = false) {
   if (altered) {
     changed();
     renderSelection();
-  } else notice('У выбранных связей нет ручных изгибов.');
+  } else notice('The selected relationships have no manual bends.');
 }
 function changeStack(command) {
   const chosen = selectedRoots();
@@ -1578,32 +1739,32 @@ canvas.oncontextmenu = event => {
   const edit = canEdit();
   const menu = $('context-menu');
   const entries = [];
-  if (object) entries.push(contextAction('Изменить название', () => renameOnCanvas(object), !edit));
+  if (object) entries.push(contextAction('Rename', () => renameOnCanvas(object), !edit));
   if (nodes.length) {
-    entries.push(contextAction('Копировать', () => $('copy').click()),
-      contextAction('Дублировать', () => { copyNodes(); pasteNodes(clipboard); }, !edit),
-      contextAction('Создать связь', () => $('connect').click(), !edit),
-      contextAction('Сгруппировать', groupSelection, !edit || nodes.length < 2),
-      contextAction('Разгруппировать', ungroupSelection, !edit || !nodes.some(node => node.kind === 'Grouping')),
-      contextAction('Извлечь из контейнера', () => $('detach').click(), !edit || !nodes.some(node => node.parent)),
-      contextSubmenu('Порядок наложения', [
-        contextAction('На передний план', () => changeStack('top'), !edit),
-        contextAction('На шаг вперёд', () => changeStack('forward'), !edit),
-        contextAction('На шаг назад', () => changeStack('back'), !edit),
-        contextAction('На задний план', () => changeStack('bottom'), !edit)
+    entries.push(contextAction('Copy', () => $('copy').click()),
+      contextAction('Duplicate', () => { copyNodes(); pasteNodes(clipboard); }, !edit),
+      contextAction('Create relationship', () => $('connect').click(), !edit),
+      contextAction('Group', groupSelection, !edit || nodes.length < 2),
+      contextAction('Ungroup', ungroupSelection, !edit || !nodes.some(node => node.kind === 'Grouping')),
+      contextAction('Detach from container', () => $('detach').click(), !edit || !nodes.some(node => node.parent)),
+      contextSubmenu('Stacking order', [
+        contextAction('Bring to front', () => changeStack('top'), !edit),
+        contextAction('Bring forward', () => changeStack('forward'), !edit),
+        contextAction('Send backward', () => changeStack('back'), !edit),
+        contextAction('Send to back', () => changeStack('bottom'), !edit)
       ]),
-      contextSubmenu('Выровнять', [
-        contextAction('По левому краю', () => applyArrangement('left'), !edit || nodes.length < 2),
-        contextAction('По верхнему краю', () => applyArrangement('top'), !edit || nodes.length < 2),
-        contextAction('Равные интервалы', () => applyArrangement('horizontal'), !edit || nodes.length < 2)
+      contextSubmenu('Align', [
+        contextAction('Left edges', () => applyArrangement('left'), !edit || nodes.length < 2),
+        contextAction('Top edges', () => applyArrangement('top'), !edit || nodes.length < 2),
+        contextAction('Distribute evenly', () => applyArrangement('horizontal'), !edit || nodes.length < 2)
       ]));
   }
-  if (link) entries.push(contextAction('Связать с объектом', () => $('connect').click(), !edit),
-    contextAction('Убрать изгибы выбранных связей', () => resetRoutes(), !edit));
-  entries.push(contextAction('Вставить', () => $('paste').click(), !edit),
-    contextAction('Убрать все изгибы диаграммы', () => resetRoutes(true), !edit),
-    contextAction('Удалить выделенное', removeSelection, !edit || !selection.size),
-    contextAction('Показать всю диаграмму', fit));
+  if (link) entries.push(contextAction('Connect to object', () => $('connect').click(), !edit),
+    contextAction('Clear selected connector bends', () => resetRoutes(), !edit));
+  entries.push(contextAction('Paste', () => $('paste').click(), !edit),
+    contextAction('Clear bends in diagram', () => resetRoutes(true), !edit),
+    contextAction('Delete selection', removeSelection, !edit || !selection.size),
+    contextAction('Fit diagram to window', fit));
   menu.replaceChildren(...entries);
   menu.style.left = Math.min(event.clientX, window.innerWidth - 240) + 'px';
   menu.style.top = Math.min(event.clientY, window.innerHeight - 300) + 'px';
@@ -1626,7 +1787,7 @@ function copyNodes() {
     format: 'archi-sirius-clipboard', model: state.sheet.modelId, sheet: state.sheet.id, nodes,
     links: state.sheet.links.filter(link => ids.has(link.source) && ids.has(link.target))
   });
-  notice(nodes.length === 1 ? 'Элемент скопирован.' : 'Элементы скопированы.');
+  notice(nodes.length === 1 ? 'Element copied.' : 'Elements copied.');
   return JSON.stringify(clipboard);
 }
 function parseClipboard(raw) {
@@ -1692,7 +1853,7 @@ $('copy').onclick = () => {
 $('paste').onclick = run(async () => {
   const data = clipboard ?? (navigator.clipboard ? parseClipboard(await navigator.clipboard.readText().catch(() => '')) : null);
   if (data) pasteNodes(data);
-  else notice('Скопируйте элемент или группу элементов на холсте.');
+  else notice('Copy an element or a selection on the canvas.');
 });
 document.addEventListener('copy', event => {
   if (editingText(event.target) || dialog.open) return;
@@ -1714,6 +1875,7 @@ window.addEventListener('blur', () => { spaceHeld = false; });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     $('context-menu').hidden = true;
+    for(const menu of document.querySelectorAll('#arrange-menu[open],#app-menus details[open]'))menu.open=false;
     cancelTool();
     updateToolbar();
   }
@@ -1743,7 +1905,7 @@ function applyArrangement(command) {
   if (arrange(state.sheet, selection, command, state.catalog.groups.map(group => group.key))) {
     changed();
     renderSelection();
-  } else notice('Выберите как минимум два элемента.');
+  } else notice('Select at least two elements.');
 }
 $('arrange-menu').onclick = event => {
   const command = event.target.dataset.arrange;
@@ -1756,11 +1918,11 @@ $('appearance').onclick = () => {
   const appearance = state.sheet.appearance;
   const spacing = input('spacing', appearance.spacing, 'number');
   Object.assign(spacing, { min: '16', max: '160', required: true });
-  const mode = select([['classic', 'Карточка со значком'], ['symbol', 'Крупный символ']], appearance.mode, 'mode');
+  const mode = select([['classic', 'Card with icon'], ['symbol', 'Large symbol']], appearance.mode, 'mode');
   const captions = input('captions', appearance.captions, 'checkbox');
   const grid = input('grid', appearance.grid, 'checkbox');
-  const routeMode = select([['straight', 'Прямой'], ['orthogonal', 'Прямоугольный'],
-    ['smart', 'Автоматический обход'], ['smooth', 'Автоматический со скруглением']], routing(appearance), 'routing');
+  const routeMode = select([['straight', 'Straight'], ['orthogonal', 'Orthogonal'],
+    ['smart', 'Automatic obstacle avoidance'], ['smooth', 'Automatic with rounded corners']], routing(appearance), 'routing');
   const update = () => {
     if (!spacing.checkValidity()) return;
     Object.assign(appearance, { mode: mode.value, captions: captions.checked, grid: grid.checked,
@@ -1771,29 +1933,29 @@ $('appearance').onclick = () => {
   for (const control of [mode, captions, grid, routeMode, spacing]) control.oninput = update;
   $('dialog-cancel').hidden = true;
   dialog.addEventListener('close', () => $('dialog-cancel').hidden = false, { once: true });
-  showDialog('Настройки представления', [
-    field('Вид элементов ArchiMate', mode),
-    field('Названия внутри элементов', captions, 'check-field'),
-    field('Сетка холста', grid, 'check-field'),
-    field('Маршрутизация связей', routeMode),
-    button('Убрать все ручные изгибы', () => resetRoutes(true)),
-    field('Интервал при раскладке, px', spacing)
-  ], () => {}, 'Готово');
+  showDialog('View settings', [
+    field('ArchiMate element appearance', mode),
+    field('Show element names', captions, 'check-field'),
+    field('Canvas grid', grid, 'check-field'),
+    field('Connector routing', routeMode),
+    button('Clear all manual bends', () => resetRoutes(true)),
+    field('Layout spacing, px', spacing)
+  ], () => {}, 'Done');
 };
 
 function modelSheets() {
   return visibleSheets().filter(s=>s.modelId===state.sheet?.modelId).map(draftTarget);
 }
 function pick(title, options, initial, action) {
-  if (!options.length) {notice('Нет доступных вариантов.');return}
+  if (!options.length) {notice('No options available.');return}
   const control=select(options,initial??options[0][0],'choice');
-  showDialog(title,[field('Выбор',control)],v=>action(v.get('choice')),'Выбрать');
+  showDialog(title,[field('Selection',control)],v=>action(v.get('choice')),'Choose');
 }
 function exportView(format) {
   const exporters={sequence:[sequenceText,'txt'],archimate:[archimateXML,'xml'],drawio:[drawioXML,'drawio']};
   const sheets=modelSheets().filter(s=>format==='drawio'||s.nodes.some(n=>notation(n.family)===format));
   const preferred=sheets.find(s=>s.id===state.sheet?.id)??sheets[0];
-  pick('Экспорт представления',sheets.map(s=>[s.id,s.name]),preferred?.id,async id=>{
+  pick('Export view',sheets.map(s=>[s.id,s.name]),preferred?.id,async id=>{
     const sheet=sheets.find(s=>s.id===id);
     const [convert,extension]=exporters[format];
     await saveFile(new Blob([convert(sheet)],{type:format==='sequence'?'text/plain':'application/xml'}),filename(sheet.name)+'.'+extension);
@@ -1801,7 +1963,7 @@ function exportView(format) {
 }
 $('sequence-file').onchange=run(async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file)return;
-  if(file.size>3000000) throw new Error('Текстовая диаграмма превышает 3 МБ.');
+  if(file.size>3000000) throw new Error('Text diagram exceeds 3 MB.');
   const model=readSequence(await file.text(),file.name);
   await importModel(new File([JSON.stringify(model)],file.name+'.archisirius'),'model',model.sheets[0].name);
   remember('path.'+state.sheet.id,window.studioPickedPath??file.name);
@@ -1810,7 +1972,7 @@ function recentModels() {
   const closed=closedModels.get(state.project?.id);
   const models=new Map(state.sheets.map(s=>[s.modelId,s]));
   const recent=[...(closed??[])].reverse().filter(id=>models.has(id));
-  pick('Последние открытые модели',recent.map(id=>[id,models.get(id).modelName]),null,id=>{
+  pick('Recent models',recent.map(id=>[id,models.get(id).modelName]),null,id=>{
     closed.delete(id);remember('closed.'+state.project.id,JSON.stringify([...closed]));chooseSheet(models.get(id));
   });
 }
@@ -1836,27 +1998,33 @@ window.studioCommand=run(async command=>{
   switch(command) {
     case 'reset-layout':return resetPanels();
     case 'close-model':if(state.sheet)closeModel(state.sheet.modelId);return;
-    case 'new-view':if(state.sheet)namedDialog('Новое представление','',name=>newDiagram(name,state.sheet.modelId));return;
+    case 'new-view':if(state.sheet)namedDialog('New view','',name=>newDiagram(name,state.sheet.modelId));return;
     case 'recent':return recentModels();
-    case 'choose-project':return pick('Выбрать проект',state.projects.map(p=>[p.id,p.name]),state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
+    case 'choose-project':return pick('Switch project',state.projects.map(p=>[p.id,p.name]),state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
     case 'cut':cutSelection();if(clipboard)await navigator.clipboard?.writeText(JSON.stringify(clipboard)).catch(()=>{});return;
     case 'all':for(const n of state.sheet?.nodes??[])selection.add(n.id);renderSelection();return;
-    case 'quit':notice('Для выхода из веб-редактора закройте вкладку.');return;
+    case 'quit':notice('Close this browser tab to exit the web editor.');return;
     default:$(command)?.click();
   }
 });
 async function setupMenus(){
-  setupPanels();
-  if(window.webkit?.messageHandlers?.saveExport)return;
+  for(const el of document.querySelectorAll('.toolbar > button, #arrange-menu > summary, #new-diagram')) {
+    const icon=el.id==='new-diagram'?'add':el.id||'arrange';
+    iconControl(el,icon,el.title||el.getAttribute('aria-label')||el.textContent.replace('⌄','').trim());
+  }
+  document.addEventListener('pointerdown',event=>{
+    for(const menu of document.querySelectorAll('#arrange-menu[open],#app-menus details[open]'))if(!menu.contains(event.target))menu.open=false;
+  });
+  if(window.webkit?.messageHandlers?.saveExport){setupPanels();return}
   const groups=await request('/archistudio/menus.json');
   for(const [name,entries] of Object.entries(groups)){
     const root=html('details'), menu=html('div',null,{class:'menu'});
     root.append(html('summary',name),menu);
     root.ontoggle=()=>{if(root.open)for(const other of $('app-menus').children)if(other!==root)other.open=false};
-    for(const [label,id] of entries)menu.append(button(label,()=>{root.open=false;window.studioCommand(id)}));
+    for(const [label,id] of entries)menu.append(id?button(label,()=>{root.open=false;window.studioCommand(id)}):html('hr'));
     $('app-menus').append(root);
   }
-  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#app-menus'))for(const root of $('app-menus').children)root.open=false});
+  setupPanels();
 }
 function rememberTool(tool){
   const recent=readTools().filter(x=>x.kind!==tool.kind||x.family!==tool.family);

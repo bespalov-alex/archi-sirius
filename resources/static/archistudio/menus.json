@@ -1,8 +1,8 @@
 {
-  "Файл": [
-    ["Новая модель…","new-diagram","n"],["Новое представление…","new-view"],["Открыть файл…","model-file","o"],["Последние открытые модели…","recent"],["Сохранить изменения","save-changes","s"],["Сохранить как…","save-model","S"],["Закрыть модель","close-model","w"],["Импорт ArchiMate / Draw.io…","xml-file"],["Импорт SequenceDiagram.org…","sequence-file"],["Экспорт ArchiMate…","archimate-export"],["Экспорт Draw.io…","drawio-export"],["Экспорт SequenceDiagram.org…","sequence-export"],["Экспорт представления в PNG…","export-png"],["Примеры…","examples"],["Выбрать проект…","choose-project"],["Новый проект…","new-project"],["Выйти из приложения","quit","q"]
+  "File": [
+    ["New model…","new-diagram","n"],["New view…","new-view"],["Open file…","model-file","o"],["Recent models…","recent"],["Save changes","save-changes","s"],["Save as…","save-model","S"],["Close model","close-model","w"],["Import ArchiMate / Draw.io…","xml-file"],["Import SequenceDiagram.org…","sequence-file"],["Export ArchiMate…","archimate-export"],["Export Draw.io…","drawio-export"],["Export SequenceDiagram.org…","sequence-export"],["Export view as PNG…","export-png"],["Examples…","examples"],["Switch project…","choose-project"],["New project…","new-project"],["Quit application","quit","q"]
   ],
-  "Редактирование": [["Отменить","undo","z"],["Повторить","redo","Z"],["Копировать","copy","c"],["Вырезать","cut","x"],["Вставить","paste","v"],["Выделить всё","all","a"]],
-  "Вид": [["Дерево модели","panel-diagrams"],["Палитра","panel-palette"],["Свойства","panel-inspector"],["Навигатор","panel-navigator"],["Настройки представления…","appearance"]],
-  "Окно": [["Сбросить расположение окон","reset-layout"]]
+  "Edit": [["Undo","undo","z"],["Redo","redo","Z"],[],["Copy","copy","c"],["Cut","cut","x"],["Paste","paste","v"],[],["Select all","all","a"]],
+  "View": [["Model tree","panel-diagrams"],["Palette","panel-palette"],["Properties","panel-inspector"],["Navigator","panel-navigator"],["View settings…","appearance"]],
+  "Window": [["Reset window layout","reset-layout"]]
 }

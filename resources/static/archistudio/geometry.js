@@ -142,11 +142,20 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
   if (message(link.kind) && participant(from) && participant(to)) {
     const base = timeBase(from, to);
     const y = Math.max(free ? base : gridCeil(base), snap(base + (route.messageOffset ?? (sequenceIndex * 44 + 22)), free));
-    const source = { x: center(from).x, y }, target = { x: center(to).x, y };
-    if (from === to) {
-      target.y += free ? 27 : gridStep;
+    const self = from === to;
+    const right = self || center(to).x >= center(from).x;
+    const targetY = self ? y + (free ? 27 : gridStep) : y;
+    function endpoint(node, time, useRight) {
+      const activation = node.kind === 'Activation' ? node : obstacles.filter(other =>
+        other.kind === 'Activation' && other.parent === node.id && other.y <= time && other.y+other.height >= time
+      ).sort((a,b)=>b.y-a.y)[0];
+      if (!activation) return {x:center(node).x,y:time};
+      return {x:activation.x+(useRight?activation.width:0), y:clamp(time,activation.y,activation.y+activation.height)};
+    }
+    const source = endpoint(from,y,right), target = endpoint(to,targetY,self || !right);
+    if (self) {
       const loop = free ? source.x + 40 : gridCeil(source.x + 33);
-      return { points: [source, { x: loop, y }, { x: loop, y: target.y }, target], sequence: true };
+      return { points: [source, { x: loop, y:source.y }, { x: loop, y:target.y }, target], sequence: true };
     }
     return { points: [source, target], sequence: true };
   }

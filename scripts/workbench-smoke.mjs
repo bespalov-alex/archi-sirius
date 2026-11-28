@@ -236,3 +236,34 @@ assert(examples[1].model.sheets[0].nodes.filter(node => node.kind === 'Lane').le
 assert(examples[2].model.sheets[0].links.some(link => link.kind === 'ReturnMessage'));
 assert(examples[3].model.sheets[0].links.some(link => link.kind === 'Trace'));
 console.log('Verified grid ports and orthogonal routing, BPMN event variants, Draw.io XML and compressed pages, and four example models.');
+
+const lifeline={id:'life',kind:'Lifeline',x:0,y:0,width:132,height:330};
+const execution={id:'exec',kind:'Activation',parent:'life',x:55,y:44,width:22,height:154};
+const peer={...lifeline,id:'peer',x:220};
+const call={kind:'SynchronousMessage'};
+const layout=(from,to)=>linkGeometry(call,from,to,false,0,0,[execution]).points;
+assert.equal(layout(lifeline,peer)[0].x,77);
+assert.equal(layout(peer,lifeline).at(-1).x,77);
+assert.equal(layout(execution,peer)[0].x,77);
+assert.equal(layout({...peer,x:-220},execution).at(-1).x,55);
+const selfCall=layout(lifeline,lifeline);
+assert.equal(selfCall[0].x,77);
+assert.equal(selfCall.at(-1).x,77);
+
+const styledView=(await json(context+'/sheets')).sheets.find(s=>s.id===committed.id);
+const styledLink=styledView.links.find(l=>l.id===validEdge.id);
+styledLink.details={...styledLink.details,line:{color:'#294774',width:3.5,pattern:'dotted'},
+    text:{underline:true,strike:true}};
+const styleSave=await json(context+'/commit','POST',{active:styledView.id,updates:[{revision:styledView.revision,sheet:styledView}]});
+const styled=styleSave.sheets.find(s=>s.id===styledView.id).links.find(l=>l.id===validEdge.id);
+assert.deepEqual(styled.details.line,styledLink.details.line);
+assert.equal(styled.details.text.strike,true);
+assert.equal(styled.details.text.underline,true);
+
+await json(context+'/sheets','POST',{name:'Remaining view',model:savedDraft.modelId});
+const removeView={revision:savedDraft.revision,sheet:savedDraft,deleted:true};
+await json(context+'/commit','POST',{updates:[{...removeView,revision:'outdated'}]},400);
+assert((await json(context+'/sheets')).sheets.some(s=>s.id===draftId));
+const deletion=await json(context+'/commit','POST',{updates:[removeView]});
+assert(!deletion.sheets.some(s=>s.id===draftId));
+console.log('Verified activation boundaries, per-view connector and font styles, and revision-checked view deletion.');

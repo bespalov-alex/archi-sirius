@@ -1,4 +1,4 @@
--- Предлагаемая схема PostgreSQL 17. Прототип для обсуждения, запускаемый в пустой схеме.
+-- PostgreSQL 17 prototype. Run in an empty schema.
 CREATE TABLE model (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     name text NOT NULL,
@@ -105,7 +105,7 @@ CREATE TABLE source_binding (
     FOREIGN KEY (model_id, object_id) REFERENCES model_object
 );
 
--- Расширение каталога. Типы систем и сервисов регистрируются в vocabulary.
+-- Catalog extension. Register system and service types in vocabulary.
 CREATE TABLE catalog_entry (
     model_id uuid NOT NULL,
     object_id uuid NOT NULL,

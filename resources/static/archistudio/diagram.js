@@ -75,17 +75,25 @@ function marker(id, color, geometry) {
     svg('path', { d: geometry.d, stroke: color, fill: geometry.fill, 'stroke-width': 1.05, 'stroke-linejoin': 'round' }));
 }
 
+function decoration(format) {
+  return [format.underline && 'underline',format.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
+}
+
 function drawLink(link, appearance, selected, index, sequenceIndex, offset, points) {
   const imported = link.kind === 'Association' ? drawioAttributes(link) : {};
-  const color = selected ? '#2a52d0' : /^#[0-9a-f]{6}$/i.test(imported.strokeColor) ? imported.strokeColor : '#4c6481';
+  const line = link.details?.line ?? {};
+  const color = line.color ?? ( /^#[0-9a-f]{6}$/i.test(imported.strokeColor) ? imported.strokeColor : '#4c6481');
   const d = routePath(points, routing(appearance) === 'smooth' && !message(link.kind));
   const format=link.details?.text??{};
   const mid = midpoint(points,format.position??.5);
   const group = svg('g', { 'data-link': link.id, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (caption(link) ? ': ' + caption(link) : '') });
-  const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': selected ? 2.8 : 1.65 });
+  const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': line.width ?? 1.65 });
   const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements'];
   if (dashed.includes(link.kind) || imported.dashed === '1') path.setAttribute('stroke-dasharray', '6 4');
   if (link.kind === 'DataAssociation' || link.kind === 'ConversationLink') path.setAttribute('stroke-dasharray', '2 4');
+  if (line.pattern === 'solid') path.removeAttribute('stroke-dasharray');
+  else if (line.pattern === 'dashed' || line.pattern === 'dotted') path.setAttribute('stroke-dasharray',line.pattern === 'dashed' ? '7 4' : '2 4');
+  if (selected) group.append(svg('path',{d, fill:'none', stroke:'#91afff', 'stroke-width':(line.width ?? 1.65)+4}));
   const shapeId = 'marker-' + index;
   const diamond = ['Composition', 'Aggregation'].includes(link.kind);
   const triangle = ['Realization', 'Specialization', 'MessageFlow', 'Triggering', 'Flow', 'SequenceFlow', 'ConditionalSequenceFlow', 'DefaultSequenceFlow', 'Assignment', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
@@ -116,7 +124,7 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }));
   if (caption(link)) {
     const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': 'middle', fill: format.ink??color, stroke: '#f9fbfd',
-      'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
+      'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'text-decoration':decoration(format), 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
     caption(link).split(/\r?\n/).forEach((line, i) => {
       const span = svg('tspan', { x: mid.x, dy: i ? (format.size??12)*1.2 : 0 });
       span.textContent = line;
@@ -131,7 +139,7 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
 function drawNode(node, appearance, selected, container, highlighted, parent) {
   const { x, y, width, height, kind, family } = node;
   const mode = node.presentation || appearance.mode;
-  const [defaultFill, border] = tone(family);
+  const [defaultFill, border] = tone(family,kind);
   const event = family === 'event' ? eventSpec(kind) : null;
   const fill = node.style?.fill || defaultFill;
   const stroke = selected ? '#2a52d0' : border;
@@ -175,7 +183,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
     if (appearance.captions) {
       const center = { x: x + header / 2, y: y + height / 2 };
       const fmt={...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
-      const text = svg('text', { 'font-style':fmt.italic?'italic':'normal','font-weight':fmt.bold?'bold':'normal','font-family':fontFamily(fmt.font), x: center.x, y: center.y, 'dominant-baseline': 'central',
+      const text = svg('text', { 'text-decoration':decoration(fmt), 'font-style':fmt.italic?'italic':'normal','font-weight':fmt.bold?'bold':'normal','font-family':fontFamily(fmt.font), x: center.x, y: center.y, 'dominant-baseline': 'central',
         'text-anchor': 'middle', 'font-size': fmt.size || 12, fill: fmt.ink || '#213047',
         transform: 'rotate(-90 ' + center.x + ' ' + center.y + ')', 'pointer-events': 'none' });
       text.textContent = caption(node).replace(/\s+/g, ' ');
@@ -288,7 +296,7 @@ function labelNode(group, node, frame, iconSpace) {
   const fonts = { system: 'system-ui, sans-serif', sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
   const text = svg('text', { x, y: y + size * .94, 'text-anchor': horizontal === 'left' ? 'start' : horizontal === 'right' ? 'end' : 'middle',
     fill: style.ink ?? '#19324f', 'font-family': fonts[style.font] ?? fonts.system,
-    'font-style':style.italic?'italic':'normal', 'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });
+    'text-decoration':decoration(style), 'font-style':style.italic?'italic':'normal', 'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });
   const clip = svg('clipPath', { id: 'node-label-' + node.id }, svg('rect', {
     x: frame.x + 2, y: frame.y + 2, width: Math.max(1, frame.width - 4), height: Math.max(1, frame.height - 4)
   }));
@@ -578,7 +586,7 @@ export async function png(sheet) {
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Не удалось сформировать PNG.')), 'image/png'));
+    return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not generate PNG.')), 'image/png'));
   } finally {
     URL.revokeObjectURL(source);
   }

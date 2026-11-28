@@ -48,12 +48,13 @@ public class Workbench implements IEditingContextEventHandler {
                  Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders) {}
     record Property(String key, String value) {}
     record ToolType(String kind, String family) {}
-    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position) {}
-    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes) {
-        Details(String label, List<Property> properties, List<String> folder, Integer z) { this(label,properties,folder,z,null,null,null); }
+    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike) {}
+    record LineStyle(String color, Double width, String pattern) {}
+    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line) {
+        Details(String label, List<Property> properties, List<String> folder, Integer z) { this(label,properties,folder,z,null,null,null,null); }
     }
     record Folder(String section, List<String> path) {}
-    record Update(String revision, Sheet sheet) {}
+    record Update(String revision, Sheet sheet, boolean deleted) {}
     record ModelFile(String format, int version, List<Sheet> sheets) {}
     private record Save(EObject root, Sheet before, Sheet next) {}
     private record Bounds(double x, double y, double width, double height) {}
@@ -174,6 +175,7 @@ public class Workbench implements IEditingContextEventHandler {
     private void commit(IEditingContext context, IEMFEditingContext emf, List<EObject> roots, List<Update> updates) {
         require(updates != null && !updates.isEmpty(), "No changes to save.");
         var saves = new ArrayList<Save>();
+        var removals = new ArrayList<EObject>();
         var byId = new HashMap<String, EObject>();
         var byModel = new HashMap<String, EObject>();
         var newModels = new LinkedHashMap<String, List<EObject>>();
@@ -188,6 +190,13 @@ public class Workbench implements IEditingContextEventHandler {
             validate(next);
             require(validId(next.id()) && ids.add(next.id()), "Duplicate or invalid view ID.");
             var root = byId.get(next.id());
+            if (update.deleted()) {
+                if (root != null) {
+                    require(!readOnly(root) && snapshot(context, root).revision().equals(update.revision()), "Cannot delete a read-only or changed view.");
+                    removals.add(root);
+                } else require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), "View was not found.");
+                continue;
+            }
             Sheet before = null;
             if (root == null) {
                 require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), "View was not found.");
@@ -210,6 +219,10 @@ public class Workbench implements IEditingContextEventHandler {
             validateChanges(before, next);
             saves.add(new Save(root, before, next));
         }
+        var survivingModels = new HashSet<String>();
+        for (var root : roots) if (!removals.contains(root)) survivingModels.add(modelId(root));
+        for (var save : saves) if (save.before() == null) survivingModels.add(save.next().modelId());
+        for (var root : removals) require(survivingModels.contains(modelId(root)), "A model needs at least one view.");
         for (var save : saves) {
             apply(save.root(), save.next(), false);
             var owner = byModel.get(save.next().modelId());
@@ -219,6 +232,7 @@ public class Workbench implements IEditingContextEventHandler {
         for (var save : saves) {
             if (save.before() != null) updateConcepts(save.root(), save.before().nodes(), save.next().nodes());
         }
+        for (var root : removals) root.eResource().getContents().remove(root);
     }
 
     private List<EObject> sheets(IEMFEditingContext context) {
@@ -316,7 +330,7 @@ public class Workbench implements IEditingContextEventHandler {
                     Model.set(node, "family", updated.family());
                     var local = readJson(node, "details", Details.class);
                     var semantic = conceptDetails(updated.details());
-                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null));
+                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, null));
                 }
             }
         }
@@ -459,6 +473,12 @@ public class Workbench implements IEditingContextEventHandler {
             require(details.recentTypes().size() <= 10 && details.recentTypes().stream().allMatch(tool ->
                 tool != null && tool.kind() != null && Notation.GROUPS.stream().anyMatch(group ->
                     group.key().equals(tool.family()) && group.types().contains(tool.kind()))), "Invalid recent element type.");
+        }
+        var line = details.line();
+        if (line != null) {
+            require(color(line.color()), "Invalid line color.");
+            require(line.width() == null || line.width() >= 0.5 && line.width() <= 12, "Line width must be between 0.5 and 12.");
+            require(line.pattern() == null || Set.of("solid", "dashed", "dotted").contains(line.pattern()), "Invalid line pattern.");
         }
         var text = details.text();
         if (text != null) {

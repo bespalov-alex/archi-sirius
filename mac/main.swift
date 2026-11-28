@@ -19,7 +19,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
         let preferences = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
         if let data = try? JSONEncoder().encode(preferences), let json = String(data: data, encoding: .utf8) {
-            let script = "if(location.hostname==='127.0.0.1'){for(const [k,v] of Object.entries(" + json + "))if(localStorage.getItem(k)===null)localStorage.setItem(k,v)}"
+            let script = "if(location.hostname==='127.0.0.1'){for(const [k,v] of Object.entries(" + json + "))localStorage.setItem(k,v)}"
             configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         browser = WKWebView(frame: .zero, configuration: configuration)
@@ -62,16 +62,17 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         let application = NSMenuItem()
         menu.addItem(application)
         application.submenu = appMenu
-        appMenu.addItem(withTitle: "Выйти из Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Quit Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         if let resource = Bundle.main.resourceURL?.appendingPathComponent("server/BOOT-INF/classes/static/archistudio/menus.json"),
            let data = try? Data(contentsOf: resource),
            let groups = try? JSONDecoder().decode([String: [[String]]].self, from: data) {
-            for title in ["Файл", "Редактирование", "Вид", "Окно"] {
+            for title in ["File", "Edit", "View", "Window"] {
                 let root = NSMenuItem()
                 let submenu = NSMenu(title: title)
                 menu.addItem(root)
                 root.submenu = submenu
                 for entry in groups[title] ?? [] {
+                    if entry.isEmpty { submenu.addItem(.separator()); continue }
                     let key = entry.count > 2 ? entry[2] : ""
                     let item = submenu.addItem(withTitle: entry[0], action: #selector(command(_:)), keyEquivalent: key.lowercased())
                     if key != key.lowercased() { item.keyEquivalentModifierMask = [.command, .shift] }
@@ -148,10 +149,10 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
 
     private func confirmExit(_ sender: NSApplication) {
         let alert = NSAlert()
-        alert.messageText = "Сохранить изменения перед выходом?"
-        alert.addButton(withTitle: "Сохранить")
-        alert.addButton(withTitle: "Выйти без сохранения")
-        alert.addButton(withTitle: "Отмена")
+        alert.messageText = "Save changes before quitting?"
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Quit without saving")
+        alert.addButton(withTitle: "Cancel")
         let finish: (NSApplication.ModalResponse) -> Void = { response in
             switch response {
             case .alertFirstButtonReturn:
@@ -170,7 +171,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
                     }
                     self.cancelExit(sender)
                     let failure = NSAlert()
-                    failure.messageText = "Не удалось сохранить изменения"
+                    failure.messageText = "Could not save changes"
                     if let reason { failure.informativeText = reason }
                     _ = await failure.beginSheetModal(for: self.window)
                 }
@@ -220,13 +221,13 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
               url.scheme == "http", url.host == "127.0.0.1", url.port == serverPort,
               let payload = message.body as? [String: String] else {
-            replyHandler(nil, "Недопустимый запрос.")
+            replyHandler(nil, "Invalid request.")
             return
         }
         if message.name == "preferences" {
             guard let key = payload["key"], key.count <= 200, let value = payload["value"], value.utf8.count <= 65536,
                   key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") else {
-                replyHandler(nil, "Недопустимая настройка.")
+                replyHandler(nil, "Invalid preference.")
                 return
             }
             var stored = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
@@ -241,7 +242,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
               ["archisirius", "png", "xml", "drawio", "txt"].contains((name as NSString).pathExtension),
               let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
               let data = Data(base64Encoded: encoded) else {
-            replyHandler(nil, "Недопустимый файл экспорта.")
+            replyHandler(nil, "Invalid export file.")
             return
         }
         let panel = NSSavePanel()
@@ -255,7 +256,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
                 try data.write(to: destination, options: .atomic)
                 replyHandler(destination.path, nil)
             } catch {
-                replyHandler(nil, "Не удалось сохранить файл: " + error.localizedDescription)
+                replyHandler(nil, "Could not save the file: " + error.localizedDescription)
             }
         }
     }

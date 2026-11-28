@@ -168,7 +168,15 @@ details[open] > .model-title::before { transform: rotate(90deg); }
 .sidebar .collapsed > :not(.panel-header){display:none}
 #recent-tools button {display:flex;align-items:center;gap:4px}
 #recent-tools svg {width:18px;height:18px}
-body:has(.left > section:not(.floating):not([hidden])) {--left:244px}
-body:has(.right > section:not(.floating):not([hidden])) {--right:245px}
-main {grid-template-columns:var(--left,0px) minmax(260px,1fr) var(--right,0px)}
-.sidebar section:not(.floating) {max-width:100%;max-height:100%;flex:0 1 auto;height:50%}
+
+main {grid-template-columns:0 minmax(260px,1fr) 0}
+.sidebar {border:0}
+.sidebar .floating {max-height:calc(100vh - 56px)}
+.icon-control, .toolbar .icon-control, .panel-header .icon-control {width:30px;height:30px;padding:5px;display:inline-grid;place-items:center;flex:none}
+.icon-control svg {display:block;width:18px;height:18px}
+.format-buttons {display:flex;gap:2px}
+.format-buttons .icon-control {width:27px;height:27px;padding:4px}
+.diagram-list button[aria-pressed="true"] {background:var(--soft-blue);color:var(--blue);font-weight:650}
+.toolbar:has(#arrange-menu[open]) {z-index:12}
+#context-menu {z-index:10003}
+.zoom {right:50%;transform:translateX(50%)}

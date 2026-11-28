@@ -1,48 +1,51 @@
 # Archi Sirius
 
-Редактор архитектуры и бизнес-процессов на Eclipse Sirius Web 2026.11.0. Одно представление может содержать элементы ArchiMate 3.2, BPMN 2.0, UML Sequence и свободные фигуры Draw.io, а также явные связи между нотациями.
+An architecture and process modeling workbench built on Eclipse Sirius Web 2026.11.0. A view can combine ArchiMate 3.2, BPMN 2.0, UML sequence diagrams and free Draw.io shapes, with explicit relationships between notations.
 
-## Установка на Apple Silicon
+## Install on Apple Silicon
 
-В [GitHub Actions](https://github.com/bespalov-alex/archi-sirius/actions/workflows/macos.yml) откройте успешный запуск и скачайте артефакт **Archi-Sirius-macOS-arm64**. Распакуйте скачанный архив и вложенный `Archi-Sirius-macOS-arm64.zip`, затем откройте `Archi Sirius.app`. Требуется macOS 14 или новее на Apple Silicon. Приложение содержит Java 21 и PostgreSQL и использует системный WebKit. Сборка подписана ad hoc, поэтому macOS может потребовать подтверждение открытия в «Конфиденциальность и безопасность».
+Open a successful build in [GitHub Actions](https://github.com/bespalov-alex/archi-sirius/actions/workflows/macos.yml) and download **Archi-Sirius-macOS-arm64**. Extract the downloaded artifact and the enclosed application ZIP, then open **Archi Sirius.app**. It runs on Apple Silicon with macOS 14 or later, uses the system WebKit and includes Java 21 and PostgreSQL. The application is ad hoc signed. macOS may ask you to approve opening it in Privacy & Security.
 
-Проекты сохраняются в `~/Library/Application Support/Archi Sirius/`. Там же находятся `server.log` и `postgres.log`. Встроенные службы слушают только loopback-интерфейс и завершаются при выходе из приложения.
+Projects and logs (`server.log` and `postgres.log`) live in `~/Library/Application Support/Archi Sirius/`. The bundled services listen on loopback and stop when the application quits.
 
-## Работа с диаграммой
+## Create a diagram
 
-1. В **Дереве модели** кнопка **＋** создаёт модель, а команда **Новое представление** в контекстном меню модели добавляет в неё вид. У каждой модели есть ветки **Views**, **ArchiMate**, **BPMN**, **Sequence** и **Draw.io**. Внутри ветки или папки нажмите **＋ Папка**. Перетаскивайте представления или элементы на заголовки папок. Перетащите элемент из дерева на холст для размещения в нужном представлении. При перетаскивании между моделями создаётся самостоятельный элемент в целевой модели.
-2. Пустое место холста можно протянуть рамкой вокруг группы элементов. **Shift** добавляет к текущему выделению. Перемещение, выравнивание, распределение, группировка и заливка работают с выделением. Для панорамирования удерживайте **Пробел** или среднюю кнопку мыши. Размещение, перемещение и изменение размера привязываются к сетке. **Option (⌥)** или **Alt** переключает на шаг в один пиксель диаграммы.
-3. Вкладывайте элементы перетаскиванием в самый глубокий контейнер под указателем, включая **Grouping**. Выберите допустимую связь или визуальное вложение. Связь между контейнером и дочерним элементом становится видимой после извлечения. Двойной щелчок по элементу открывает поле имени.
-4. **Свойства** справа сверху редактируют исходное имя, многострочный **Label**, описание, пользовательские пары «ключ — значение» и оформление. Если **Label** заполнен, он отображается на схеме вместо имени. При смене типа подходящие связи сохраняются, остальные преобразуются в ближайший допустимый тип или ассоциацию. Матрица ArchiMate применяется к новым и изменённым связям. Для BPMN и Sequence предлагаются связи по поддерживаемым категориям объектов.
-5. Для связи выделите элемент и перетащите маркер с его границы. Маркеры расположены с шагом сетки 22. Концы связи, изгибы и маршруты по умолчанию привязаны к сетке. Держите **Option (⌥)** или **Alt**, чтобы поставить конец или изгиб с точностью до пикселя. От выбранной линии тоже можно протянуть связь. Точки на сегментах позволяют добавить и двигать изгибы. В **Настройках вида** доступны прямой, прямоугольный и автоматический обход с обычными или скруглёнными углами. Очистите изгибы выбранной связи в свойствах или всех связей в контекстном меню. В контекстном меню также доступны копирование, дублирование, группировка, выравнивание и порядок наложения.
-6. Изменения видны сразу. **Сохранить** или **⌘S** записывает изменения в проект. Команда **Закрыть модель** предлагает сохранить или отбросить изменения. **⌘Z / ⇧⌘Z** отменяют и повторяют правки текущего сеанса. **Сохранить как…** экспортирует представления текущей модели и её правки в `.archisirius`. **Открыть файл** загружает их в проект. **Экспорт PNG** сохраняет активное представление.
-7. **Импорт XML / Archi / Draw.io** принимает XML The Open Group и файлы Archi 5.x, в том числе [пример 5.0.0](examples/order.archimate). Поддерживаются папки модели Archi, позиции, вложенность, связи, поддерживаемое оформление и точки изгиба. Папки XML The Open Group читаются из дерева организаций.
+1. Choose **File → New model…** and give it a name. This creates the first view. To add another view to the same model, right-click its name in **Model tree** and choose **New view…**.
+2. Open **View → Palette**, choose a notation and drag an element type onto the canvas. You can also click a type and then click its location. The toolbar keeps the last ten types used in the current view. Drag from the model tree to reuse an existing element. Pasting a copy creates an independent model element.
+3. Double-click a shape to edit its name. In **Properties**, set a multiline **Label** to override the name in this view. Set the font family, size, emphasis, alignment, text color and background. Custom properties appear below the description. Changing an element type applies its default appearance and converts relationships to compatible types where necessary.
+4. Select an element and drag a handle on its border to another element to connect them. Handles and bends snap to the 22-unit grid. Hold **Option** or **Alt** for pixel positioning, including when moving or resizing shapes. Select a connector to change its color, width, dash pattern, bends or label position. A connector can itself be a relationship endpoint. **View settings** offers straight, orthogonal and obstacle-avoiding routes with square or rounded corners.
+5. Drag on empty canvas to select a region. **Shift** adds to the selection. Move, arrange, group or change the fill of the selection together. Pan with **Space** or the middle mouse button. To nest elements, drop on the intended container and choose the relationship or visual nesting. Extracting a child reveals its relationship to the former container. The context menu provides stacking, alignment and bend removal.
 
-8. Через ту же кнопку можно открыть файл `.drawio` или XML диаграммы Draw.io. Каждая страница загружается как представление одной редактируемой модели. Распознаются стандартные фигуры ArchiMate и UML Sequence, включая линии жизни, активации и сообщения, а также базовые свободные фигуры. Импорт сохраняет координаты, вложенность, текст, связность и явные изгибы. Неизвестный трафарет заменяется базовой фигурой, а изображение обозначается заполнителем. Исходный стиль ячейки доступен в свойстве `drawio.style`. [Файл для проверки](examples/architecture.drawio)
+## Organize the workspace
 
-## Примеры
+Right-click the model or a folder for **New folder…**. Right-click a folder to rename it or delete it and its contents after confirmation. Drag folders onto a parent folder or the notation heading to move them within that section. Dropping an element on a folder updates its model location across views. Selecting an element on the canvas reveals its folder in the tree. Selecting an element in the tree focuses an occurrence, opening its view when necessary.
 
-Команда **Файл → Примеры** добавляет выбранную редактируемую модель в текущий проект.
+The tree, palette, properties and navigator float above the canvas. Drag their headers to move, drag their lower-right corners to resize, and use the header buttons to collapse or close them. Placement, size and visibility are remembered. Use **View** to reopen a panel or **Window → Reset window layout** to restore defaults. On macOS these commands are in the system menu bar.
 
-- **ArchiMate · Розничная доставка** показывает стратегию, мотивацию, бизнес, приложения, технологии и физическую среду, внедрение и миграцию.
-- **BPMN · Заказ и отгрузка** показывает три пула, четыре дорожки, обмен сообщениями, развилку, таймер, обычное и ошибочное завершение.
-- **Sequence · Резервирование** показывает линии жизни и активации клиента, API, сервиса остатков и брокера, синхронные и асинхронные сообщения и ответы.
-- **Смешанная · Подтверждение доставки** связывает архитектуру, BPMN-процесс и обмен сообщениями UML на одном холсте.
+## Save and exchange
 
-В палитре BPMN события разделены на начальные, промежуточные принимающие и отправляющие, граничные и конечные. Для обычного начала и завершения выберите **Start Event** и **End Event**, для ошибки, отмены транзакции или принудительного прекращения выберите **Error End Event**, **Cancel End Event** или **Terminate End Event** соответственно. Редактор поддерживает графическое моделирование и проверку основных типов связей. Встроенные изображения и отдельные специальные объекты Archi могут не переноситься. Отмена изменений в сохранённом представлении создаёт новые несохранённые правки.
+**File → Save changes** (⌘S) writes drafts to the Sirius project. **Close model** lets you save or discard pending work. **Edit → Undo / Redo** (⌘Z / ⇧⌘Z) operates on the current session. Undoing a committed edit creates an unsaved change. **File → Save as…** writes the model's views to an `.archisirius` file. **Open file…** loads it into the project. **Recent models…** reopens a closed model.
 
-## Сборка и проверка
+- **ArchiMate** imports The Open Group Exchange XML and Archi 5.x XML, including folders, positions, nesting, connectors, supported styles and bends. Exchange XML folders come from the organizations tree. Export a selected view as Open Group XML. Embedded images and some specialized Archi objects have limited support. [Archi 5.0.0 example](examples/order.archimate)
+- **Draw.io** imports each page as a view. The importer recognizes common ArchiMate and sequence stencils, free shapes, labels, nesting, explicit bends and edges. Unknown stencils use a basic shape and embedded images use placeholders. The original cell style is available as `drawio.style`. Export a selected view from **File**. [Draw.io example](examples/architecture.drawio)
+- **SequenceDiagram.org** imports and exports participants, actors, messages, activations, notes and basic fragments as text. Use the native model file to preserve view-specific formatting and cross-notation relationships.
+- **PNG** exports the active view from **File → Export view as PNG…**.
 
-Workflow **macOS Apple Silicon** извлекает неизменённую сборку Sirius Web из образа релиза, компилирует Java-расширение, проверяет GraphQL, импорт и перенос модели на Linux, затем компилирует оболочку на ARM64 macOS и запускает комплектный сервер с PostgreSQL. Скрипт `scripts/smoke.sh` принимает URL локального сервера. Для сборки пакета требуются JDK 21, Xcode Command Line Tools и ARM64 macOS. Сведения о зависимостях перечислены в [THIRD_PARTY.md](THIRD_PARTY.md).
+## Examples
 
-### Меню рабочего места 0.6
+Choose **File → Examples…** to add an editable example to the current project.
 
-На macOS команды находятся в строке меню приложения. В браузере те же группы команд доступны над холстом. «Файл → Сохранить изменения» записывает правки в проект Sirius, «Сохранить как…» записывает все виды текущей модели в отдельный файл. В «Файл» также доступны выбор проекта, примеры и последние закрытые модели проекта. Контекстное меню названия модели создаёт вид и закрывает модель. Щелчок по названию открывает описание и сведения о файле в свойствах.
+| Example | What to explore |
+|---|---|
+| ArchiMate · Retail delivery | Strategy, motivation, business, application, technology, physical and implementation elements |
+| BPMN · Order and shipment | Three pools, four lanes, messages, branching, a timer and normal and error completion |
+| Sequence · Reservation | Client, API, inventory service and broker, with activations, synchronous calls, asynchronous messages and returns |
+| Mixed · Delivery confirmation | An architectural service, a BPMN process and a UML message exchange connected on one canvas |
 
-Окна можно переместить за заголовок, свернуть, скрыть крестиком и растянуть за нижний правый угол. Открыть скрытые окна можно из меню «Вид», восстановить исходное положение — из «Окно». На панели инструментов появляются до десяти последних использованных типов активного вида. При вставке копии создаётся новый элемент модели.
+The BPMN palette groups start, intermediate catch, intermediate throw, boundary and end events. Use **Start Event** and **End Event** for plain endpoints. Use **Error End Event**, **Cancel End Event** or **Terminate End Event** for the corresponding exceptional outcomes.
 
-Для экспорта в Draw.io, ArchiMate Exchange XML или текст SequenceDiagram.org выберите представление в меню «Файл». XML ArchiMate содержит архитектурные объекты и их связи. Текстовый обмен поддерживает участников, акторов, сообщения, активации, заметки и основные фрагменты. Стили оформления и межнотационные связи полнее всего сохраняет файл `.archisirius`. Подпись связи можно передвинуть мышью или ползунком в свойствах. Шрифт, фон и положение подписи сохраняются для конкретного представления.
+## Build and verify
 
-## Архитектура и каталог
+The **macOS Apple Silicon** workflow extracts the released Sirius Web server, compiles the Java extension, checks GraphQL, import and model-file round trips on Linux, packages the native shell on macOS ARM64 and tests the bundled server with PostgreSQL. Run `scripts/smoke.sh` with the URL of a running server. Local macOS packaging needs JDK 21, Xcode Command Line Tools and Apple Silicon. [Dependencies](THIRD_PARTY.md)
 
-Разбор редактора 0.6.0 описывает границы обмена между нотациями, хранение объектов и представлений, а также предлагаемый каталог систем и сервисов. [Разбор и сценарий маппинга](docs/architecture-and-catalog.md) · [SQL-прототип для PostgreSQL 17](docs/catalog-schema.sql)
+The architecture review covers cross-notation exchange, semantic identity, per-view storage and a proposed systems and services catalog. [Architecture and mapping](docs/architecture-and-catalog.md) · [PostgreSQL 17 schema prototype](docs/catalog-schema.sql)

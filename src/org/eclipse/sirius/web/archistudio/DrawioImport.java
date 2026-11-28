@@ -96,7 +96,7 @@ final class DrawioImport {
         }
         var report = new ArrayList<String>();
         report.add("Draw.io: " + sheets.size() + " pages.");
-        if (skipped[0] > 0) report.add("Связей пропущено из-за отсутствующих или циклических концов: " + skipped[0] + ".");
+        if (skipped[0] > 0) report.add("Skipped relationships with missing or cyclic endpoints: " + skipped[0] + ".");
         return new Result(new Workbench.ModelFile("archi-sirius", 1, sheets), report);
     }
 

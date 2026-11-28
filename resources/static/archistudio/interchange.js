@@ -73,15 +73,15 @@ export function readSequence(text, fallback) {
     if(note){auxiliary('SequenceNote',note[2],person(note[1].trim()).x,tick,154,66);tick+=66;continue}
     if(/^else\b/.test(row)&&frames.length){auxiliary('SequenceNote',row,44,tick,154,44);tick+=44;continue}
     const msg=row.match(/^(.+?)\s*(-->>|-->|->>|->|<<--|<--|<<-|<-)\s*([^:]+):\s*(.*)$/);
-    if(!msg) throw new Error('Строка '+(i+1)+' содержит неподдерживаемую конструкцию SequenceDiagram.org.');
+    if(!msg) throw new Error('Line '+(i+1)+' contains an unsupported SequenceDiagram.org statement.');
     let a=person(msg[1].trim()), b=person(msg[3].trim());
     if(msg[2].startsWith('<')) [a,b]=[b,a];
     links.push({id:uid(),source:a.id,target:b.id,kind:msg[2].includes('--')?'ReturnMessage':msg[2].length===3?'AsynchronousMessage':'SynchronousMessage',
       name:msg[4].replaceAll('\\n','\n'),documentation:'',externalId:'',nested:false,route:{points:[],messageOffset:tick-92}});tick+=44;
   }
   for(const node of people.values())node.height=Math.max(330,tick-node.y+44);
-  if(frames.length)throw new Error('В файле есть незакрытый фрагмент.');
-  if(!nodes.length) throw new Error('В файле нет участников или сообщений.');
+  if(frames.length)throw new Error('The file contains an unclosed fragment.');
+  if(!nodes.length) throw new Error('The file contains no participants or messages.');
   return {format:'archi-sirius',version:1,sheets:[{id:uid(),modelId:uid(),modelName:name,name,documentation:'',externalId:'',readOnly:false,
     appearance:{mode:'classic',captions:true,grid:true,orthogonal:true,spacing:44,routing:'smart'},nodes,links,folders:[]}]};
 }
@@ -115,7 +115,7 @@ export function drawioXML(sheet) {
   const vertices=sheet.nodes.map(n=>{
     const parent=nodes.get(n.parent);
     const raw=n.details?.properties?.find(p=>p.key==='drawio.style')?.value??shape(n);
-    return '<mxCell id="'+ids.get(n.id)+'" studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family)[0]))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
+    return '<mxCell id="'+ids.get(n.id)+'" studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0]))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
   });
   const edges=sheet.links.map(l=>'<mxCell id="'+ids.get(l.id)+'" value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;"><mxGeometry as="geometry" relative="1"><Array as="points">'+(l.route?.points??[]).map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>');
   return '<mxfile><diagram name="'+xml(sheet.name)+'"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+vertices.join('')+edges.join('')+'</root></mxGraphModel></diagram></mxfile>';

@@ -16,22 +16,22 @@ const colors = {
   motivation: ['#ded0fb', '#714cab'],
   migration: ['#f8c5c8', '#a24f62'],
   other: ['#dae5ef', '#617a92'],
-  activity: ['#e3eff9', '#365a74'],
-  event: ['#e3eff9', '#365a74'],
-  gateway: ['#e3eff9', '#365a74'],
-  participant: ['#e3eff9', '#365a74'],
+  activity: ['#aad9fb', '#336a99'],
+  event: ['#b5e7bd', '#35734a'],
+  gateway: ['#ffdb88', '#946821'],
+  participant: ['#decdf6', '#745893'],
   sequence: ['#cbdcff', '#405d9d'], free: ['#edf2fb', '#5c6f8d']
 };
 const labels = {
-  strategy: 'Стратегия', business: 'Бизнес', application: 'Приложения', technology: 'Технологии и физический слой',
-  motivation: 'Мотивация', migration: 'Внедрение и миграция', other: 'Другие элементы',
-  activity: 'Активности', event: 'События', gateway: 'Шлюзы', participant: 'Участники и данные', sequence: 'Участники и фрагменты', free: 'Свободные фигуры'
+  strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology and physical',
+  motivation: 'Motivation', migration: 'Implementation and migration', other: 'Other elements',
+  activity: 'Activities', event: 'Events', gateway: 'Gateways', participant: 'Participants and data', sequence: 'Participants and fragments', free: 'Free shapes'
 };
 export const title = value => String(value ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 export const isBpmn = family => ['activity', 'event', 'gateway', 'participant'].includes(family);
 export const notation = family => ['sequence', 'free'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
 export const familyLabel = family => labels[family] ?? family;
-export const tone = family => colors[family] ?? colors.other;
+export const tone = (family, kind) => ['Pool','BlackBoxPool','Lane','Grouping'].includes(kind) ? ['#ffffff','#657588'] : colors[family] ?? colors.other;
 
 const paths = {
   actor: 'M12 8v6m-5-4h10m-5 4-4 6m4-6 4 6M15 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',

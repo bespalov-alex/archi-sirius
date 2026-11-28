@@ -31,7 +31,7 @@ export function controls(sheet, selection, zoom, drag, layouts) {
     for (const [dx, dy, direction] of [[0, 0, 'nw'], [1, 0, 'ne'], [1, 1, 'se'], [0, 1, 'sw'], [.5, 0, 'n'], [1, .5, 'e'], [.5, 1, 's'], [0, .5, 'w']]) {
       const x = node.x + dx * node.width, y = node.y + dy * node.height;
       overlay.append(svg('rect', { ...outline, x: x - radius, y: y - radius, width: radius * 2, height: radius * 2,
-        rx: scale, 'data-resize': direction, 'data-control-node': id, 'aria-label': 'Изменить размер ' + direction }));
+        rx: scale, 'data-resize': direction, 'data-control-node': id, 'aria-label': 'Resize ' + direction }));
     }
     for (const side of Object.keys(sideNormal)) {
       const normal = sideNormal[side];
@@ -39,7 +39,7 @@ export function controls(sheet, selection, zoom, drag, layouts) {
         const center = sidePoint(node, anchor);
         overlay.append(svg('circle', { ...outline, cx: center.x + normal.x * 13 * scale, cy: center.y + normal.y * 13 * scale,
           r: Math.min(radius, 9), 'data-connect-side': side, 'data-connect-ratio': anchor.ratio,
-          'data-control-node': id, 'aria-label': 'Протянуть связь ' + side }));
+          'data-control-node': id, 'aria-label': 'Drag connector ' + side }));
       }
     }
     return overlay;
@@ -50,22 +50,22 @@ export function controls(sheet, selection, zoom, drag, layouts) {
   const { points, sequence } = layout;
   const handle = (point, attrs) => svg('circle', { ...outline, cx: point.x, cy: point.y, r: radius, 'data-control-link': id, ...attrs });
   if (sequence) {
-    overlay.append(handle(midpoint(points), { 'data-route-time': '', 'aria-label': 'Перенести сообщение по времени' }));
+    overlay.append(handle(midpoint(points), { 'data-route-time': '', 'aria-label': 'Move message in time' }));
     return overlay;
   }
-  overlay.append(handle(points[0], { 'data-route-anchor': 'source', 'aria-label': 'Точка начала связи' }),
-    handle(points.at(-1), { 'data-route-anchor': 'target', 'aria-label': 'Точка конца связи' }));
+  overlay.append(handle(points[0], { 'data-route-anchor': 'source', 'aria-label': 'Source anchor' }),
+    handle(points.at(-1), { 'data-route-anchor': 'target', 'aria-label': 'Target anchor' }));
   const middle = midpoint(points);
   overlay.append(handle({ x: middle.x, y: middle.y - 15 * scale },
-    { 'data-connect-edge': '', fill: '#e8efff', 'aria-label': 'Связать с этой связью' }));
+    { 'data-connect-edge': '', fill: '#e8efff', 'aria-label': 'Connect to relationship' }));
   for (let index = 0; index < points.length - 1; index++) {
     const a = points[index], b = points[index + 1];
     if (Math.hypot(a.x - b.x, a.y - b.y) < 25 * scale) continue;
     overlay.append(handle({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-      { 'data-insert-bend': index, fill: '#eef4ff', 'aria-label': 'Добавить изгиб протягиванием' }));
+      { 'data-insert-bend': index, fill: '#eef4ff', 'aria-label': 'Drag to add a bend' }));
   }
   for (const [i, point] of (link.route?.points ?? []).entries()) {
-    overlay.append(handle(point, { 'data-bend': i, 'aria-label': 'Переместить точку изгиба ' + (i + 1) }));
+    overlay.append(handle(point, { 'data-bend': i, 'aria-label': 'Move bend ' + (i + 1) }));
   }
   return overlay;
 }
