@@ -1876,7 +1876,6 @@ function renderTools(){
 }
 
 run(async () => {
-  await setupMenus();
   const [catalog, matrix] = await Promise.all([
     request('/api/archistudio/catalog'), request('/archistudio/relationships.json'), refreshProjects()
   ]);
@@ -1884,4 +1883,5 @@ run(async () => {
   const preferred = state.projects.find(project => project.id === recall('project')) ?? state.projects[0];
   if (preferred) await openProject(preferred);
   else render();
+  await setupMenus();fit();
 })();

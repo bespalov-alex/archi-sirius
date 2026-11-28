@@ -19,7 +19,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
         let preferences = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
         if let data = try? JSONEncoder().encode(preferences), let json = String(data: data, encoding: .utf8) {
-            let script = "if(location.hostname==='127.0.0.1'){for(const [k,v] of Object.entries(" + json + "))localStorage.setItem(k,v)}"
+            let script = "if(location.hostname==='127.0.0.1'){for(const [k,v] of Object.entries(" + json + "))if(localStorage.getItem(k)===null)localStorage.setItem(k,v)}"
             configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         browser = WKWebView(frame: .zero, configuration: configuration)
@@ -112,7 +112,15 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         guard let command = item.representedObject as? String else { return }
         if command == "quit" { NSApp.terminate(nil); return }
         if ["copy", "cut", "paste"].contains(command) {
-            NSApp.sendAction(NSSelectorFromString(command + ":"), to: nil, from: item)
+            browser.evaluateJavaScript("!!document.activeElement?.closest('input,textarea,[contenteditable=true]')") { [weak self] value, _ in
+                if value as? Bool == true {
+                    NSApp.sendAction(NSSelectorFromString(command + ":"), to: nil, from: item)
+                } else {
+                    Task { @MainActor in
+                        _ = try? await self?.browser.callAsyncJavaScript("await window.studioCommand?.(command);return true", arguments: ["command": command], in: nil, contentWorld: .page)
+                    }
+                }
+            }
             return
         }
         Task { @MainActor in
