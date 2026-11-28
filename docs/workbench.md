@@ -15,6 +15,8 @@ Use **View** to open or close an individual panel. **Element data** edits identi
 
 Each open project has a root in **Project Tree**. Choose **File → New project…** to create a project in the database, or **File → Open project from database…** to select an existing one. Click a project root to activate it. Right-click its name and choose **Rename project…** to update its stored name. **File → Close project** closes the active project and keeps the other projects open.
 
+Select a project, model, stored folder, view, model element, relationship or document in the tree to edit its name in **Element Data**. Press Enter or leave the name field to finish editing. Generated sections such as **Models** and **Documents** have fixed names.
+
 Right-click a model under the project’s **Models** branch to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
 
 **Open views** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Right-click a model and choose **Close model views** to close its tabs together. **File → Close project** closes the entire project. From the empty workspace you can open a stored project or a project file.

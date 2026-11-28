@@ -33,6 +33,7 @@ const documentsByProject=new Map();
 const openedViews = new Map();
 const openProjects = new Set();
 let trackSelection=recall('track-selection')!=='false';
+let inspectedTree=null;
 let treePicks=null,treeAnchor=null,inspectedModel=null;
 const catalogKey='archi-sirius:inventory';
 const isCatalog=s=>s?.externalId===catalogKey;
@@ -157,16 +158,17 @@ async function chooseStoredProject() {
 }
 
 function renameProject(project) {
-  namedDialog('Rename project',project.name,async name=>{
-    if(!name)throw new Error('Enter a project name.');
-    const {renameProject:result}=await graphql(
-      'mutation Rename($input:RenameProjectInput!){renameProject(input:$input){__typename ... on ErrorPayload{messages{body}}}}',
-      {input:{id:crypto.randomUUID(),projectId:project.id,newName:name}});
-    if(result.__typename!=='RenameProjectSuccessPayload')throw new Error(result.messages?.[0]?.body??'Could not rename project.');
-    project.name=name;
-    if(state.project?.id===project.id)state.project.name=name;
-    renderProjects();renderDiagramList();
-  },'Rename');
+  namedDialog('Rename project',project.name,name=>setProjectName(project,name),'Rename');
+}
+async function setProjectName(project,name) {
+  if(!name)throw new Error('Enter a project name.');
+  const {renameProject:result}=await graphql(
+    'mutation Rename($input:RenameProjectInput!){renameProject(input:$input){__typename ... on ErrorPayload{messages{body}}}}',
+    {input:{id:crypto.randomUUID(),projectId:project.id,newName:name}});
+  if(result.__typename!=='RenameProjectSuccessPayload')throw new Error(result.messages?.[0]?.body??'Could not rename project.');
+  project.name=name;
+  if(state.project?.id===project.id)state.project.name=name;
+  renderProjects();renderDiagramList();
 }
 
 async function createProject(name, withSheet = true) {
@@ -201,6 +203,7 @@ async function openProject(project, focusFirst = false) {
   }
 }
 function chooseSheet(sheet) {
+  inspectedTree=null;
   if(sheet)inspectedModel=sheet.modelId;
   if(isCatalog(sheet))sheet=null;
   setGridStep(sheet?.appearance.gridStep);
@@ -349,6 +352,11 @@ async function flushSave() {
     const result = await saving;
     historyAfterSave(state.sheets, result.sheets, pending);
     state.sheets = result.sheets;
+    if(inspectedTree?.model?.startsWith('draft:')){
+      const original=pending.find(entry=>entry.sheet.modelId===inspectedTree.model);
+      const saved=state.sheets.find(sheet=>sheet.id===original?.sheet.id);
+      if(saved)inspectedTree.model=saved.modelId;
+    }
     for (const { sheet } of pending) drafts.delete(draftKey(sheet.id));
     const next = state.sheets.find(sheet => sheet.id === active);
     if (next) {state.sheet = editableSheet(next); inspectedModel=next.modelId;}
@@ -411,8 +419,11 @@ function renameModel(id) {
   const views=modelViews(id);
   if(!views.length || views.some(s=>s.readOnly))return;
   namedDialog('Rename model',views[0].modelName,name=>{
-    if(name)commitModelEdit(id,modelViews(id).map(s=>({...draftTarget(s),modelName:name})));
+    if(name)setModelName(id,name);
   },'Rename');
+}
+function setModelName(id,name) {
+  commitModelEdit(id,modelViews(id).map(s=>({...draftTarget(s),modelName:name})));
 }
 function deleteModel(id) {
   const views=modelViews(id);
@@ -702,6 +713,12 @@ function folderBranch(model, section, item, depth = 0) {
   summary.prepend(treeIcon(depth?'folder':section));
   summary.title='Expand or collapse '+summary.textContent+(depth?'. Drag to move this folder.':'');
   details.append(summary);
+  summary.onclick=()=>{
+    const real=depth && section!=='relationships' && modelViews(model).some(s=>
+      s.folders?.some(f=>f.section===section && prefix(f.path,item.path)) ||
+      (section==='views'?prefix(s.details?.folder??[],item.path):s.nodes.some(n=>notation(n.family)===section && prefix(n.details?.folder??[],item.path))));
+    inspectTree(real?{kind:'folder',model,section,path:item.path}:{kind:'section',name:summary.textContent});
+  };
   summary.oncontextmenu=event=>folderMenu(event,model,section,item.path);
   if(depth) {
     summary.draggable=true;
@@ -720,7 +737,7 @@ function folderBranch(model, section, item, depth = 0) {
       const key=lookup+'/domain/'+domain;
       group.open=!!$('tree-search').value || (expandedModels.get(key)??false);
       group.ontoggle=()=>{if(group.isConnected && !$('tree-search').value)expandedModels.set(key,group.open)};
-      const heading=html('summary',domain);heading.prepend(treeIcon('folder'));group.append(heading);domains.set(domain,group);details.append(group);
+      const heading=html('summary',domain);heading.prepend(treeIcon('folder'));heading.onclick=()=>inspectTree({kind:'section',name:domain});group.append(heading);domains.set(domain,group);details.append(group);
     }
     domains.get(domain).append(row);
   }
@@ -781,7 +798,7 @@ function renderDiagramList() {
     const label = html('summary', null, { class: 'model-title' });
     label.title='Model properties and folders for '+first.modelName;
     label.append(treeIcon('model'),html('span',first.modelName));
-    label.onclick=()=>{selection.clear();modelInspector(modelId)};
+    label.onclick=()=>inspectTree({kind:'model',model:modelId});
     label.oncontextmenu=event=>treeMenu(event,modelId);
     model.append(label);
     const trees = Object.fromEntries(Object.keys(sectionNames).map(section => [section, folderTree()]));
@@ -790,7 +807,7 @@ function renderDiagramList() {
     for (const sheet of sheets) {
       for (const folder of sheet.folders ?? []) if (!query && trees[folder.section]) insertFolder(trees[folder.section], folder.path);
       const view = button(sheet.name, () => {
-        if (!state.busy && sheet.id !== state.sheet?.id) chooseSheet(sheet);
+        if (!state.busy) {if(sheet.id!==state.sheet?.id)chooseSheet(sheet);else {inspectedTree=null;selection.clear();treePicks=null;renderSelection()}}
       }, { 'aria-current': String(sheet.id === state.sheet?.id), title: sheet.name, 'data-view': sheet.id, draggable: 'true' });
       view.prepend(treeIcon('view'));
       view.oncontextmenu=e=>{e.preventDefault();const docs=(documentsByProject.get(state.project.id)??[]).filter(d=>d.views?.some(v=>v.id===sheet.id)||d.scopeViews?.includes(sheet.id));
@@ -874,6 +891,7 @@ function renderDiagramList() {
     const key=state.project.id+'/'+name;
     branch.open=!!query || (expandedModels.get(key)??true);
     branch.ontoggle=()=>{if(branch.isConnected&&!query)expandedModels.set(key,branch.open)};
+    heading.onclick=()=>inspectTree({kind:'section',name});
     branch.append(heading,...children);
     return branch;
   }
@@ -883,7 +901,9 @@ function renderDiagramList() {
     list.push(models);
     const categories=sections.map(section=>{
       const rows=(documentsByProject.get(state.project.id)??[]).filter(d=>d.section===section&&(!query||d.title.toLowerCase().includes(query))).map(d=>{
-        const row=button(d.title,run(()=>openDocuments(libraryApi,section,d.id)));
+        const open=run(()=>openDocuments(libraryApi,section,d.id));
+        const row=button(d.title,event=>{if(event.detail===0)open();else inspectTree({kind:'document',id:d.id})});
+        row.ondblclick=open;row.title='Select document properties. Double-click to open.';
         row.prepend(treeIcon('view'));
         return row;
       });
@@ -905,12 +925,13 @@ function renderDiagramList() {
     };
     root.append(heading);
     if(active){
+      heading.onclick=()=>inspectTree({kind:'project',project});
       root.append(...list);
       root.open=!!query || (expandedModels.get('project/'+id)??true);
       root.ontoggle=()=>{if(root.isConnected&&!query)expandedModels.set('project/'+id,root.open)};
     }else heading.onclick=run(async e=>{
       e.preventDefault();
-      if(!state.busy){expandedModels.set('project/'+id,true);await openProject(project)}
+      if(!state.busy){expandedModels.set('project/'+id,true);await openProject(project);inspectTree({kind:'project',project})}
     });
     roots.push(root);
   }
@@ -948,6 +969,8 @@ function pickTreeItem(event,model,id,links) {
       if(item)selection.add(item.id);
     }
   }
+  inspectedTree=ids.length===1 && !(trackSelection && state.sheet?.modelId===model && selection.size===1)
+    ? {kind:links?'relationship':'element',model,id} : null;
   renderSelection();
 }
 
@@ -1072,19 +1095,98 @@ function treeMenu(event,id,path=[]){
   event.preventDefault();
   openTreeMenu(event,[contextAction('New folder…',()=>createFolder(id,null,[])),
     contextAction('New view…',()=>namedDialog('New view','',name=>newDiagram(name,id,path))),
-    contextAction('Model properties',()=>modelInspector(id)),contextAction('Rename model…',()=>renameModel(id)),contextAction('Close model views',()=>closeModelViews(id)),contextAction('Delete model…',()=>deleteModel(id))]);
+    contextAction('Model properties',()=>inspectTree({kind:'model',model:id})),contextAction('Rename model…',()=>renameModel(id)),contextAction('Close model views',()=>closeModelViews(id)),contextAction('Delete model…',()=>deleteModel(id))]);
 }
+function inspectTree(target) {
+  inspectedTree=target;
+  treePicks=null;
+  selection.clear();
+  if(target.model)inspectedModel=target.model;
+  renderInspector();renderCanvas();updateToolbar();
+}
+
+function treeNameField(value,rename,readOnly=false,limit=250,allowEmpty=false) {
+  const control=input('name',value);
+  control.maxLength=limit;
+  control.disabled=readOnly;
+  control.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();control.blur()}};
+  control.onchange=run(async()=>{
+    const next=control.value.trim();
+    if(next===value || (!allowEmpty && !next)){control.value=value;return}
+    control.disabled=true;
+    try {await rename(next);value=next}
+    finally {control.value=value;control.disabled=readOnly}
+  });
+  return field('Name',control);
+}
+
+async function setDocumentName(projectId,document,name) {
+  const path='documents/'+projectId;
+  const entry=await library(path);
+  const current=entry.data.documents.find(d=>d.id===document.id);
+  if(!current || current.title!==document.title)throw new Error('Document changed. Reload the project before renaming.');
+  current.title=name;
+  if(current.section===sections[2] && current.status==='Active' && current.revisions?.length)current.status='Draft';
+  const saved=await library(path,{revision:entry.revision,data:entry.data});
+  documentsByProject.set(projectId,saved.data.documents);
+  if(state.project?.id===projectId){renderDiagramList();renderInspector()}
+}
+
+function treeOccurrences(sheet,target) {
+  return target.kind==='relationship'?sheet.links.filter(l=>linkKey(l)===target.id):sheet.nodes.filter(n=>n.concept===target.id);
+}
+function renameTreeOccurrences(target,name) {
+  const owners=modelViews(target.model).filter(sheet=>treeOccurrences(sheet,target).length);
+  if(owners.some(sheet=>sheet.readOnly))throw new Error('This model is read-only.');
+  const views=owners.map(draftTarget);
+  for(const sheet of views)for(const item of treeOccurrences(sheet,target))item.name=name;
+  captureDrafts(views,'tree-name:'+target.model+'/'+target.id);
+}
+
+function renderTreeData(target,area) {
+  const {kind,model,id}=target;
+  const views=model?modelViews(model):[];
+  const readonly=views.some(s=>s.readOnly);
+  if(kind==='model'){modelInspector(model);return}
+  if(kind==='section'){area.replaceChildren(html('h3',target.name));return}
+  let nameField,action;
+  if(kind==='project'){
+    nameField=treeNameField(target.project.name,name=>setProjectName(target.project,name));
+  }else if(kind==='document'){
+    const projectId=state.project.id;
+    const doc=documentsByProject.get(projectId)?.find(d=>d.id===id);
+    if(doc){
+      nameField=treeNameField(doc.title,name=>setDocumentName(projectId,doc,name));
+      action=button('Open document',run(()=>openDocuments(libraryApi,doc.section,id)));
+    }
+  }else if(kind==='folder'){
+    nameField=treeNameField(target.path.at(-1),name=>{
+      const path=[...target.path.slice(0,-1),name];
+      editFolder(model,target.section,target.path,path);
+      target.path=path;
+      renderInspector();
+    },readonly);
+  }else{
+    const owner=views.find(s=>treeOccurrences(s,target).length);
+    if(owner)nameField=treeNameField(treeOccurrences(owner,target)[0].name,name=>{
+      renameTreeOccurrences(target,name);
+      renderSelection();
+    },readonly,100000,true);
+  }
+  area.replaceChildren(html('h3',kind.charAt(0).toUpperCase()+kind.slice(1)),...(nameField?[nameField]:[]),...(action?[action]:[]));
+}
+
 function modelInspector(id){
   inspectedModel=id;updateToolbar();
   const sheets=visibleSheets().filter(s=>s.modelId===id);
-  if(!sheets.length)return;
+  if(!sheets.length){$('inspector').replaceChildren();return}
   const first=sheets.find(s=>!isCatalog(s))??sheets[0],notes=html('textarea',first.details?.modelDescription??'',{maxlength:100000});
   notes.disabled=first.readOnly;
   notes.oninput=()=>{const views=sheets.map(s=>draftTarget(visibleSheets().find(v=>v.id===s.id)));
     for(const view of views)view.details={...view.details,modelDescription:notes.value};
     captureDrafts(views,'model-description:'+id)};
   $('visual-properties').replaceChildren(html('p','Select an element or relationship to edit its appearance.',{class:'quiet'}));
-  $('inspector').replaceChildren(html('h3',first.modelName),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
+  $('inspector').replaceChildren(html('h3','Model'),treeNameField(first.modelName,name=>setModelName(id,name),sheets.some(s=>s.readOnly)),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
 }
 function paletteItem(kind, family, label, handler, className) {
   const item = button(null, handler, { class: className, title: label });
@@ -1158,6 +1260,7 @@ $('palette-tabs').onclick = event => {
 };
 
 function jump(node) {
+  inspectedTree=null;
   if(trackSelection)treePicks=null;
   selection.clear();
   selection.add(node.id);
@@ -1334,6 +1437,7 @@ function changeEntityType(node, kind) {
 function renderInspector() {
   const area = $('inspector'), visual=$('visual-properties');
   visual.replaceChildren(html('p','Select an element or relationship to edit its appearance.',{class:'quiet'}));
+  if(inspectedTree){renderTreeData(inspectedTree,area);return}
   const node = state.sheet?.nodes.find(item => selection.has(item.id));
   const link = state.sheet?.links.find(item => selection.has(item.id));
   if(!state.sheet){area.replaceChildren(html('p','Open a diagram.',{class:'quiet'}));return}
@@ -1356,6 +1460,12 @@ function renderInspector() {
   };
   name.oninput = () => {
     if (!canEdit() || (object === state.sheet && !name.value.trim())) return;
+    if((node||link) && treePicks?.model===state.sheet.modelId && treePicks.ids.length===1 &&
+       treePicks.ids[0]===(node?node.concept:linkKey(link))){
+      renameTreeOccurrences({kind:node?'element':'relationship',model:treePicks.model,id:treePicks.ids[0]},name.value);
+      renderCanvas();renderNavigator();renderDiagramList();
+      return;
+    }
     if (node) {
       for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept) occurrence.name = name.value;
     } else object.name = name.value;
@@ -1649,6 +1759,7 @@ function addNode(tool, position, free = false, target = null, batch = false) {
   return node;
 }
 function selectId(id, multi) {
+  inspectedTree=null;
   if (!multi) selection.clear();
   if (multi && selection.has(id)) selection.delete(id);
   else selection.add(id);
@@ -1851,6 +1962,7 @@ function startRoute(event, element, link) {
 let spaceHeld = false;
 let lastClick;
 canvas.onpointerdown = event => {
+  inspectedTree=null;
   if(trackSelection)treePicks=null;
   if (![0, 1].includes(event.button) || !state.sheet) return;
   if (event.button === 1 || spaceHeld) {
