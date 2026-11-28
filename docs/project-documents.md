@@ -1,6 +1,6 @@
 # Project documents and systems catalog
 
-Use the **Project** menu or the corresponding branch in **Project Tree** to open Solutions, ADR or Standards & Guidelines. Documents belong to the project and may reference views from different models.
+Use the **Project** menu to browse or create documents in Solutions, ADR or Standards & Guidelines. In **Project Tree → Documents**, click a category to expand or collapse it, then click a document title to open it. Documents belong to the project and may reference views from different models.
 
 | Section | Starting point |
 |---|---|

@@ -43,7 +43,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 244px minma
 .panel-header { display: flex; min-height: 45px; padding: 8px 13px; align-items: center; justify-content: space-between; }
 .icon { font-size: 18px; line-height: 18px; padding: 3px 6px; }
 .diagrams { max-height: 52%; display: flex; flex-direction: column; border-bottom: 1px solid var(--stroke); padding-bottom: 7px; }
-.diagram-list { overflow: auto; padding: 0 8px; }
+.diagram-list { --tree-indent: 20px; overflow: auto; padding: 0 8px; }
 .diagram-list button, .nav-row, .palette-item { width: 100%; border: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
 .diagram-list button[aria-current="true"], .nav-row[aria-current="true"] { color: #2447be; background: var(--soft-blue); font-weight: 650; }
 .palette, .navigator, .inspector { display: flex; flex-direction: column; min-height: 0; }
@@ -113,10 +113,24 @@ dialog::backdrop { background: #13263d65; }
   .project-label select { max-width: 135px; }
 }
 
-.model-title { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 3px 0; }
-.model-title > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 3px; font-size: 12px; font-weight: 700; }
-.model-branch { padding: 0 1px 0 10px; }
-.model-branch summary { padding: 5px 4px; font-size: 11px; color: var(--muted); }
+/* Every details element owns one level, including the top-level collections. */
+.diagram-list details { min-inline-size: 9rem; }
+.diagram-list details > details, .diagram-list details > button { margin-inline-start: var(--tree-indent); }
+.diagram-list details > button { width: calc(100% - var(--tree-indent)); }
+.diagram-list summary, .diagram-list details > button {
+  display: flex; align-items: center; gap: 4px; padding: 4px 0;
+}
+.diagram-list summary { list-style: none; }
+.diagram-list summary::-webkit-details-marker { display: none; }
+.diagram-list summary::before, .diagram-list details > button::before {
+  content: ""; flex: 0 0 12px;
+}
+.diagram-list summary::before {
+  height: 12px; background: var(--muted); clip-path: polygon(35% 15%, 75% 50%, 35% 85%);
+}
+.diagram-list details[open] > summary::before { transform: rotate(90deg); }
+.model-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.model-branch summary { font-size: 11px; color: var(--muted); }
 .model-branch .palette-item { min-height: 28px; }
 .segmented button { padding: 5px 2px; font-size: 12px; }
 .color-ramp { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -133,8 +147,6 @@ dialog::backdrop { background: #13263d65; }
 #diagram [data-connect-side] { cursor: crosshair; }
 #diagram [data-route-anchor], #diagram [data-bend], #diagram [data-insert-bend] { cursor: move; }
 
-.model-title::before { content: "›"; flex: 0 0 auto; color: var(--muted); margin-right: 1px; }
-details[open] > .model-title::before { transform: rotate(90deg); }
 .model-title .add-view { width: auto; padding: 4px 6px; font-size: 11px; border: 1px solid var(--stroke); }
 
 .right .inspector { flex: 1 1 59%; border-top: 0; }
@@ -144,7 +156,6 @@ details[open] > .model-title::before { transform: rotate(90deg); }
 .property-line input, .property-line textarea { min-width: 0; width: 100%; }
 .property-line textarea { height: 29px; padding: 4px; resize: vertical; }
 .property-line button { padding: 3px; }
-.model-folder { margin-left: 5px; padding-left: 6px; border-left: 1px solid var(--stroke); }
 .model-folder > summary { color: #4d6783; }
 .model-folder[data-drop] { background: #e8efff; }
 .folder-actions { display: flex; gap: 4px; padding: 3px; }
@@ -241,7 +252,6 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 
 #recent-tools .recent-kind {background:color-mix(in srgb,var(--item-fill) 45%,white);border-color:color-mix(in srgb,var(--item-border) 45%,white);opacity:.78}
 #recent-tools .recent-kind:hover {opacity:1}
-.model-branch {padding-left:16px}
 #diagrams .tree-icon {width:20px;height:20px;vertical-align:middle;flex:none}
 .typography .format-buttons {gap:4px}
 #visual-properties textarea[name=display-label] {height:3.3em;min-height:3.3em}
@@ -272,7 +282,6 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 #system-panel details {padding-left:12px}
 .library-error {background:#fff1ed;color:#8d281f;padding:8px}
 .library-body pre {white-space:pre-wrap}
-#diagrams details > button.project-section {display:block}
 
 #recent-tools:not([hidden]) {display:flex;gap:4px;min-width:0;overflow-x:auto;align-items:center;flex:1}
 #recent-tools button {flex:none}

@@ -833,13 +833,12 @@ function renderDiagramList() {
     for (const [section, tree] of Object.entries(trees)) if(tree.children.size || tree.items.length)model.append(folderBranch(modelId, section, tree));
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
   }
-  function collection(name,children,action) {
+  function collection(name,children) {
     const branch=html('details'),heading=html('summary',name);
     heading.prepend(treeIcon('folder'));
     const key=state.project.id+'/'+name;
     branch.open=!!query || (expandedModels.get(key)??true);
     branch.ontoggle=()=>{if(branch.isConnected&&!query)expandedModels.set(key,branch.open)};
-    if(action)heading.onclick=run(action);
     branch.append(heading,...children);
     return branch;
   }
@@ -853,7 +852,7 @@ function renderDiagramList() {
         row.prepend(treeIcon('view'));
         return row;
       });
-      return collection(section,rows,()=>openDocuments(libraryApi,section));
+      return collection(section,rows);
     });
     list.push(collection('Documents',categories));
   }
