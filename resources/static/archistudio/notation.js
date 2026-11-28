@@ -1,3 +1,5 @@
+import { eventSpec } from './bpmn.js';
+
 export const SVG = 'http://www.w3.org/2000/svg';
 export function svg(tag, attributes = {}, ...children) {
   const element = document.createElementNS(SVG, tag);
@@ -18,16 +20,16 @@ const colors = {
   event: ['#82dec4', '#14765f'],
   gateway: ['#ffce69', '#975711'],
   participant: ['#c0a7fa', '#6344a1'],
-  sequence: ['#cbdcff', '#405d9d']
+  sequence: ['#cbdcff', '#405d9d'], free: ['#edf2fb', '#5c6f8d']
 };
 const labels = {
   strategy: 'Стратегия', business: 'Бизнес', application: 'Приложения', technology: 'Технологии и физический слой',
   motivation: 'Мотивация', migration: 'Внедрение и миграция', other: 'Другие элементы',
-  activity: 'Активности', event: 'События', gateway: 'Шлюзы', participant: 'Участники и данные', sequence: 'Участники и фрагменты'
+  activity: 'Активности', event: 'События', gateway: 'Шлюзы', participant: 'Участники и данные', sequence: 'Участники и фрагменты', free: 'Свободные фигуры'
 };
 export const title = value => String(value ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 export const isBpmn = family => ['activity', 'event', 'gateway', 'participant'].includes(family);
-export const notation = family => family === 'sequence' ? 'sequence' : isBpmn(family) ? 'bpmn' : 'archimate';
+export const notation = family => ['sequence', 'free'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
 export const familyLabel = family => labels[family] ?? family;
 export const tone = family => colors[family] ?? colors.other;
 
@@ -63,6 +65,8 @@ const paths = {
   equipment: 'M12 4v3m0 10v3M4 12h3m10 0h3m-14-6 2 2m8 8 2 2m0-12-2 2m-8 8-2 2m11-6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
   pool: 'M3 4h18v16H3zm5 0v16m0-8h13',
   data: 'M5 7v11c0 4 14 4 14 0V7M19 7c0 4-14 4-14 0s14-4 14 0Zm-14 5c0 4 14 4 14 0',
+  envelope: 'M3 6h18v12H3zm0 0 9 7 9-7',
+  hand: 'M8 21v-5l-4-4 2-2 4 2V4h2v7-5h2v5-4h2v4-2h2v8l-3 4z',
   task: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   hexagon: 'm7 4 10 0 5 8-5 8H7l-5-8z'
 };
@@ -78,8 +82,10 @@ const kinds = {
   Group: 'grouping', Location: 'location', Pool: 'pool', Lane: 'pool', DataStoreReference: 'data',
   DataObjectReference: 'document', TextAnnotation: 'meaning', SubProcess: 'process', CallActivity: 'process',
   UserTask: 'actor', ServiceTask: 'equipment', ScriptTask: 'document', BusinessRuleTask: 'requirement',
-  SendTask: 'process', ReceiveTask: 'process', SequenceActor: 'actor', Lifeline: 'object',
-  Activation: 'component', InteractionFrame: 'grouping', SequenceNote: 'document'
+  SendTask: 'envelope', ReceiveTask: 'envelope', Message: 'envelope', ManualTask: 'hand', SequenceActor: 'actor', Lifeline: 'object',
+  Activation: 'component', InteractionFrame: 'grouping', SequenceNote: 'document', RoundedRectangle: 'task', Rectangle: 'object',
+  Text: 'meaning', Document: 'document', Cylinder: 'data', Hexagon: 'hexagon', Ellipse: 'goal',
+  GroupFrame: 'grouping', ImageShape: 'monitor', BlackBoxPool: 'pool', CollectionDataObject: 'object'
 };
 
 export function glyph(kind, family) {
@@ -89,15 +95,45 @@ export function glyph(kind, family) {
   const path = data => drawing.append(svg('path', { d: data }));
   const circle = (radius, fill = 'none', width = 1.55) =>
     drawing.append(svg('circle', { cx: 12, cy: 12, r: radius, fill, 'stroke-width': width }));
-  if (family === 'event' || kind.endsWith('Junction')) {
-    circle(9, kind === 'AndJunction' ? '#192d48' : 'none', kind === 'EndEvent' ? 3 : 1.55);
-    if (kind.startsWith('Intermediate') || kind === 'BoundaryEvent') circle(6.5);
+  if (family === 'event') {
+    const spec = eventSpec(kind);
+    const end = spec?.phase === 'EndEvent';
+    circle(10.9, 'none', end ? 2.8 : 1.2);
+    if (spec?.doubled) circle(8.8, 'none', 1.12);
+    if (spec?.interrupting === false) {
+      for (const ring of drawing.children) ring.setAttribute('stroke-dasharray', '2.5 1.9');
+    }
+    const marks = {
+      Message: 'M6 8h12v8H6zm0 0 6 5 6-5',
+      Timer: 'M16.8 12a4.8 4.8 0 1 1-9.6 0 4.8 4.8 0 0 1 9.6 0ZM12 9v3l2 1',
+      Conditional: 'M8 6h8v12H8zm2 3h4m-4 3h4m-4 3h4',
+      Signal: 'm12 7 5 10H7Z',
+      Error: 'm13 6-6 7h5l-1 5 6-7h-5z',
+      Escalation: 'm6 17 6-10 6 10-6-4z',
+      Compensation: 'm11 8-5 4 5 4zm6 0-5 4 5 4z',
+      Cancel: 'm7 8 1-1 4 4 4-4 1 1-4 4 4 4-1 1-4-4-4 4-1-1 4-4z',
+      Link: 'M6 10h7V7l5 5-5 5v-3H6z',
+      Multiple: 'm12 6 5 4-2 6H9l-2-6z',
+      ParallelMultiple: 'M11 6h2v5h5v2h-5v5h-2v-5H6v-2h5z'
+    };
+    if (spec?.trigger === 'Terminate') circle(5, '#192d48', 1);
+    else if (marks[spec?.trigger]) {
+      const ink = spec.throwing && !['Timer', 'Conditional'].includes(spec.trigger) ? '#192d48' : 'none';
+      drawing.append(svg('path', { d: marks[spec.trigger], fill: ink, 'stroke-width': 1.35 }));
+      if (ink !== 'none' && spec.trigger === 'Message') drawing.append(svg('path', { d: 'm6 8 6 5 6-5', stroke: '#fff', 'stroke-width': 1 }));
+    }
+  } else if (kind.endsWith('Junction')) {
+    circle(9, kind === 'AndJunction' ? '#192d48' : 'none');
   } else if (family === 'gateway') {
     path('m12 2 10 10-10 10L2 12z');
-    if (kind === 'InclusiveGateway' || kind === 'EventBasedGateway') circle(4);
+    if (kind === 'InclusiveGateway' || kind.endsWith('EventBasedGateway')) circle(4);
+    if (kind === 'EventBasedGateway') circle(6);
     if (kind === 'ParallelGateway' || kind === 'ComplexGateway') path('M7 12h10m-5-5v10');
     if (kind === 'ExclusiveGateway' || kind === 'ComplexGateway') path('m9 9 6 6m0-6-6 6');
-    if (kind === 'EventBasedGateway') path('m12 9 3 2-1 3h-4l-1-3z');
+    if (kind.endsWith('EventBasedGateway')) {
+      if (kind.startsWith('Parallel')) path('M9 12h6m-3-3v6');
+      else path('m12 9 3 2-1 3h-4l-1-3z');
+    }
   } else {
     const suffix = Object.keys(paths).find(key => kind.toLowerCase().endsWith(key));
     path(paths[kinds[kind] ?? suffix ?? (family === 'activity' ? 'task' : 'object')]);

@@ -1,5 +1,5 @@
 import { svg } from './notation.js';
-import { midpoint, sidePoint } from './geometry.js';
+import { gridPorts, midpoint, sideNormal, sidePoint } from './geometry.js';
 
 export function controls(sheet, selection, zoom, drag, layouts) {
   const overlay = svg('g', { 'data-editor-controls': '' });
@@ -17,7 +17,10 @@ export function controls(sheet, selection, zoom, drag, layouts) {
   if (drag?.type === 'connect') {
     const origin = drag.origin;
     const pointer = drag.pointerPosition;
-    overlay.append(svg('path', { d: 'M' + origin.x + ' ' + origin.y + 'L' + pointer.x + ' ' + pointer.y,
+    const side = drag.anchor?.side;
+    const elbow = side === 'top' || side === 'bottom' ? 'V' + pointer.y : 'H' + pointer.x;
+    const path = 'M' + origin.x + ' ' + origin.y + (drag.free ? '' : elbow) + 'L' + pointer.x + ' ' + pointer.y;
+    overlay.append(svg('path', { d: path,
       fill: 'none', stroke: '#244fd1', 'stroke-width': 2 * scale, 'stroke-dasharray': 6 * scale + ' ' + 4 * scale, 'pointer-events': 'none' }));
     return overlay;
   }
@@ -30,12 +33,14 @@ export function controls(sheet, selection, zoom, drag, layouts) {
       overlay.append(svg('rect', { ...outline, x: x - radius, y: y - radius, width: radius * 2, height: radius * 2,
         rx: scale, 'data-resize': direction, 'data-control-node': id, 'aria-label': 'Изменить размер ' + direction }));
     }
-    for (const [side, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['top', 0, -1], ['bottom', 0, 1]]) {
-      const lifeline = node.kind === 'Lifeline' || node.kind === 'SequenceActor';
-      const ratio = lifeline && dx ? Math.min(.5, 22 / node.height) : .5;
-      const center = sidePoint(node, { side, ratio });
-      overlay.append(svg('circle', { ...outline, cx: center.x + dx * 13 * scale, cy: center.y + dy * 13 * scale,
-        r: radius, 'data-connect-side': side, 'data-connect-ratio': ratio, 'data-control-node': id, 'aria-label': 'Протянуть связь ' + side }));
+    for (const side of Object.keys(sideNormal)) {
+      const normal = sideNormal[side];
+      for (const anchor of gridPorts(node, side)) {
+        const center = sidePoint(node, anchor);
+        overlay.append(svg('circle', { ...outline, cx: center.x + normal.x * 13 * scale, cy: center.y + normal.y * 13 * scale,
+          r: Math.min(radius, 9), 'data-connect-side': side, 'data-connect-ratio': anchor.ratio,
+          'data-control-node': id, 'aria-label': 'Протянуть связь ' + side }));
+      }
     }
     return overlay;
   }

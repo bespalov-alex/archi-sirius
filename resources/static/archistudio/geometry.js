@@ -1,31 +1,126 @@
 import { smartRoute, simplify } from './routing.js';
+import { gridCeil, gridFloor, gridStep, snap } from './lattice.js';
+export { gridStep, snap } from './lattice.js';
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const center = node => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
-export const gridStep = 22;
-export const snap = (value, free) => Math.round(value / (free ? 1 : gridStep)) * (free ? 1 : gridStep);
 export const message = kind => /^(Synchronous|Asynchronous|Return|Create|Destroy)Message$/.test(kind);
 export const participant = node => !!node && ['Lifeline', 'SequenceActor', 'Activation'].includes(node.kind);
-export const emptyRoute = () => ({ points: [], source: null, target: null, messageOffset: null });
+export const emptyRoute = () => ({ points: [], source: null, target: null, messageOffset: null, free: false });
 
-export function nearestSide(node, point) {
-  const x = clamp((point.x - node.x) / node.width, 0, 1);
-  const y = clamp((point.y - node.y) / node.height, 0, 1);
+export const sideNormal = {
+  left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
+  top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 }
+};
+const horizontalSide = side => side === 'top' || side === 'bottom';
+const lifeline = node => node.kind === 'Lifeline' || node.kind === 'SequenceActor';
+const axis = (node, side) => horizontalSide(side) ? [node.x, node.width] : [node.y, node.height];
+
+function outline(node) {
+  const size = Math.min(node.width, node.height);
+  if (node.family === 'event' || node.kind?.endsWith('Junction')) return { rx: size * .46, ry: size * .46, round: true };
+  if (node.family === 'gateway') return { rx: size * .44, ry: size * .44, round: false };
+  if (node.kind === 'Ellipse' || node.kind === 'Diamond') {
+    return { rx: node.width / 2, ry: node.height / 2, round: node.kind === 'Ellipse' };
+  }
+  return null;
+}
+
+function portAxis(node, side, headerOnly = false) {
+  const [start, total] = axis(node, side);
+  const shape = outline(node);
+  if (shape) {
+    const radius = horizontalSide(side) ? shape.rx : shape.ry;
+    return [start + total / 2 - radius, radius * 2];
+  }
+  return [start, headerOnly && lifeline(node) && !horizontalSide(side) ? Math.min(44, total) : total];
+}
+const range = (start, extent) => {
+  const from = gridCeil(start), to = gridFloor(start + extent);
+  if (to < from) return null;
+  return [from, to];
+};
+const quantizeAxis = (position, start, extent, free) => {
+  if (free) return clamp(snap(position, true), start, start + extent);
+  const span = range(start, extent);
+  return span ? clamp(snap(position), ...span) : start + extent / 2;
+};
+
+export function gridPorts(node, side) {
+  const [start, extent] = portAxis(node, side, true);
+  const span = range(start, extent);
+  const [origin, total] = axis(node, side);
+  if (!span) return [{ side, ratio: (start + extent / 2 - origin) / total }];
+  const ports = [];
+  for (let value = span[0]; value <= span[1]; value += gridStep) {
+    ports.push({ side, ratio: (value - origin) / total });
+  }
+  return ports;
+}
+
+export function nearestSide(node, point, free = false) {
   const sides = [
-    ['top', x, Math.abs(point.y - node.y)], ['bottom', x, Math.abs(point.y - node.y - node.height)],
-    ['left', y, Math.abs(point.x - node.x)], ['right', y, Math.abs(point.x - node.x - node.width)]
+    ['top', point.x, Math.abs(point.y - node.y)], ['bottom', point.x, Math.abs(point.y - node.y - node.height)],
+    ['left', point.y, Math.abs(point.x - node.x)], ['right', point.y, Math.abs(point.x - node.x - node.width)]
   ];
-  const [side, ratio] = sides.reduce((a, b) => a[2] <= b[2] ? a : b);
-  return { side, ratio };
+  const [side, position] = sides.reduce((a, b) => a[2] <= b[2] ? a : b);
+  const [origin, total] = axis(node, side);
+  const [start, extent] = portAxis(node, side);
+  return { side, ratio: (quantizeAxis(position, start, extent, free) - origin) / total, free };
 }
 
 export function sidePoint(node, anchor) {
-  const { side, ratio } = anchor;
-  const y = side === 'top' ? node.y : side === 'bottom' ? node.y + node.height : node.y + ratio * node.height;
-  const line = (node.kind === 'Lifeline' || node.kind === 'SequenceActor') && y > node.y + 44;
-  return {
-    x: line ? center(node).x : side === 'left' ? node.x : side === 'right' ? node.x + node.width : node.x + ratio * node.width,
-    y
-  };
+  const { side, ratio, free } = anchor;
+  const [origin, total] = axis(node, side);
+  const [start, extent] = portAxis(node, side);
+  const coordinate = quantizeAxis(origin + ratio * total, start, extent, free);
+  const shape = outline(node);
+  if (shape) {
+    const { x, y } = center(node);
+    const horizontal = horizontalSide(side);
+    const axisOffset = Math.min(1, Math.abs(coordinate - (horizontal ? x : y)) / (horizontal ? shape.rx : shape.ry));
+    const scale = shape.round ? Math.sqrt(1 - axisOffset ** 2) : 1 - axisOffset;
+    return horizontal ? { x: coordinate, y: y + sideNormal[side].y * shape.ry * scale }
+      : { x: x + sideNormal[side].x * shape.rx * scale, y: coordinate };
+  }
+  let x = horizontalSide(side) ? coordinate : side === 'left' ? node.x : node.x + node.width;
+  const y = horizontalSide(side) ? side === 'top' ? node.y : node.y + node.height : coordinate;
+  if (lifeline(node) && y > node.y + 44) x = center(node).x;
+  return { x, y };
+}
+
+// Imports and pixel-sized nodes can have edges outside the grid. A short perpendicular lead
+// joins a real boundary port to a lattice lane without shifting or scaling the node itself.
+function lead(point, side) {
+  const normal = sideNormal[side];
+  const horizontal = !!normal.x;
+  const major = horizontal ? point.x : point.y;
+  const minor = horizontal ? point.y : point.x;
+  const direction = horizontal ? normal.x : normal.y;
+  const boundary = direction < 0 ? gridFloor(major) : gridCeil(major);
+  const approach = boundary === major ? boundary + direction * gridStep : boundary;
+  const bend = horizontal ? { x: approach, y: minor } : { x: minor, y: approach };
+  return [point, bend, { x: snap(bend.x), y: snap(bend.y) }];
+}
+
+function manhattan(from, to, side, free = false) {
+  if (from.x === to.x || from.y === to.y) return [from, to];
+  const x = snap((from.x + to.x) / 2, free), y = snap((from.y + to.y) / 2, free);
+  return horizontalSide(side) ? [from, { x: from.x, y }, { x: to.x, y }, to]
+    : [from, { x, y: from.y }, { x, y: to.y }, to];
+}
+
+function manualPath(from, bends, to, side) {
+  const points = [from];
+  for (const [index, next] of [...bends, to].entries()) {
+    const previous = points.at(-1);
+    if (previous.x !== next.x && previous.y !== next.y) {
+      const verticalFirst = index === 0 && horizontalSide(side);
+      points.push(verticalFirst ? { x: previous.x, y: next.y } : { x: next.x, y: previous.y });
+    }
+    points.push(next);
+  }
+  return points;
 }
 
 function facing(node, target, offset) {
@@ -43,37 +138,43 @@ export function timeBase(from, to) {
 
 export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceIndex = 0, obstacles = []) {
   const route = link.route ?? emptyRoute();
+  const free = route.free === true;
   if (message(link.kind) && participant(from) && participant(to)) {
-    const y = timeBase(from, to) + (route.messageOffset ?? (sequenceIndex * 38 + 20));
+    const base = timeBase(from, to);
+    const y = Math.max(free ? base : gridCeil(base), snap(base + (route.messageOffset ?? (sequenceIndex * 44 + 22)), free));
     const source = { x: center(from).x, y }, target = { x: center(to).x, y };
     if (from === to) {
-      target.y += 27;
-      return { points: [source, { x: source.x + 40, y }, { x: source.x + 40, y: target.y }, target], sequence: true };
+      target.y += free ? 27 : gridStep;
+      const loop = free ? source.x + 40 : gridCeil(source.x + 33);
+      return { points: [source, { x: loop, y }, { x: loop, y: target.y }, target], sequence: true };
     }
     return { points: [source, target], sequence: true };
   }
   const mode = typeof orthogonal === 'string' ? orthogonal : orthogonal ? 'orthogonal' : 'straight';
   const bends = route.points ?? [];
-  const source = sidePoint(from, route.source ?? (from === to && !bends.length
-    ? { side: 'right', ratio: .34 } : facing(from, bends[0] ?? center(to), offset)));
-  const target = sidePoint(to, route.target ?? (from === to && !bends.length
-    ? { side: 'right', ratio: .72 } : facing(to, bends.at(-1) ?? center(from), offset)));
-  if (bends.length) return { points: [source, ...bends, target] };
-  if (from === to) {
-    const outside = from.x + from.width + 38;
-    return { points: [source, { x: outside, y: source.y }, { x: outside, y: target.y }, target] };
-  }
-  if (mode === "straight") return { points: [source, target] };
-  if (mode === "smart" || mode === "smooth") {
-    return { points: smartRoute(source, target, obstacles.filter(node => node.id !== from.id && node.id !== to.id
+  const sourceAnchor = route.source ?? (from === to && !bends.length
+    ? { side: 'right', ratio: .27 } : facing(from, bends[0] ?? center(to), offset));
+  const targetAnchor = route.target ?? (from === to && !bends.length
+    ? { side: 'right', ratio: .69 } : facing(to, bends.at(-1) ?? center(from), offset));
+  const source = sidePoint(from, sourceAnchor), target = sidePoint(to, targetAnchor);
+  if (free && bends.length || mode === 'straight' && from !== to) return { points: [source, ...bends, target] };
+  const sourceLead = sourceAnchor.free ? [source] : lead(source, sourceAnchor.side);
+  const targetLead = targetAnchor.free ? [target] : lead(target, targetAnchor.side);
+  const start = sourceLead.at(-1), end = targetLead.at(-1);
+  let points;
+  if (bends.length) {
+    points = manualPath(start, bends.map(point => ({ x: snap(point.x), y: snap(point.y) })), end, sourceAnchor.side);
+  } else if (from === to) {
+    const outside = gridCeil(from.x + from.width + 2 * gridStep);
+    points = [start, { x: outside, y: start.y }, { x: outside, y: end.y }, end];
+  } else if (mode === 'smart' || mode === 'smooth') {
+    points = smartRoute(start, end, obstacles.filter(node => node.id !== from.id && node.id !== to.id
       && !(source.x > node.x && source.x < node.x + node.width && source.y > node.y && source.y < node.y + node.height)
-      && !(target.x > node.x && target.x < node.x + node.width && target.y > node.y && target.y < node.y + node.height))) };
+      && !(target.x > node.x && target.x < node.x + node.width && target.y > node.y && target.y < node.y + node.height)), free);
+  } else {
+    points = manhattan(start, end, sourceAnchor.side, free);
   }
-  const vertical = Math.abs(source.x - target.x) < Math.abs(source.y - target.y);
-  const x = (source.x + target.x) / 2;
-  const y = (source.y + target.y) / 2;
-  return { points: simplify(vertical ? [source, { x: source.x, y }, { x: target.x, y }, target]
-    : [source, { x, y: source.y }, { x, y: target.y }, target]) };
+  return { points: simplify([...sourceLead, ...points, ...targetLead.reverse()]) };
 }
 
 export function midpoint(points) {
@@ -104,17 +205,19 @@ export function nearestSegment(points, position) {
 
 export function resizeNode(node, before, direction, pointer, free, children) {
   const x = before.x, y = before.y, right = x + before.width, bottom = y + before.height;
-  const minWidth = node.kind === 'Activation' ? 12 : 42;
-  const minHeight = participant(node) && node.kind !== 'Activation' ? 85 : 34;
+  const minimum = value => free ? value : gridCeil(value);
+  const minWidth = minimum(node.kind === 'Activation' ? 12 : 42);
+  const minHeight = minimum(participant(node) && node.kind !== 'Activation' ? 85 : 34);
   let left = direction.includes('w') ? Math.min(snap(pointer.x, free), right - minWidth) : x;
   let top = direction.includes('n') ? Math.min(snap(pointer.y, free), bottom - minHeight) : y;
   let endX = direction.includes('e') ? Math.max(snap(pointer.x, free), x + minWidth) : right;
   let endY = direction.includes('s') ? Math.max(snap(pointer.y, free), y + minHeight) : bottom;
   for (const child of children) {
-    left = Math.min(left, child.x - 12);
-    top = Math.min(top, child.y - 24);
-    endX = Math.max(endX, child.x + child.width + 12);
-    endY = Math.max(endY, child.y + child.height + 12);
+    if (child.kind.endsWith('BoundaryEvent') && node.family === 'activity') continue;
+    left = Math.min(left, free ? child.x - 12 : gridFloor(child.x - 12));
+    top = Math.min(top, free ? child.y - 24 : gridFloor(child.y - 24));
+    endX = Math.max(endX, free ? child.x + child.width + 12 : gridCeil(child.x + child.width + 12));
+    endY = Math.max(endY, free ? child.y + child.height + 12 : gridCeil(child.y + child.height + 12));
   }
   Object.assign(node, { x: left, y: top, width: endX - left, height: endY - top });
 }

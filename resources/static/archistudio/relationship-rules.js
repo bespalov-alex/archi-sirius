@@ -6,23 +6,41 @@ const cross = [
   ['CrossTrigger', 'Инициирует'], ['CrossNotationLink', 'Общая связь между нотациями'], ['Association', 'Ассоциация']
 ];
 const association = ['Association', 'Ассоциация'];
-const data = new Set(['DataObjectReference', 'DataStoreReference']);
-const scope = new Set(['Pool', 'Lane', 'Group', 'TextAnnotation']);
-const isMessageEndpoint = node => node.kind === 'Pool' || ['activity', 'event'].includes(node.family);
+const data = new Set(['DataObjectReference', 'CollectionDataObject', 'DataStoreReference', 'DataInput', 'DataOutput']);
+const scope = new Set(['Pool', 'BlackBoxPool', 'Lane', 'Group', 'TextAnnotation', 'Message', 'Conversation', 'SubConversation', 'CallConversation']);
+const poolKind = kind => kind === 'Pool' || kind === 'BlackBoxPool';
+const isMessageEndpoint = node => poolKind(node.kind) || ['activity', 'event'].includes(node.family);
 const archiType = kind => ['AndJunction', 'OrJunction'].includes(kind) ? 'Junction' : kind;
 
-export function relationshipChoices(source, target, catalog) {
+export function relationshipChoices(source, target, catalog, nodes = []) {
   if (!source?.family || !target?.family) return [association];
   const from = notation(source.family), to = notation(target.family);
+  if (from === 'free' || to === 'free') return [association];
   if (from !== to) return cross;
   if (from === 'sequence') return participant(source) && participant(target)
     ? catalog.sequenceLinks.map(kind => [kind, title(kind)]) : [association];
   if (from === 'bpmn') {
     const choices = [];
-    if (!data.has(source.kind) && !data.has(target.kind) && !scope.has(source.kind) && !scope.has(target.kind)
-        && source.kind !== 'EndEvent' && !['StartEvent', 'BoundaryEvent'].includes(target.kind)) choices.push('SequenceFlow');
-    if (isMessageEndpoint(source) && isMessageEndpoint(target) && source.id !== target.id) choices.push('MessageFlow');
-    if (data.has(source.kind) && target.family === 'activity' || source.family === 'activity' && data.has(target.kind)) choices.push('DataAssociation');
+    const byId = new Map(nodes.map(node => [node.id, node]));
+    const pool = item => {
+      for (let current = item; current; current = byId.get(current.parent)) if (poolKind(current.kind)) return current.id;
+      return null;
+    };
+    const a = source.kind, b = target.kind;
+    const sourcePool = pool(source), targetPool = pool(target);
+    const samePool = sourcePool && sourcePool === targetPool;
+    if (!data.has(a) && !data.has(b) && !scope.has(a) && !scope.has(b)
+        && !a.endsWith('EndEvent') && !b.endsWith('StartEvent') && !b.endsWith('BoundaryEvent')
+        && (!sourcePool || !targetPool || samePool)) {
+      choices.push('SequenceFlow');
+      if (source.family === 'activity' || ['ExclusiveGateway', 'InclusiveGateway', 'ComplexGateway'].includes(a)) {
+        choices.push('ConditionalSequenceFlow', 'DefaultSequenceFlow');
+      }
+    }
+    if (isMessageEndpoint(source) && isMessageEndpoint(target) && source.id !== target.id && !samePool
+        && !a.endsWith('StartEvent') && !b.endsWith('EndEvent')) choices.push('MessageFlow');
+    if (data.has(a) && target.family === 'activity' || source.family === 'activity' && data.has(b)) choices.push('DataAssociation');
+    if (a.endsWith('Conversation') && poolKind(b) || b.endsWith('Conversation') && poolKind(a)) choices.push('ConversationLink');
     return [...choices.map(kind => [kind, title(kind)]), association];
   }
   const matrix = catalog.matrix;
@@ -37,7 +55,7 @@ const equivalents = {
   Assignment: ['Serving', 'Realization'], Realization: ['Assignment', 'Serving', 'Implements'],
   Serving: ['Assignment', 'Supports'], Access: ['DataAssociation'],
   Triggering: ['Flow', 'SequenceFlow', 'CrossTrigger'], Flow: ['Triggering', 'SequenceFlow', 'MessageFlow'],
-  SequenceFlow: ['Flow', 'Triggering'], MessageFlow: ['Flow', 'AsynchronousMessage'], DataAssociation: ['Access'],
+  SequenceFlow: ['Flow', 'Triggering'], ConditionalSequenceFlow: ['SequenceFlow'], DefaultSequenceFlow: ['SequenceFlow'], MessageFlow: ['Flow', 'AsynchronousMessage'], DataAssociation: ['Access'],
   SynchronousMessage: ['AsynchronousMessage', 'MessageFlow'], AsynchronousMessage: ['SynchronousMessage', 'MessageFlow'],
   Implements: ['Realization'], Supports: ['Serving'], CrossTrigger: ['Triggering', 'SequenceFlow']
 };

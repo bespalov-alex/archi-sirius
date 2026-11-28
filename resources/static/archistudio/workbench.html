@@ -14,8 +14,9 @@
   <label class="project-label">Проект <select id="projects" aria-label="Проект"></select></label>
   <button id="new-project" class="top-icon" title="Новый проект" aria-label="Новый проект">＋</button>
   <div class="top-actions">
-    <label class="file-action">Импорт XML / Archi<input type="file" id="xml-file" accept=".archimate,.xml,application/xml,text/xml"></label>
-    <label class="file-action">Открыть файл<input type="file" id="model-file" accept=".archisirius,.archimate,.xml,.json,application/json,application/xml,text/xml"></label>
+    <label class="file-action">Импорт XML / Archi / Draw.io<input type="file" id="xml-file" accept=".archimate,.xml,.drawio,application/xml,text/xml"></label>
+    <label class="file-action">Открыть файл<input type="file" id="model-file" accept=".archisirius,.archimate,.xml,.drawio,.json,application/json,application/xml,text/xml"></label>
+    <button id="examples">Примеры</button>
     <button id="save-changes" title="Сохранить изменения (⌘S)">Сохранить</button>
     <button id="save-model">Файл модели</button>
     <button id="export-png" class="primary">Экспорт PNG</button>
@@ -30,7 +31,7 @@
     <section class="palette">
       <div class="panel-header"><h2>Палитра</h2></div>
       <div class="segmented" id="palette-tabs" aria-label="Нотация палитры">
-        <button data-mode="archimate" aria-pressed="true">ArchiMate</button><button data-mode="bpmn" aria-pressed="false">BPMN</button><button data-mode="sequence" aria-pressed="false">Sequence</button>
+        <button data-mode="archimate" aria-pressed="true">ArchiMate</button><button data-mode="bpmn" aria-pressed="false">BPMN</button><button data-mode="sequence" aria-pressed="false">Sequence</button><button data-mode="free" aria-pressed="false">Draw.io</button>
       </div>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="palette-search" type="search" placeholder="Найти тип элемента" aria-label="Найти тип элемента"></label>
       <div id="palette-list" class="palette-list"></div>

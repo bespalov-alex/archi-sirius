@@ -71,8 +71,8 @@ public class WorkbenchController {
         }
         var name = file.getOriginalFilename();
         if (name == null || name.isBlank()) name = "Imported model";
-        if ("xml".equals(format)) {
-            return dispatch(context, new Workbench.Input(UUID.randomUUID(), "xml", null, null, null, file.getBytes(), name), true);
+        if ("xml".equals(format) || "drawio".equals(format)) {
+            return dispatch(context, new Workbench.Input(UUID.randomUUID(), format, null, null, null, file.getBytes(), name), true);
         }
         if ("model".equals(format)) {
             Workbench.ModelFile model;

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { deflateRawSync } from 'node:zlib';
+import { relationshipChoices } from '../resources/static/archistudio/relationship-rules.js';
+import { gridPorts, gridStep, linkGeometry, nearestSide, sidePoint } from '../resources/static/archistudio/geometry.js';
 import { arrange, depths } from '../resources/static/archistudio/diagram.js';
 const [, , origin, fixture] = process.argv;
 
@@ -56,7 +59,7 @@ sheet.nodes.push(nested);
 const add = {
     id: crypto.randomUUID(), name: '', documentation: '', externalId: '', kind: 'Aggregation',
     source: parent.id, target: nested.id, nested: true, details: null,
-    route: { points: [{ x: 210, y: 305 }], source: { side: 'bottom', ratio: .6 }, target: null, messageOffset: null }
+    route: { points: [{ x: 210, y: 305 }], source: { side: 'bottom', ratio: .6, free: false }, target: null, messageOffset: null, free: false }
 };
 sheet.links.push(add);
 sheet.appearance.captions = false;
@@ -152,3 +155,84 @@ const draftResult = await json(context + '/commit', 'POST', { active: draftId, u
 const savedDraft = draftResult.sheets.find(sheet => sheet.id === draftId);
 assert(savedDraft?.modelId && !savedDraft.modelId.startsWith('draft:'));
 console.log('Verified atomic draft commits, folders, multiline labels, edge endpoints, relationship validation and 130 levels of nesting.');
+
+const eventTypes = catalog.groups.find(group => group.key === 'event').types;
+for (const event of ['StartEvent', 'MessageStartEvent', 'ErrorStartEvent', 'NonInterruptingTimerStartEvent',
+    'LinkIntermediateCatchEvent', 'EscalationIntermediateThrowEvent', 'ErrorBoundaryEvent',
+    'NonInterruptingTimerBoundaryEvent', 'EndEvent', 'ErrorEndEvent', 'CancelEndEvent', 'TerminateEndEvent']) {
+    assert(eventTypes.includes(event), event);
+}
+
+const sourceBox = { id: 'source', x: 22, y: 44, width: 132, height: 66 };
+const targetBox = { id: 'target', x: 286, y: 132, width: 132, height: 66 };
+const obstacle = { id: 'obstacle', x: 198, y: 44, width: 66, height: 132 };
+assert.equal(gridPorts(sourceBox, 'top').length, 7);
+assert.equal(gridPorts(sourceBox, 'left').length, 4);
+const snapped = nearestSide(sourceBox, { x: 154, y: 83 });
+assert.deepEqual(sidePoint(sourceBox, snapped), { x: 154, y: 88 });
+const pixel = nearestSide(sourceBox, { x: 154, y: 83 }, true);
+assert.deepEqual(sidePoint(sourceBox, pixel), { x: 154, y: 83 });
+function assertGridRoute(points) {
+    for (const [index, point] of points.entries()) {
+        assert.equal(point.x % gridStep, 0);
+        assert.equal(point.y % gridStep, 0);
+        if (index) assert(point.x === points[index - 1].x || point.y === points[index - 1].y);
+    }
+}
+assertGridRoute(linkGeometry({ kind: 'Association' }, sourceBox, targetBox, 'smart', 0, 0, [obstacle]).points);
+const points = [{ x: 207, y: 119 }, { x: 227, y: 93 }];
+assertGridRoute(linkGeometry({ route: { points } }, sourceBox, targetBox, 'orthogonal').points);
+assert.deepEqual(linkGeometry({ route: { points, free: true } }, sourceBox, targetBox, 'orthogonal').points.slice(1, 3), points);
+const withLegacyBounds = linkGeometry({}, { ...sourceBox, x: 26, y: 47 }, targetBox, 'smart').points;
+assert(withLegacyBounds.slice(1).every((point, i) => point.x === withLegacyBounds[i].x || point.y === withLegacyBounds[i].y));
+
+const drawioFixture = await readFile(new URL('../examples/architecture.drawio', import.meta.url), 'utf8');
+const graph = '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="plain" value="Compressed page" vertex="1" parent="1"><mxGeometry x="10" y="20" width="70" height="30" as="geometry"/></mxCell></root></mxGraphModel>';
+const encodedPage = deflateRawSync(encodeURIComponent(graph)).toString('base64');
+const multiview = drawioFixture.replace('</mxfile>', '<diagram id="compressed" name="Compressed view">' + encodedPage + '</diagram></mxfile>');
+const drawio = await upload(context, 'drawio', 'architecture.drawio', multiview);
+const diagram = drawio.sheets.find(item => item.id === drawio.active);
+const diagramPage = drawio.sheets.find(item => item.modelId === diagram.modelId && item.id !== diagram.id);
+const byExternal = new Map(diagram.nodes.map(item => [item.externalId, item]));
+const connections = new Map(diagram.links.map(item => [item.externalId, item]));
+assert.equal(diagramPage.name, 'Compressed view');
+assert.equal(diagramPage.nodes[0].name, 'Compressed page');
+assert.equal(byExternal.get('actor').kind, 'BusinessActor');
+assert.equal(byExternal.get('actor').name, 'Customer\nservice');
+assert(byExternal.get('actor').details.properties.some(({ key, value }) => key === 'owner' && value === 'Commerce'));
+assert.equal(byExternal.get('proc').kind, 'BusinessProcess');
+assert.equal(byExternal.get('circle').parent, byExternal.get('group').id);
+assert.equal(byExternal.get('circle').x, 584);
+assert.equal(byExternal.get('circle').y, 104);
+assert.equal(byExternal.get('unknown').kind, 'RoundedRectangle');
+assert.equal(byExternal.get('active').kind, 'Activation');
+assert.equal(connections.get('assignment').kind, 'Assignment');
+assert.equal(connections.get('assignment').route.free, true);
+assert.deepEqual(connections.get('assignment').route.points, [{ x: 250, y: 64 }, { x: 250, y: 85 }]);
+assert.equal(connections.get('msg').kind, 'SynchronousMessage');
+assert.equal(connections.get('msg').route.messageOffset, 13);
+assert.equal(connections.get('feedback').kind, 'ReturnMessage');
+assert.equal(connections.get('cross').target, connections.get('msg').id);
+assert.equal((await upload(context, 'xml', 'diagram.xml', graph)).report[0], 'Draw.io: 1 pages.');
+
+const examples = await json('/archistudio/examples.json');
+catalog.matrix = await json('/archistudio/relationships.json');
+assert.deepEqual(examples.map(item => item.id), ['archimate', 'bpmn', 'sequence', 'mixed']);
+for (const example of examples) {
+    const result = await upload(context, 'model', example.name + '.archisirius', JSON.stringify(example.model));
+    const importedExample = result.sheets.find(item => item.id === result.active);
+    const original = example.model.sheets[0];
+    assert.equal(importedExample.name, original.name);
+    assert.equal(importedExample.nodes.length, original.nodes.length);
+    assert.equal(importedExample.links.length, original.links.length);
+    const nodes = new Map(importedExample.nodes.map(node => [node.id, node]));
+    for (const edge of importedExample.links) {
+        const options = relationshipChoices(nodes.get(edge.source), nodes.get(edge.target), catalog, importedExample.nodes);
+        assert(options.some(([type]) => type === edge.kind), example.id + ' ' + edge.kind);
+    }
+}
+assert.equal(new Set(examples[0].model.sheets[0].nodes.map(node => node.family)).size, 7);
+assert(examples[1].model.sheets[0].nodes.filter(node => node.kind === 'Lane').length >= 4);
+assert(examples[2].model.sheets[0].links.some(link => link.kind === 'ReturnMessage'));
+assert(examples[3].model.sheets[0].links.some(link => link.kind === 'Trace'));
+console.log('Verified grid ports and orthogonal routing, BPMN event variants, Draw.io XML and compressed pages, and four example models.');

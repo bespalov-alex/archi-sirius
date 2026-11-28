@@ -4,6 +4,7 @@ import { emptyRoute, gridStep, message, midpoint, nearestSegment, nearestSide, r
 import { controls } from './editor-controls.js';
 import { compatibleType, relationshipChoices } from './relationship-rules.js';
 import { simplify } from './routing.js';
+import { eventSpec } from './bpmn.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('diagram');
@@ -331,8 +332,13 @@ async function openFile(control, format) {
   const file = control.files[0];
   if (!file) return;
   control.value = '';
-  if (/\.(archimate|xml)$/i.test(file.name)) format = 'xml';
-  if (!state.project) await createProject(file.name.replace(/\.[^.]+$/, '') || 'Импорт', false);
+  if (/\.drawio$/i.test(file.name)) format = 'drawio';
+  else if (/\.(archimate|xml)$/i.test(file.name)) format = 'xml';
+  await importModel(file, format, file.name.replace(/\.[^.]+$/, '') || 'Импорт');
+}
+
+async function importModel(file, format, name) {
+  if (!state.project) await createProject(name, false);
   state.busy = true;
   render();
   try {
@@ -345,13 +351,28 @@ async function openFile(control, format) {
     if (format === 'model') notice('Модель загружена в текущий проект.');
     else {
       const warnings = result.report.slice(1).filter(line => !line.startsWith('Sirius Web arranges'));
-      notice('Модель ArchiMate импортирована.' + (warnings.length ? '\n' + warnings.slice(0, 4).join('\n') : ''), warnings.length > 0);
+      const summary = result.report[0]?.startsWith('Draw.io:') ? 'Схема Draw.io импортирована.' : 'Модель ArchiMate импортирована.';
+      notice(summary + (warnings.length ? '\n' + warnings.slice(0, 4).join('\n') : ''), warnings.length > 0);
     }
   } finally {
     state.busy = false;
     render();
   }
 }
+$('examples').onclick = run(async () => {
+  const examples = await request('/archistudio/examples.json');
+  if (dialog.open || state.busy) return;
+  const choice = select(examples.map(example => [example.id, example.name]), examples[0].id, 'example');
+  const description = html('p', examples[0].description, { class: 'quiet' });
+  const selectedExample = () => examples.find(example => example.id === choice.value);
+  choice.onchange = () => { description.textContent = selectedExample().description; };
+  showDialog('Примеры моделей', [field('Пример', choice), description], async () => {
+    const example = selectedExample();
+    const file = new File([JSON.stringify(example.model)], filename(example.name) + '.archisirius', { type: 'application/json' });
+    await importModel(file, 'model', example.name);
+  }, 'Открыть');
+});
+
 async function saveFile(blob, name) {
   const native = window.webkit?.messageHandlers?.saveExport;
   if (native) {
@@ -393,7 +414,7 @@ function renderProjects() {
   $('projects').replaceChildren(...options);
   if (state.project) $('projects').value = state.project.id;
 }
-const sectionNames = { views: 'Views', archimate: 'ArchiMate', bpmn: 'BPMN', sequence: 'Sequence' };
+const sectionNames = { views: 'Views', archimate: 'ArchiMate', bpmn: 'BPMN', sequence: 'Sequence', free: 'Draw.io' };
 const defaultArchimateFolders = {
   strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology',
   motivation: 'Motivation', migration: 'Implementation & Migration', other: 'Other'
@@ -568,6 +589,15 @@ function paletteItem(kind, family, label, handler, className) {
   item.append(glyph(kind, family), html('span', label));
   return item;
 }
+const expandedEventPhases = new Set(['StartEvent']);
+const eventPhases = {
+  StartEvent: 'Начало',
+  IntermediateCatchEvent: 'Промежуточные принимающие',
+  IntermediateThrowEvent: 'Промежуточные отправляющие',
+  BoundaryEvent: 'Граничные',
+  EndEvent: 'Завершение'
+};
+
 function renderPalette() {
   if (!state.catalog) return;
   const query = $('palette-search').value.toLowerCase().trim();
@@ -578,7 +608,22 @@ function renderPalette() {
     if (!matches.length) continue;
     const details = html('details', null, { open: '' });
     details.append(html('summary', familyLabel(group.key)));
+    const phaseSections = new Map();
     for (const kind of matches) {
+      let section = details;
+      const phase = group.key === 'event' ? eventSpec(kind)?.phase : null;
+      if (phase) {
+        if (!phaseSections.has(phase)) {
+          const wrapper = html('details', null, { class: 'event-phase' });
+          wrapper.open = !!query || expandedEventPhases.has(phase);
+          const heading = html('summary', eventPhases[phase]);
+          heading.onclick = () => wrapper.open ? expandedEventPhases.delete(phase) : expandedEventPhases.add(phase);
+          wrapper.append(heading);
+          details.append(wrapper);
+          phaseSections.set(phase, wrapper);
+        }
+        section = phaseSections.get(phase);
+      }
       const item = paletteItem(kind, group.key, title(kind), () => {
         if (!canEdit()) return;
         state.tool = { kind, family: group.key };
@@ -591,7 +636,7 @@ function renderPalette() {
         event.dataTransfer.setData('application/x-archisirius-element', JSON.stringify({ kind, family: group.key }));
         event.dataTransfer.effectAllowed = 'copy';
       };
-      details.append(item);
+      section.append(item);
     }
     visible.push(details);
   }
@@ -622,7 +667,7 @@ function renderNavigator() {
   const query = $('navigator-search').value.trim().toLowerCase();
   const seen = new Set();
   const groups = [];
-  for (const [mode, family] of [['ArchiMate', 'archimate'], ['BPMN', 'bpmn'], ['Sequence', 'sequence']]) {
+  for (const [mode, family] of [['ArchiMate', 'archimate'], ['BPMN', 'bpmn'], ['Sequence', 'sequence'], ['Draw.io', 'free']]) {
     const section = html('details', null, { open: '' });
     section.append(html('summary', mode));
     const nodes = state.sheet.nodes.filter(node => notation(node.family) === family);
@@ -735,7 +780,7 @@ function changeEntityType(node, kind) {
     }
     const endpoints = new Map(sheet.nodes.map(item => [item.id, item]));
     for (const link of sheet.links.filter(link => affected.has(link.source) || affected.has(link.target))) {
-      const compatible = compatibleType(link.kind, relationshipChoices(endpoints.get(link.source), endpoints.get(link.target), state.catalog));
+      const compatible = compatibleType(link.kind, relationshipChoices(endpoints.get(link.source), endpoints.get(link.target), state.catalog, sheet.nodes));
       if (compatible && compatible !== link.kind) {
         link.kind = compatible;
         converted++;
@@ -848,7 +893,7 @@ function renderInspector() {
   if (link) {
     const source = entity(link.source);
     const target = entity(link.target);
-    const choices = relationshipChoices(source, target, state.catalog);
+    const choices = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
     if (!choices.some(([kind]) => kind === link.kind)) choices.unshift([link.kind, title(link.kind)]);
     const kind = select(choices, link.kind, 'relation-kind');
     kind.onchange = () => { link.kind = kind.value; update(); };
@@ -882,7 +927,7 @@ function updateToolbar() {
   $('new-diagram').disabled = state.busy;
   $('projects').disabled = state.busy || !state.projects.length;
   $('new-project').disabled = state.busy;
-  $('xml-file').disabled = $('model-file').disabled = state.busy;
+  $('examples').disabled = $('xml-file').disabled = $('model-file').disabled = state.busy;
   $('connect').setAttribute('aria-pressed', String(state.tool === 'link'));
   $('canvas-instruction').textContent = state.tool === 'link'
     ? state.linkFrom ? 'Выберите целевой элемент' : 'Выберите исходный элемент'
@@ -994,15 +1039,15 @@ function makeLink(source, target, kind, nested = false) {
 function entity(id) {
   return state.sheet.nodes.find(node => node.id === id) ?? state.sheet.links.find(link => link.id === id);
 }
-function connectNodes(source, target, anchor = null, drop = null) {
-  const types = relationshipChoices(source, target, state.catalog);
+function connectNodes(source, target, anchor = null, drop = null, free = false) {
+  const types = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
   if (!types.length) { notice('Для этих объектов нет допустимого типа связи.', true); return; }
   const kind = select(types, types[0][0], 'kind');
   showDialog('Тип связи', [html('p', (caption(source) || title(source.kind)) + ' → ' + (caption(target) || title(target.kind)), { class: 'quiet' }), field('Связь', kind)], values => {
     const link = makeLink(source.id, target.id, String(values.get('kind')));
     if (drop) {
-      if (message(link.kind)) link.route = { ...emptyRoute(), messageOffset: Math.max(0, Math.round(drop.y - timeBase(source, target))) };
-      else if (anchor || target.family) link.route = { ...emptyRoute(), source: anchor, target: target.family ? nearestSide(target, drop) : null };
+      if (message(link.kind)) link.route = { ...emptyRoute(), free, messageOffset: Math.max(0, snap(drop.y, free) - timeBase(source, target)) };
+      else if (anchor || target.family) link.route = { ...emptyRoute(), source: anchor, target: target.family ? nearestSide(target, drop, free) : null };
     }
     state.sheet.links.push(link);
     if (message(link.kind)) extendLifelines(state.sheet);
@@ -1030,7 +1075,7 @@ function nest(nodes, parent, dropped) {
   const kind = select([], '', 'kind');
   function options() {
     const all = nodes.map(node => direction.value === 'out'
-      ? relationshipChoices(parent, node, state.catalog) : relationshipChoices(node, parent, state.catalog));
+      ? relationshipChoices(parent, node, state.catalog, state.sheet.nodes) : relationshipChoices(node, parent, state.catalog, state.sheet.nodes));
     const common = all[0].filter(([id]) => all.every(choices => choices.some(([value]) => id === value)));
     kind.replaceChildren(...[['', 'Только визуальное вложение'], ...common].map(([id, label]) => html('option', label, { value: id })));
   }
@@ -1046,7 +1091,11 @@ function nest(nodes, parent, dropped) {
     for (const node of nodes) {
       node.parent = parent.id;
       const point = dropped.get(node.id);
-      moveBranch(state.sheet, node.id, point.x + dx - node.x, point.y + dy - node.y);
+      if (node.kind.endsWith('BoundaryEvent') && parent.family === 'activity') {
+        const at = { x: point.x + node.width / 2, y: point.y + node.height / 2 };
+        const port = sidePoint(parent, nearestSide(parent, at));
+        moveBranch(state.sheet, node.id, port.x - node.width / 2 - node.x, port.y - node.height / 2 - node.y);
+      } else moveBranch(state.sheet, node.id, point.x + dx - node.x, point.y + dy - node.y);
       expandContainers(state.sheet, node.id);
       const relationship = String(values.get('kind'));
       if (relationship) {
@@ -1113,8 +1162,10 @@ function startRoute(event, element, link) {
   const data = element.dataset;
   const anchor = data.routeAnchor;
   const edit = data.bend != null ? Number(data.bend) : null;
-  const index = data.insertBend == null ? nearestSegment(layout.points, modelPoint(event)) : Number(data.insertBend);
-  const points = structuredClone(link.route?.points?.length ? link.route.points : layout.points.slice(1, -1));
+  const explicit = link.route?.points ?? [];
+  const path = explicit.length ? [layout.points[0], ...explicit, layout.points.at(-1)] : layout.points;
+  const index = nearestSegment(path, modelPoint(event));
+  const points = structuredClone(explicit.length ? explicit : path.slice(1, -1));
   pointerEdit(event, 'route', { link, source: layout.from, target: layout.to, before, anchor, edit, index, points, sequence: layout.sequence });
 }
 
@@ -1140,12 +1191,23 @@ canvas.onpointerdown = event => {
       pointerEdit(event, 'resize', { node, before, direction: target.dataset.resize,
         children: state.sheet.nodes.filter(item => item.parent === node.id) });
     } else if (target.dataset.connectSide) {
-      const anchor = { side: target.dataset.connectSide, ratio: Number(target.dataset.connectRatio) };
+      const anchor = { side: target.dataset.connectSide, ratio: Number(target.dataset.connectRatio), free: event.altKey };
       const origin = sidePoint(node, anchor);
       pointerEdit(event, 'connect', { node, anchor, origin, pointerPosition: origin });
       renderCanvas();
     }
     return;
+  }
+  if (canEdit() && !state.tool && event.altKey && nodeId && selection.has(nodeId)) {
+    const node = entity(nodeId);
+    const point = modelPoint(event);
+    const anchor = nearestSide(node, point, true);
+    const origin = sidePoint(node, anchor);
+    if (Math.hypot(origin.x - point.x, origin.y - point.y) * state.camera.zoom <= 9) {
+      pointerEdit(event, 'connect', { node, anchor, origin, pointerPosition: origin });
+      renderCanvas();
+      return;
+    }
   }
   if (canEdit() && !state.tool && handleLink) {
     const link = entity(handleLink);
@@ -1233,15 +1295,20 @@ canvas.onpointermove = event => {
       resizeNode(drag.node, drag.before, drag.direction, point, event.altKey, drag.children);
       break;
     case 'connect':
-      drag.pointerPosition = point;
+      drag.pointerPosition = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
+      drag.free = event.altKey;
       state.hover = hitNodes(point, node => node.id !== drag.node.id)[0]?.id;
       break;
     case 'route': {
       const route = structuredClone(drag.before) ?? emptyRoute();
-      if (drag.sequence) route.messageOffset = Math.max(0, snap(point.y - timeBase(drag.source, drag.target), true));
-      else if (drag.anchor) route[drag.anchor] = nearestSide(drag[drag.anchor], point);
+      if (drag.sequence) {
+        route.free = event.altKey;
+        route.messageOffset = Math.max(0, snap(point.y, event.altKey) - timeBase(drag.source, drag.target));
+      }
+      else if (drag.anchor) route[drag.anchor] = nearestSide(drag[drag.anchor], point, event.altKey);
       else {
         const position = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
+        route.free = event.altKey;
         route.points = structuredClone(drag.points);
         if (drag.edit != null) route.points[drag.edit] = position;
         else route.points.splice(drag.index, 0, position);
@@ -1282,7 +1349,7 @@ function finishPointer(event, cancelled) {
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const edgeId = hit?.closest('[data-link]')?.dataset.link;
     const target = edgeId && edgeId !== drag.node.id ? entity(edgeId) : hitNodes(modelPoint(event), () => true)[0];
-    if (drag.moved && !cancelled && target) connectNodes(drag.node, target, drag.anchor, modelPoint(event));
+    if (drag.moved && !cancelled && target) connectNodes(drag.node, target, drag.anchor, modelPoint(event), event.altKey);
   } else if (drag.type === 'resize') {
     if (cancelled) Object.assign(drag.node, drag.before);
     else if (drag.moved) { expandContainers(state.sheet, drag.node.id); changed(); }
@@ -1290,10 +1357,7 @@ function finishPointer(event, cancelled) {
     if (cancelled) drag.link.route = drag.before;
     else if (drag.moved) {
       if (drag.sequence) extendLifelines(state.sheet);
-      else if (drag.link.route.points?.length) {
-        const layout = state.layouts.get(drag.link.id);
-        if (layout) drag.link.route.points = simplify(layout.points).slice(1, -1);
-      }
+      else if (drag.link.route.points?.length) drag.link.route.points = simplify(drag.link.route.points);
       changed();
     }
   } else if (drag.type === 'move' && drag.moved) {
@@ -1552,7 +1616,7 @@ function pasteNodes(data) {
     if (!origin || !ids.has(origin.source) || !ids.has(origin.target)) continue;
     const link = structuredClone(origin);
     Object.assign(link, { id: crypto.randomUUID(), source: ids.get(origin.source), target: ids.get(origin.target) });
-    const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), state.catalog));
+    const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), state.catalog, state.sheet.nodes));
     if (!kind) continue;
     link.kind = kind;
     for (const point of link.route?.points ?? []) { point.x += shift.x; point.y += shift.y; }

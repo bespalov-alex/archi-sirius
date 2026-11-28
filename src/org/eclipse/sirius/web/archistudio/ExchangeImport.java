@@ -22,13 +22,24 @@ final class ExchangeImport {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     record Imported(List<EObject> sheets, List<String> report) {}
 
-    Imported read(InputStream input) throws IOException, SAXException, ParserConfigurationException {
+    static Element parseXml(InputStream input) throws IOException, SAXException, ParserConfigurationException {
         var factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-        var model = factory.newDocumentBuilder().parse(modelXml(input)).getDocumentElement();
+        return factory.newDocumentBuilder().parse(input).getDocumentElement();
+    }
+
+    Element readRoot(InputStream input) throws IOException, SAXException, ParserConfigurationException {
+        return parseXml(modelXml(input));
+    }
+
+    Imported read(InputStream input) throws IOException, SAXException, ParserConfigurationException {
+        return read(readRoot(input));
+    }
+
+    Imported read(Element model) {
         if (ArchiImport.NAMESPACE.equals(model.getNamespaceURI()) && "model".equals(model.getLocalName())) {
             return new ArchiImport().read(model);
         }

@@ -1,3 +1,5 @@
+import { gridCeil, gridFloor, gridStep, snap } from './lattice.js';
+
 function length(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
 function collision(a, b, box) {
   return a.x === b.x ? a.x > box.left && a.x < box.right &&
@@ -11,13 +13,14 @@ export function simplify(points) {
     const last = result.at(-1);
     if (last?.x === point.x && last?.y === point.y) continue;
     const previous = result.at(-2);
-    if (previous && ((previous.x === last.x && last.x === point.x) || (previous.y === last.y && last.y === point.y))) result.pop();
+    if (previous && ((previous.x === last.x && last.x === point.x) || (previous.y === last.y && last.y === point.y))
+        && (last.x - previous.x) * (point.x - last.x) + (last.y - previous.y) * (point.y - last.y) >= 0) result.pop();
     result.push(point);
   }
   return result;
 }
 
-export function smartRoute(from, to, obstacles) {
+export function smartRoute(from, to, obstacles, free = false) {
   const pad = 12;
   const area = { left: Math.min(from.x, to.x), right: Math.max(from.x, to.x),
     top: Math.min(from.y, to.y), bottom: Math.max(from.y, to.y) };
@@ -25,11 +28,11 @@ export function smartRoute(from, to, obstacles) {
     top: node.y - pad, bottom: node.y + node.height + pad }))
     .filter(box => box.left <= area.right + 160 && box.right >= area.left - 160 && box.top <= area.bottom + 160 && box.bottom >= area.top - 160)
     .slice(0, 36);
-  const x = new Set([(from.x + to.x) / 2, from.x, to.x, area.left - 18, area.right + 18]);
-  const y = new Set([(from.y + to.y) / 2, from.y, to.y, area.top - 18, area.bottom + 18]);
+  const x = new Set([snap((from.x + to.x) / 2, free), from.x, to.x, free ? area.left - 18 : gridFloor(area.left - gridStep), free ? area.right + 18 : gridCeil(area.right + gridStep)]);
+  const y = new Set([snap((from.y + to.y) / 2, free), from.y, to.y, free ? area.top - 18 : gridFloor(area.top - gridStep), free ? area.bottom + 18 : gridCeil(area.bottom + gridStep)]);
   for (const box of nearby) {
-    x.add(box.left - 1); x.add(box.right + 1);
-    y.add(box.top - 1); y.add(box.bottom + 1);
+    x.add(free ? box.left - 1 : gridFloor(box.left)); x.add(free ? box.right + 1 : gridCeil(box.right));
+    y.add(free ? box.top - 1 : gridFloor(box.top)); y.add(free ? box.bottom + 1 : gridCeil(box.bottom));
   }
   const candidates = [];
   for (const column of x) candidates.push([from, { x: column, y: from.y }, { x: column, y: to.y }, to]);
@@ -38,7 +41,13 @@ export function smartRoute(from, to, obstacles) {
     const previous = route[index];
     return total + length(previous, point) + 6 + nearby.filter(box => collision(previous, point, box)).length * 100000;
   }, 0);
-  return candidates.map(simplify).reduce((best, route) => score(route) < score(best) ? route : best);
+  let best, bestScore = Infinity;
+  for (const candidate of candidates) {
+    const route = simplify(candidate);
+    const value = score(route);
+    if (value < bestScore) { best = route; bestScore = value; }
+  }
+  return best;
 }
 
 export function routePath(points, smooth) {

@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Architecture and interactions" id="architecture-example">
+    <mxGraphModel grid="1" gridSize="10">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" value="Architecture example" parent="0"/>
+        <object id="actor" label="Customer&lt;br&gt;service" owner="Commerce">
+          <mxCell vertex="1" parent="1" style="shape=mxgraph.archimate3.application;appType=actor;archiType=square;fillColor=#ffff99;align=left;">
+            <mxGeometry x="40" y="37" width="150" height="65" as="geometry"/>
+          </mxCell>
+        </object>
+        <mxCell id="proc" value="Fulfil order" vertex="1" parent="1" style="shape=mxgraph.archimate3.application;appType=proc;archiType=rounded;fillColor=#ffff99;">
+          <mxGeometry x="320" y="42" width="150" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="assignment" value="Owns" edge="1" parent="1" source="actor" target="proc" style="startArrow=oval;endArrow=block;exitX=1;exitY=0.21;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="250" y="64"/>
+              <mxPoint x="250" y="85"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="group" value="Source figures" vertex="1" parent="1" style="group;">
+          <mxGeometry x="534" y="40" width="160" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="circle" value="Approval" vertex="1" parent="group" style="ellipse;fillColor=#e6b8ff;">
+          <mxGeometry x="0.5" y="0.5" width="60" height="42" relative="1" as="geometry">
+            <mxPoint x="-30" y="-21" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="unknown" value="Custom stencil" vertex="1" parent="group" style="shape=mxgraph.custom.foo;rounded=1;">
+          <mxGeometry x="20" y="120" width="120" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="buyer" value="Buyer" vertex="1" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;">
+          <mxGeometry x="40" y="240" width="140" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="service" value="Orders" vertex="1" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;">
+          <mxGeometry x="320" y="240" width="140" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="active" vertex="1" parent="service">
+          <mxGeometry x="64" y="87" width="12" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="msg" value="confirm()" edge="1" parent="1" source="buyer" target="active" style="edgeStyle=sequenceEdgeStyle;endArrow=block;exitX=0.5;exitY=0.4;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="feedback" value="OK" edge="1" parent="1" source="active" target="buyer" style="edgeStyle=sequenceEdgeStyle;endArrow=block;dashed=1;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="cross" value="Trace" edge="1" parent="1" source="proc" target="msg" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -36,8 +36,12 @@ public class Workbench implements IEditingContextEventHandler {
                 String parent, Double x, Double y, Double width, Double height, String presentation, Style style, String concept, Details details) {}
     record Style(String fill, String ink, String font, Integer size, String horizontal, String vertical, Boolean bold) {}
     record Point(Double x, Double y) {}
-    record Anchor(String side, Double ratio) {}
-    record Route(List<Point> points, Anchor source, Anchor target, Double messageOffset) {}
+    record Anchor(String side, Double ratio, Boolean free) {
+        Anchor(String side, Double ratio) { this(side, ratio, null); }
+    }
+    record Route(List<Point> points, Anchor source, Anchor target, Double messageOffset, Boolean free) {
+        Route(List<Point> points, Anchor source, Anchor target, Double messageOffset) { this(points, source, target, messageOffset, null); }
+    }
     record Link(String id, String name, String documentation, String externalId, String kind, String source,
                 String target, boolean nested, Route route, Details details) {}
     record Sheet(String id, String name, String documentation, String externalId, boolean readOnly,
@@ -94,31 +98,21 @@ public class Workbench implements IEditingContextEventHandler {
                     }
                     active = identity.getId(sheet);
                 }
-                case "xml" -> {
-                    var imported = new ExchangeImport().read(new ByteArrayInputStream(request.xml()));
-                    addResource(emf, request.name(), imported.sheets());
-                    active = identity.getId(imported.sheets().getLast());
-                    report = imported.report();
-                }
-                case "open" -> {
-                    var file = request.file();
-                    require(file != null && "archi-sirius".equals(file.format()) && file.version() == 1
-                        && file.sheets() != null && !file.sheets().isEmpty() && file.sheets().size() <= 100,
-                        "Choose an Archi Sirius model file (version 1).");
-                    var models = new LinkedHashMap<String, List<EObject>>();
-                    var names = new HashMap<String, String>();
-                    for (var incoming : file.sheets()) {
-                        validate(incoming);
-                        var sheet = Model.create(Model.SHEET, incoming.name());
-                        apply(sheet, incoming, true);
-                        var key = Objects.toString(incoming.modelId(), "");
-                        models.computeIfAbsent(key, ignored -> new ArrayList<>()).add(sheet);
-                        var modelName = incoming.modelName();
-                        names.putIfAbsent(key, modelName == null || modelName.isBlank() ? request.name() : checked(modelName, 500, "model name"));
+                case "xml", "drawio" -> {
+                    var importer = new ExchangeImport();
+                    var root = importer.readRoot(new ByteArrayInputStream(request.xml()));
+                    if (request.command().equals("drawio") || Set.of("mxfile", "mxGraphModel").contains(root.getTagName())) {
+                        var imported = new DrawioImport().read(root, request.name());
+                        active = openModel(emf, imported.model(), request.name());
+                        report = imported.report();
+                    } else {
+                        var imported = importer.read(root);
+                        addResource(emf, request.name(), imported.sheets());
+                        active = identity.getId(imported.sheets().getLast());
+                        report = imported.report();
                     }
-                    for (var entry : models.entrySet()) addResource(emf, names.get(entry.getKey()), entry.getValue());
-                    active = identity.getId(models.firstEntry().getValue().getFirst());
                 }
+                case "open" -> active = openModel(emf, request.file(), request.name());
                 case "commit" -> {
                     commit(context, emf, roots, request.batch());
                     active = request.sheet();
@@ -150,8 +144,27 @@ public class Workbench implements IEditingContextEventHandler {
         } catch (IllegalArgumentException exception) {
             payload.tryEmitValue(new ErrorPayload(input.id(), exception.getMessage()));
         } catch (IOException | SAXException | ParserConfigurationException exception) {
-            payload.tryEmitValue(new ErrorPayload(input.id(), "Could not read the ArchiMate model file."));
+            payload.tryEmitValue(new ErrorPayload(input.id(), "Could not read the XML model file."));
         }
+    }
+
+    private String openModel(IEMFEditingContext emf, ModelFile file, String defaultName) {
+        require(file != null && "archi-sirius".equals(file.format()) && file.version() == 1
+            && file.sheets() != null && !file.sheets().isEmpty() && file.sheets().size() <= 100,
+            "Choose an Archi Sirius model file (version 1).");
+        var models = new LinkedHashMap<String, List<EObject>>();
+        var names = new HashMap<String, String>();
+        for (var incoming : file.sheets()) {
+            validate(incoming);
+            var sheet = Model.create(Model.SHEET, incoming.name());
+            apply(sheet, incoming, true);
+            var key = Objects.toString(incoming.modelId(), "");
+            models.computeIfAbsent(key, ignored -> new ArrayList<>()).add(sheet);
+            var name = incoming.modelName();
+            names.putIfAbsent(key, name == null || name.isBlank() ? defaultName : checked(name, 500, "model name"));
+        }
+        for (var entry : models.entrySet()) addResource(emf, names.get(entry.getKey()), entry.getValue());
+        return identity.getId(models.firstEntry().getValue().getFirst());
     }
 
     private void commit(IEditingContext context, IEMFEditingContext emf, List<EObject> roots, List<Update> updates) {
@@ -360,7 +373,7 @@ public class Workbench implements IEditingContextEventHandler {
         checked(sheet.externalId(), 500, "diagram identifier");
         validateDetails(sheet.details());
         if (sheet.folders() != null) for (var folder : sheet.folders()) {
-            require(folder != null && folder.section() != null && Set.of("views", "archimate", "bpmn", "sequence").contains(folder.section()),
+            require(folder != null && folder.section() != null && Set.of("views", "archimate", "bpmn", "sequence", "free").contains(folder.section()),
                 "Invalid model folder.");
             validatePath(folder.path());
         }
@@ -464,7 +477,7 @@ public class Workbench implements IEditingContextEventHandler {
             var old = oldLinks.get(link.id());
             if (old != null && old.kind().equals(link.kind()) && old.source().equals(link.source()) && old.target().equals(link.target())
                     && sameKind(oldNodes.get(link.source()), source) && sameKind(oldNodes.get(link.target()), target)) continue;
-            require(rules.allowed(source, target).contains(link.kind()), "Relationship type is not permitted for these endpoints.");
+            require(rules.allowed(source, target, nodes).contains(link.kind()), "Relationship type is not permitted for these endpoints.");
         }
     }
 

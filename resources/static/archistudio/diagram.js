@@ -1,6 +1,8 @@
 import { glyph, isBpmn, notation, svg, title, tone } from './notation.js';
 import { linkGeometry, midpoint, message, participant, snap } from './geometry.js';
 import { routePath } from './routing.js';
+import { bpmnActivityMarker, bpmnContainer, eventSpec } from './bpmn.js';
+import { drawFreeShape, drawioAttributes } from './free-shapes.js';
 
 const GAP = 21;
 export const caption = item => item?.details?.label?.trim() ? item.details.label : item?.name ?? '';
@@ -14,10 +16,13 @@ export function bounds(nodes) {
 }
 export function measure(family, kind) {
   if (kind === 'Lifeline' || kind === 'SequenceActor') return { width: 132, height: 330 };
-  if (kind === 'Activation') return { width: 20, height: 100 };
-  if (kind === 'InteractionFrame') return { width: 290, height: 178 };
-  if (family === 'event' || family === 'gateway' || kind.endsWith('Junction')) return { width: 52, height: 52 };
-  return { width: 132, height: 70 };
+  if (kind === 'Activation') return { width: 22, height: 110 };
+  if (kind === 'InteractionFrame') return { width: 286, height: 176 };
+  if (kind === 'Pool') return { width: 660, height: 308 };
+  if (kind === 'Lane') return { width: 594, height: 132 };
+  if (kind === 'BlackBoxPool') return { width: 440, height: 88 };
+  if (family === 'event' || family === 'gateway' || kind.endsWith('Junction')) return { width: 66, height: 66 };
+  return { width: 132, height: 66 };
 }
 export function normalize(sheet) {
   for (const [index, node] of sheet.nodes.entries()) {
@@ -71,23 +76,41 @@ function marker(id, color, geometry) {
 }
 
 function drawLink(link, appearance, selected, index, sequenceIndex, offset, points) {
-  const color = selected ? '#2a52d0' : '#4c6481';
+  const imported = link.kind === 'Association' ? drawioAttributes(link) : {};
+  const color = selected ? '#2a52d0' : /^#[0-9a-f]{6}$/i.test(imported.strokeColor) ? imported.strokeColor : '#4c6481';
   const d = routePath(points, routing(appearance) === 'smooth' && !message(link.kind));
   const mid = midpoint(points);
   const group = svg('g', { 'data-link': link.id, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (caption(link) ? ': ' + caption(link) : '') });
   const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': selected ? 2.8 : 1.65 });
   const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements'];
-  if (dashed.includes(link.kind)) path.setAttribute('stroke-dasharray', '6 4');
-  if (link.kind === 'DataAssociation') path.setAttribute('stroke-dasharray', '2 4');
+  if (dashed.includes(link.kind) || imported.dashed === '1') path.setAttribute('stroke-dasharray', '6 4');
+  if (link.kind === 'DataAssociation' || link.kind === 'ConversationLink') path.setAttribute('stroke-dasharray', '2 4');
   const shapeId = 'marker-' + index;
   const diamond = ['Composition', 'Aggregation'].includes(link.kind);
-  const triangle = ['Realization', 'Specialization', 'MessageFlow', 'Triggering', 'Flow', 'SequenceFlow', 'Assignment', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
-  const solid = ['Triggering', 'Flow', 'SequenceFlow', 'Assignment', 'Composition', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
+  const triangle = ['Realization', 'Specialization', 'MessageFlow', 'Triggering', 'Flow', 'SequenceFlow', 'ConditionalSequenceFlow', 'DefaultSequenceFlow', 'Assignment', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
+  const importedArrow = /^(?:classic|block|open)/.test(imported.endArrow);
+  const solid = ['Triggering', 'Flow', 'SequenceFlow', 'ConditionalSequenceFlow', 'DefaultSequenceFlow', 'Assignment', 'Composition', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
   const open = ['Serving', 'Access', 'Influence', 'DataAssociation', 'AsynchronousMessage', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements', 'CrossTrigger'].includes(link.kind);
-  if (diamond || triangle || open) {
-    const d = diamond ? 'M0 5 4.5 1 9 5 4.5 9Z' : open ? 'M0 1 9 5 0 9' : 'M0 1 9 5 0 9Z';
-    group.append(marker(shapeId, color, { d, fill: solid ? color : open ? 'none' : '#fff' }));
+  const hollowArrow = open || importedArrow && imported.endArrow.startsWith('open');
+  if (diamond || triangle || hollowArrow || importedArrow) {
+    const d = diamond ? 'M0 5 4.5 1 9 5 4.5 9Z' : hollowArrow ? 'M0 1 9 5 0 9' : 'M0 1 9 5 0 9Z';
+    const fill = hollowArrow ? 'none' : solid || importedArrow && imported.endFill !== '0' ? color : '#fff';
+    group.append(marker(shapeId, color, { d, fill }));
     path.setAttribute(diamond ? 'marker-start' : 'marker-end', 'url(#' + shapeId + ')');
+  }
+  if (link.kind === 'MessageFlow') {
+    const origin = points[0];
+    group.append(svg('circle', { cx: origin.x, cy: origin.y, r: 3.5, fill: '#fff', stroke: color, 'pointer-events': 'none' }));
+  }
+  if (link.kind === 'DefaultSequenceFlow' || link.kind === 'ConditionalSequenceFlow') {
+    const a = points[0], b = points[1] ?? a;
+    const offset = Math.min(12, Math.hypot(b.x - a.x, b.y - a.y) / 2);
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const c = { x: a.x + (b.x - a.x) * offset / length, y: a.y + (b.y - a.y) * offset / length };
+    group.append(link.kind === 'ConditionalSequenceFlow'
+      ? svg('rect', { x: c.x - 3.5, y: c.y - 3.5, width: 7, height: 7, fill: 'white', stroke: color,
+        transform: 'rotate(45 ' + c.x + ' ' + c.y + ')' })
+      : svg('path', { d: 'M' + (c.x - 4) + ' ' + (c.y + 5) + 'l8 -10', stroke: color }));
   }
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }));
   if (caption(link)) {
@@ -103,11 +126,14 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   return group;
 }
 
-function drawNode(node, appearance, selected, container, highlighted) {
+function drawNode(node, appearance, selected, container, highlighted, parent) {
   const { x, y, width, height, kind, family } = node;
   const mode = node.presentation || appearance.mode;
   const [defaultFill, border] = tone(family);
-  const fill = node.style?.fill || defaultFill;
+  const event = family === 'event' ? eventSpec(kind) : null;
+  const eventFill = ['Error', 'Cancel', 'Terminate'].includes(event?.trigger) ? '#f5adbc'
+    : event?.phase === 'EndEvent' ? '#b4e9ba' : defaultFill;
+  const fill = node.style?.fill || eventFill;
   const stroke = selected ? '#2a52d0' : border;
   const group = svg('g', { 'data-node': node.id, 'aria-label': node.name + ' (' + title(kind) + ')' });
   if (kind === 'Lifeline' || kind === 'SequenceActor') {
@@ -124,6 +150,54 @@ function drawNode(node, appearance, selected, container, highlighted) {
   const tooltip = svg('title');
   tooltip.textContent = node.name + ' · ' + title(kind);
   group.append(tooltip);
+  const outline = { fill, stroke, 'stroke-width': selected || highlighted ? 2.6 : 1.45 };
+  if (family === 'free') {
+    group.append(drawFreeShape(node, outline));
+    if (kind === 'ImageShape') {
+      const image = glyph('ImageShape', family);
+      image.setAttribute('width', 22); image.setAttribute('height', 22);
+      image.setAttribute('x', x + width - 29); image.setAttribute('y', y + 7);
+      group.append(image);
+    }
+    if (appearance.captions) labelNode(group, node, { x, y, width, height }, 24);
+    return group;
+  }
+  if (bpmnContainer(kind)) {
+    if (kind === 'BlackBoxPool') {
+      group.append(svg('rect', { ...outline, x, y, width, height }));
+      if (appearance.captions) labelNode(group, node, { x, y, width, height }, 0);
+      return group;
+    }
+    const header = Math.min(44, width * .28);
+    const inside = kind === 'Lane' && !node.style?.fill ? '#fffcfe' : fill;
+    group.append(svg('rect', { ...outline, x, y, width, height, fill: inside }),
+      svg('rect', { x, y, width: header, height, fill: stroke, 'fill-opacity': '.15', stroke }));
+    if (appearance.captions) {
+      const center = { x: x + header / 2, y: y + height / 2 };
+      const text = svg('text', { x: center.x, y: center.y, 'dominant-baseline': 'central',
+        'text-anchor': 'middle', 'font-size': node.style?.size || 12, fill: node.style?.ink || '#213047',
+        transform: 'rotate(-90 ' + center.x + ' ' + center.y + ')', 'pointer-events': 'none' });
+      text.textContent = caption(node).replace(/\s+/g, ' ');
+      group.append(text);
+    }
+    return group;
+  }
+  if (kind === 'Group') {
+    group.append(svg('rect', { ...outline, x, y, width, height, rx: 10, fill: 'transparent', 'stroke-dasharray': '9 4 2 4' }));
+    if (appearance.captions) labelNode(group, node, { x, y, width, height: 30 }, 0);
+    return group;
+  }
+  if (kind === 'TextAnnotation') {
+    group.append(svg('rect', { x, y, width, height, fill: 'transparent' }),
+      svg('path', { d: 'M' + (x + 12) + ' ' + y + 'H' + x + 'v' + height + 'h12', fill: 'none', stroke }));
+    if (appearance.captions) labelNode(group, node, { x: x + 12, y, width: width - 12, height }, 0);
+    return group;
+  }
+  if (['Conversation', 'SubConversation', 'CallConversation'].includes(kind)) {
+    group.append(drawFreeShape({ ...node, kind: 'Hexagon' }, { ...outline, 'stroke-width': kind === 'CallConversation' ? 2.8 : outline['stroke-width'] }));
+    if (appearance.captions) labelNode(group, node, { x, y, width, height }, 0);
+    return group;
+  }
   const isSymbol = (!isBpmn(family) && mode === 'symbol') || family === 'event' || family === 'gateway' || kind.endsWith('Junction');
   const largeIcon = isSymbol && !container;
   const canvasShape = !isSymbol || container;
@@ -140,7 +214,7 @@ function drawNode(node, appearance, selected, container, highlighted) {
         fill, stroke, 'stroke-width': selected ? 2.6 : 1.4 }));
     } else if (family === 'event' || kind.endsWith('Junction')) {
       group.append(svg('ellipse', { cx: x + width / 2, cy: y + height / 2, rx: size * .46, ry: size * .46,
-        fill, stroke, 'stroke-width': selected ? 2.6 : 1.4 }));
+        fill, stroke: family === 'event' ? 'none' : stroke, 'stroke-width': selected ? 2.6 : 1.4 }));
     } else {
       group.append(svg('rect', { x: x + (width - size * .88) / 2, y: y + size * .06, width: size * .88, height: size * .88,
         rx: size * .18, fill, stroke, 'stroke-width': selected ? 2.6 : 1.0 }));
@@ -149,7 +223,7 @@ function drawNode(node, appearance, selected, container, highlighted) {
   }
   const centeredSymbol = largeIcon && !['event', 'gateway'].includes(family) && !kind.endsWith('Junction');
   const size = largeIcon
-    ? Math.min(width, height) * (centeredSymbol ? appearance.captions ? .33 : .58 : .78)
+    ? Math.min(width, height) * (centeredSymbol ? appearance.captions ? .33 : .58 : family === 'event' ? .94 : .78)
     : Math.min(23, width * .4, height * .4);
   const icon = glyph(kind, family);
   icon.setAttribute('width', size);
@@ -159,8 +233,15 @@ function drawNode(node, appearance, selected, container, highlighted) {
   icon.setAttribute('y', corner ? y + 6 : y + (height - size) / 2);
   icon.setAttribute('pointer-events', 'none');
   if (!activation) group.append(icon);
+  const activityMarker = bpmnActivityMarker(kind);
+  if (activityMarker) group.append(svg('path', { d: activityMarker,
+    transform: 'translate(' + (x + width / 2 - 8) + ' ' + (y + height - 18) + ')',
+    fill: 'none', stroke, 'stroke-width': 1.3, 'pointer-events': 'none' }));
   if (appearance.captions && !activation) {
-    labelNode(group, node, { x, y, width, height }, Math.min(size + 11, width / 3));
+    if (event || family === 'gateway') {
+      const above = event?.phase === 'BoundaryEvent' && parent && y + height / 2 <= parent.y + parent.height / 2;
+      labelNode(group, node, { x: x - 48, y: above ? y - 39 : y + height + 1, width: width + 96, height: 40 }, 0);
+    } else labelNode(group, node, { x, y, width, height }, Math.min(size + 11, width / 3));
   }
   return group;
 }
@@ -273,7 +354,8 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
     byParent.get(node.parent ?? null).push(node);
   }
   for (const list of byParent.values()) list.sort((a, b) => (a.details?.z ?? 0) - (b.details?.z ?? 0));
-  const draw = node => drawNode(node, sheet.appearance, selection.has(node.id), parents.has(node.id), hover === node.id);
+  const nodeIndex = new Map(sheet.nodes.map(node => [node.id, node]));
+  const draw = node => drawNode(node, sheet.appearance, selection.has(node.id), parents.has(node.id), hover === node.id, nodeIndex.get(node.parent));
   const stack = [...(byParent.get(null) ?? [])].reverse();
   const ordered = [];
   const seen = new Set();
@@ -314,6 +396,7 @@ export function expandContainers(sheet, id) {
   while (node?.parent) {
     const parent = index.get(node.parent);
     if (!parent) break;
+    if (node.kind.endsWith('BoundaryEvent') && parent.family === 'activity') { node = parent; continue; }
     const left = Math.min(parent.x, node.x - 13);
     const top = Math.min(parent.y, node.y - 29);
     parent.width = Math.max(parent.x + parent.width, node.x + node.width + 14) - left;
@@ -341,7 +424,7 @@ function groupPositions(nodes, groups, horizontal, spacing, place) {
 
 function flowGroups(sheet, nodes) {
   const ids = new Set(nodes.map(node => node.id));
-  const links = sheet.links.filter(link => ['SequenceFlow', 'Flow', 'Triggering'].includes(link.kind)
+  const links = sheet.links.filter(link => ['SequenceFlow', 'ConditionalSequenceFlow', 'DefaultSequenceFlow', 'Flow', 'Triggering'].includes(link.kind)
     && ids.has(link.source) && ids.has(link.target) && link.source !== link.target);
   const outgoing = new Map(nodes.map(node => [node.id, []]));
   const indegree = new Map(nodes.map(node => [node.id, 0]));
@@ -455,7 +538,13 @@ export function arrange(sheet, selection, command, layerOrder) {
 }
 
 export function canNest(node, parent) {
-  return node && parent && (parent.kind === 'Grouping' || notation(node.family) === 'archimate' && notation(parent.family) === 'archimate');
+  if (!node || !parent) return false;
+  if (parent.kind === 'Grouping' || parent.kind === 'GroupFrame') return true;
+  if (notation(node.family) === 'archimate' && notation(parent.family) === 'archimate') return true;
+  if (notation(node.family) !== 'bpmn' || notation(parent.family) !== 'bpmn') return false;
+  if (['Pool', 'BlackBoxPool'].includes(node.kind)) return false;
+  if (['Pool', 'Lane', 'Group', 'SubProcess', 'EventSubProcess', 'Transaction', 'AdHocSubProcess'].includes(parent.kind)) return true;
+  return node.kind.endsWith('BoundaryEvent') && parent.family === 'activity';
 }
 
 export async function png(sheet) {

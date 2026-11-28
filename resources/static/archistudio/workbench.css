@@ -48,13 +48,14 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 244px minma
 .diagram-list button[aria-current="true"], .nav-row[aria-current="true"] { color: #2447be; background: var(--soft-blue); font-weight: 650; }
 .palette, .navigator, .inspector { display: flex; flex-direction: column; min-height: 0; }
 .palette { flex: 1; }
-.segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #edf2f8; border-radius: 8px; margin: 0 12px 9px; padding: 3px; gap: 2px; }
+.segmented { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #edf2f8; border-radius: 8px; margin: 0 12px 9px; padding: 3px; gap: 2px; }
 .segmented button { border: 0; padding: 6px; background: transparent; }
 .segmented button[aria-pressed="true"] { background: white; box-shadow: 0 1px 3px #233a5524; }
 .search { margin: 0 12px 9px; display: flex; align-items: center; border: 1px solid var(--stroke); border-radius: 7px; }
 .search svg { flex: 0 0 22px; margin-left: 4px; width: 22px; height: 22px; stroke: var(--muted); stroke-width: 1.7; fill: none; }
 .search input { width: 100%; border: 0; background: none; font-size: 12px; padding: 7px 6px 7px 0; }
 .palette-list, #navigator-list, #inspector { overflow: auto; padding: 0 9px 10px; }
+.palette-list .event-phase { margin: 0 0 1px 10px; }
 .palette-list summary, #navigator-list summary { padding: 8px 5px 4px; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
 .palette-item, .nav-row { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 5px; min-height: 31px; font-size: 12px; }
 .palette-item span, .nav-row span { overflow: hidden; text-overflow: ellipsis; }
