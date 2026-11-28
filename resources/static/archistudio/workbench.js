@@ -1,3 +1,5 @@
+import {setupPanels,togglePanel,resetPanels} from './panels.js';
+import {sequenceText,readSequence,drawioXML,archimateXML} from './interchange.js';
 import { glyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
 import { emptyRoute, gridStep, message, midpoint, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
@@ -103,7 +105,10 @@ async function graphql(query, variables = {}) {
 function endpoint(suffix = '/sheets') { return '/api/archistudio/' + state.project.currentEditingContext.id + suffix; }
 function canEdit() { return !!state.sheet && !state.sheet.readOnly && !state.busy; }
 function remember(name, value) {
-  try { localStorage.setItem('archi-sirius.' + name, value); } catch { /* storage can be disabled */ }
+  try { const key='archi-sirius.'+name;
+    localStorage.setItem(key,value);
+    if(name.startsWith('path.')||name.startsWith('closed.'))window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
+  } catch { /* storage can be disabled */ }
 }
 function recall(name) {
   try { return localStorage.getItem('archi-sirius.' + name); } catch { return null; }
@@ -127,6 +132,7 @@ async function openProject(project, focusFirst = false) {
   try {
     const result = await request('/api/archistudio/' + project.currentEditingContext.id + '/sheets');
     state.project = project;
+    if(!closedModels.has(project.id))closedModels.set(project.id,new Set(JSON.parse(recall('closed.'+project.id)??'[]')));
     remember('project', project.id);
     state.sheets = result.sheets;
     const preferred = !focusFirst && recall('sheet.' + project.id);
@@ -293,6 +299,7 @@ function closeModel(modelId) {
   const close = () => {
     if (!closedModels.has(state.project.id)) closedModels.set(state.project.id, new Set());
     closedModels.get(state.project.id).add(modelId);
+    remember('closed.'+state.project.id,JSON.stringify([...closedModels.get(state.project.id)]));
     for (const { sheet } of affected) drafts.delete(sheet.id);
     const history = journal();
     const belongs = entry => entry.project !== state.project.id || entry.sheet.modelId !== modelId;
@@ -303,7 +310,8 @@ function closeModel(modelId) {
     else render();
   };
   if (!affected.length) { close(); return; }
-  showDialog('Закрыть модель', [html('p', 'Несохранённые изменения этой модели будут отброшены.', { class: 'quiet' })],
+  const save=button('Сохранить и закрыть',run(async()=>{await flushSave();closeModel(state.sheets.find(s=>s.id===affected[0].sheet.id)?.modelId??modelId);dialog.close()}));
+  showDialog('Закрыть модель', [html('p','В модели есть несохранённые изменения.'),save],
     close, 'Закрыть без сохранения');
 }
 
@@ -332,9 +340,11 @@ async function openFile(control, format) {
   const file = control.files[0];
   if (!file) return;
   control.value = '';
+  const path=window.studioPickedPath??file.name;
   if (/\.drawio$/i.test(file.name)) format = 'drawio';
   else if (/\.(archimate|xml)$/i.test(file.name)) format = 'xml';
   await importModel(file, format, file.name.replace(/\.[^.]+$/, '') || 'Импорт');
+  for(const s of modelSheets())remember('path.'+s.id,path);
 }
 
 async function importModel(file, format, name) {
@@ -398,8 +408,11 @@ $('projects').onchange = run(event => openProject(state.projects.find(item => it
 $('xml-file').onchange = run(() => openFile($('xml-file'), 'xml'));
 $('model-file').onchange = run(() => openFile($('model-file'), 'model'));
 $('save-model').onclick = run(async () => {
-  const file = { format: 'archi-sirius', version: 1, sheets: visibleSheets() };
-  const saved = await saveFile(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }), filename(state.project.name) + '.archisirius');
+  if(!state.sheet)return;
+  const sheets=modelSheets();
+  const file = { format: 'archi-sirius', version: 1, sheets };
+  const saved = await saveFile(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }), filename(state.sheet.modelName) + '.archisirius');
+  if(typeof saved==='string') for(const sheet of sheets)remember('path.'+sheet.id,saved);
   if (saved !== false) notice('Файл модели сохранён.');
 });
 $('export-png').onclick = run(async () => {
@@ -478,7 +491,7 @@ function folderBranch(model, section, item, depth = 0) {
   const actions = html('div', null, { class: 'folder-actions' });
   actions.append(button('＋ Папка', () => createFolder(model, section, item.path), { title: 'Создать вложенную папку' }));
   if (section === 'views' && depth) {
-    actions.append(button('＋ Вид', () => namedDialog('Новое представление', '', name => newDiagram(name, model, item.path))));
+    summary.oncontextmenu=event=>treeMenu(event,model,item.path);
   }
   details.append(actions, ...item.items);
   for (const child of item.children.values()) details.append(folderBranch(model, section, child, depth + 1));
@@ -527,11 +540,9 @@ function renderDiagramList() {
     model.open = expandedModels.get(modelId) ?? active;
     model.ontoggle = () => { if (model.isConnected) expandedModels.set(modelId, model.open); };
     const label = html('summary', null, { class: 'model-title' });
-    label.append(html('span', first.modelName, { title: first.modelName }),
-      button('＋ Вид', event => { event.preventDefault(); namedDialog('Новое представление', '', name => newDiagram(name, modelId)); },
-        { class: 'add-view', title: 'Добавить представление', 'aria-label': 'Добавить представление в ' + first.modelName }),
-      button('×', event => { event.preventDefault(); closeModel(modelId); },
-        { class: 'add-view', title: 'Закрыть модель', 'aria-label': 'Закрыть модель ' + first.modelName }));
+    label.append(html('span',first.modelName));
+    label.onclick=()=>{if(!active) chooseSheet(first);selection.clear();modelInspector(modelId)};
+    label.oncontextmenu=event=>treeMenu(event,modelId);
     model.append(label);
     const trees = Object.fromEntries(Object.keys(sectionNames).map(section => [section, folderTree()]));
     const concepts = new Map();
@@ -570,17 +581,26 @@ function renderDiagramList() {
     for (const [section, tree] of Object.entries(trees)) model.append(folderBranch(modelId, section, tree));
     list.push(model);
   }
-  const closed = closedModels.get(state.project?.id);
-  const hidden = new Map(state.sheets.filter(sheet => closed?.has(sheet.modelId)).map(sheet => [sheet.modelId, sheet]));
-  if (hidden.size) {
-    const history = html('details', null, { class: 'model-branch', open: '' });
-    history.append(html('summary', 'Закрытые модели'));
-    for (const [id, sheet] of hidden) history.append(button(sheet.modelName, () => { closed.delete(id); chooseSheet(sheet); }));
-    list.push(history);
-  }
   container.replaceChildren(...list);
 }
 
+function treeMenu(event,id,path=[]){
+  event.preventDefault();
+  const menu=$('context-menu');
+  menu.replaceChildren(contextAction('Новое представление…',()=>namedDialog('Новое представление','',name=>newDiagram(name,id,path))),
+    contextAction('Свойства модели',()=>modelInspector(id)),contextAction('Закрыть модель',()=>closeModel(id)));
+  menu.style.left=Math.min(event.clientX,innerWidth-220)+'px';menu.style.top=Math.min(event.clientY,innerHeight-120)+'px';menu.hidden=false;
+}
+function modelInspector(id){
+  const sheets=visibleSheets().filter(s=>s.modelId===id);
+  if(!sheets.length)return;
+  const first=sheets[0],notes=html('textarea',first.details?.modelDescription??'',{maxlength:100000});
+  notes.disabled=first.readOnly;
+  notes.oninput=()=>{const views=sheets.map(s=>draftTarget(visibleSheets().find(v=>v.id===s.id)));
+    for(const view of views)view.details={...view.details,modelDescription:notes.value};
+    captureDrafts(views,'model-description:'+id)};
+  $('inspector').replaceChildren(html('h3',first.modelName),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Хранится в проекте Sirius'),field('Описание модели',notes));
+}
 function paletteItem(kind, family, label, handler, className) {
   const item = button(null, handler, { class: className, title: label });
   const [fill, border] = tone(family);
@@ -841,11 +861,7 @@ function renderInspector() {
       placeholder: 'Текст на диаграмме, если заполнен' });
     label.oninput = () => {
       if (!canEdit()) return;
-      if (node) {
-        for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept) {
-          occurrence.details = { ...occurrence.details, label: label.value };
-        }
-      } else link.details = { ...link.details, label: label.value };
+      object.details={...object.details,label:label.value};
       update('label');
     };
     form.append(field('Label', label));
@@ -864,10 +880,13 @@ function renderInspector() {
       mode.onchange = () => { node.presentation = mode.value; update(); };
       form.append(field('Значок', mode));
     }
-    const style = node.style ?? {};
+  }
+  if(node || link){
+    const style={...node?.style,...Object.fromEntries(Object.entries(object.details?.text??{}).filter(([,v])=>v!=null))};
     const set = (key, value) => {
       if (!canEdit()) return;
-      node.style = { ...node.style, [key]: value };
+      if(node && ['fill','horizontal','vertical'].includes(key))node.style={...node.style,[key]:value};
+      else object.details={...object.details,text:{...object.details?.text,[key]:value}};
       update();
     };
     const font = select([['system', 'Системный'], ['sans', 'Arial'], ['serif', 'Georgia'], ['mono', 'Моноширинный']], style.font ?? 'system', 'font');
@@ -879,18 +898,23 @@ function renderInspector() {
     bold.onchange = () => set('bold', bold.checked);
     const horizontal = select([['left', 'Слева'], ['center', 'По центру'], ['right', 'Справа']], style.horizontal ?? 'center', 'horizontal');
     horizontal.onchange = () => set('horizontal', horizontal.value);
-    const defaultVertical = state.sheet.nodes.some(child => child.parent === node.id) ? 'top' : 'middle';
+    const defaultVertical = state.sheet.nodes.some(child => child.parent === node?.id) ? 'top' : 'middle';
     const vertical = select([['top', 'Сверху'], ['middle', 'По центру'], ['bottom', 'Снизу']], style.vertical ?? defaultVertical, 'vertical');
     vertical.onchange = () => set('vertical', vertical.value);
     const fontRow = html('div', null, { class: 'property-pair' });
     fontRow.append(field('Шрифт', font), field('Размер', size));
     const alignment = html('div', null, { class: 'property-pair' });
     alignment.append(field('По горизонтали', horizontal), field('По вертикали', vertical));
-    form.append(colorField('Заливка', style.fill, tone(node.family)[0], value => set('fill', value)),
+    if(node)form.append(colorField('Заливка', style.fill, tone(node.family)[0], value => set('fill', value)),alignment);
+    const italic=input('italic',!!style.italic,'checkbox');italic.onchange=()=>set('italic',italic.checked);
+    form.append(field('Курсив',italic),colorField('Фон текста',style.background,'#ffffff',value=>set('background',value)),button('Убрать фон текста',()=>set('background',null)),
       colorField('Цвет текста', style.ink, '#19324f', value => set('ink', value)),
-      fontRow, alignment, field('Полужирный', bold, 'check-field'));
+      fontRow, field('Полужирный', bold, 'check-field'));
   }
   if (link) {
+    const pos=input('position',Math.round((link.details?.text?.position??.5)*100),'range');
+    pos.oninput=()=>{link.details={...link.details,text:{...link.details?.text,position:Number(pos.value)/100}};update('position')};
+    form.append(field('Положение подписи вдоль связи',pos));
     const source = entity(link.source);
     const target = entity(link.target);
     const choices = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
@@ -949,7 +973,7 @@ function renderBlank() {
 }
 function renderSelection() { renderNavigator(); renderInspector(); updateToolbar(); renderCanvas(); }
 function render() {
-  renderProjects(); renderDiagramList(); renderPalette(); renderSelection(); renderBlank();
+  renderTools(); renderProjects(); renderDiagramList(); renderPalette(); renderSelection(); renderBlank();
   $('active-title').textContent = state.sheet?.name ?? 'Рабочая область';
   saveIndicator();
 }
@@ -1018,6 +1042,7 @@ function addNode(tool, position, free = false, target = null) {
     presentation: '', style: null, concept: id, ...tool, ...size, x: snap(position.x - size.width / 2, free), y: snap(position.y - size.height / 2, free),
     parent: null };
   state.sheet.nodes.push(node);
+  rememberTool(tool);
   selection.clear();
   selection.add(node.id);
   cancelTool();
@@ -1081,10 +1106,13 @@ function nest(nodes, parent, dropped) {
   }
   direction.onchange = options;
   options();
-  showDialog('Вложить элемент', [
-    html('p', 'В контейнер «' + parent.name + '» будет помещено объектов: ' + nodes.length + '.', { class: 'quiet' }),
-    field('Направление связи', direction), field('Тип связи', kind)
-  ], values => {
+  const related=new Set();
+  for(const view of modelSheets()){
+    const concepts=new Map(view.nodes.map(n=>[n.id,n.concept??n.id]));
+    for(const l of view.links) if(['Aggregation','Composition'].includes(l.kind)&&concepts.get(l.source)===(parent.concept??parent.id)) related.add(concepts.get(l.target));
+  }
+  const known=node=>related.has(node.concept??node.id);
+  const apply=values=>{
     const frame = bounds(nodes.map(node => ({ ...node, ...dropped.get(node.id) })));
     const dx = Math.max(0, snap(parent.x + 22 - frame.x, false));
     const dy = Math.max(0, snap(parent.y + 44 - frame.y, false));
@@ -1098,7 +1126,7 @@ function nest(nodes, parent, dropped) {
       } else moveBranch(state.sheet, node.id, point.x + dx - node.x, point.y + dy - node.y);
       expandContainers(state.sheet, node.id);
       const relationship = String(values.get('kind'));
-      if (relationship) {
+      if (relationship && !known(node)) {
         const [from, to] = values.get('direction') === 'out' ? [parent, node] : [node, parent];
         if (!state.sheet.links.some(link => link.source === from.id && link.target === to.id && link.kind === relationship)) {
           state.sheet.links.push(makeLink(from.id, to.id, relationship, true));
@@ -1107,7 +1135,13 @@ function nest(nodes, parent, dropped) {
     }
     changed();
     renderSelection();
-  }, 'Вложить');
+  };
+  if(nodes.every(known)){apply(new Map([['kind','']]));return}
+  showDialog('Вложить элемент', [
+    html('p', 'В контейнер «' + parent.name + '» будет помещено объектов: ' + nodes.length + '.', { class: 'quiet' }),
+    field('Направление связи', direction), field('Тип связи', kind)
+  ], apply, 'Вложить');
+
 }
 
 const contains = (node, point) => point.x >= node.x && point.x <= node.x + node.width && point.y >= node.y && point.y <= node.y + node.height;
@@ -1183,6 +1217,12 @@ canvas.onpointerdown = event => {
   const nodeId = target.closest('[data-node]')?.dataset.node;
   const linkId = target.closest('[data-link]')?.dataset.link;
   const id = nodeId || linkId;
+  const labelId=target.closest('[data-label-link]')?.dataset.labelLink;
+  if(labelId && canEdit() && !state.tool){
+    const link=entity(labelId);
+    selection.clear();selection.add(labelId);renderInspector();
+    pointerEdit(event,'label',{link,before:structuredClone(link.details),points:state.layouts.get(labelId).points});return;
+  }
   const multi = event.shiftKey || event.metaKey;
   if (canEdit() && !state.tool && handleNode) {
     const node = entity(handleNode);
@@ -1291,6 +1331,17 @@ canvas.onpointermove = event => {
       }
       break;
     }
+    case 'label': {
+      let distance=Infinity,offset=0,total=0;
+      for(let i=1;i<drag.points.length;i++){
+        const a=drag.points[i-1],b=drag.points[i],x=b.x-a.x,y=b.y-a.y,length=Math.hypot(x,y);
+        if(!length)continue;
+        const t=Math.max(0,Math.min(1,((point.x-a.x)*x+(point.y-a.y)*y)/(length*length)));
+        const d=Math.hypot(point.x-a.x-t*x,point.y-a.y-t*y);
+        if(d<distance){distance=d;offset=total+t*length} total+=length;
+      }
+      drag.link.details={...drag.link.details,text:{...drag.link.details?.text,position:total?offset/total:.5}};break;
+    }
     case 'resize':
       resizeNode(drag.node, drag.before, drag.direction, point, event.altKey, drag.children);
       break;
@@ -1345,7 +1396,8 @@ function finishPointer(event, cancelled) {
   state.drag = null;
   const parent = entity(state.hover);
   state.hover = null;
-  if (drag.type === 'connect') {
+  if(drag.type==='label'){if(cancelled)drag.link.details=drag.before;else if(drag.moved)changed();}
+  else if (drag.type === 'connect') {
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const edgeId = hit?.closest('[data-link]')?.dataset.link;
     const target = edgeId && edgeId !== drag.node.id ? entity(edgeId) : hitNodes(modelPoint(event), () => true)[0];
@@ -1565,8 +1617,10 @@ document.addEventListener('pointerdown', event => {
 function editingText(target) { return target instanceof Element && !!target.closest('input,textarea,select,[contenteditable]'); }
 function copyNodes() {
   if (!state.sheet) return null;
-  const nodes = state.sheet.nodes.filter(node => selection.has(node.id));
-  if (!nodes.length) return null;
+  const branch=new Set();
+  for(const id of selection) for(const child of ancestry(state.sheet.nodes,id))branch.add(child);
+  const nodes=state.sheet.nodes.filter(n=>branch.has(n.id));
+  if(!nodes.length)return null;
   const ids = new Set(nodes.map(node => node.id));
   clipboard = structuredClone({
     format: 'archi-sirius-clipboard', model: state.sheet.modelId, sheet: state.sheet.id, nodes,
@@ -1590,7 +1644,7 @@ function pasteNodes(data) {
   if (!canEdit() || !data) return;
   const from = bounds(data.nodes);
   const sameSheet = data.sheet === state.sheet.id;
-  const sameModel = data.model === state.sheet.modelId;
+
   const dims = dimensions();
   const shift = { x: sameSheet ? gridStep : state.camera.x + (dims.width - from.width) / 2 - from.x,
     y: sameSheet ? gridStep : state.camera.y + (dims.height - from.height) / 2 - from.y };
@@ -1601,7 +1655,7 @@ function pasteNodes(data) {
     const node = structuredClone(origin);
     node.id = ids.get(origin.id);
     node.parent = ids.get(origin.parent) ?? null;
-    if (!sameModel) {
+    {
       const original = origin.concept ?? origin.id;
       if (!concepts.has(original)) concepts.set(original, node.id);
       node.concept = concepts.get(original);
@@ -1615,7 +1669,7 @@ function pasteNodes(data) {
   for (const origin of data.links) {
     if (!origin || !ids.has(origin.source) || !ids.has(origin.target)) continue;
     const link = structuredClone(origin);
-    Object.assign(link, { id: crypto.randomUUID(), source: ids.get(origin.source), target: ids.get(origin.target) });
+    Object.assign(link, { id: crypto.randomUUID(), externalId:'', source: ids.get(origin.source), target: ids.get(origin.target) });
     const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), state.catalog, state.sheet.nodes));
     if (!kind) continue;
     link.kind = kind;
@@ -1666,7 +1720,7 @@ document.addEventListener('keydown', event => {
   if (dialog.open) return;
   const command = event.metaKey || event.ctrlKey;
   const key = event.key.toLowerCase();
-  if (command && key === 's') { event.preventDefault(); $('save-changes').click(); return; }
+  if (command && key === 's') { event.preventDefault(); $(event.shiftKey?'save-model':'save-changes').click(); return; }
   if (editingText(event.target)) return;
   if (command && (key === 'z' || key === 'y')) {
     event.preventDefault();
@@ -1727,7 +1781,102 @@ $('appearance').onclick = () => {
   ], () => {}, 'Готово');
 };
 
+function modelSheets() {
+  return visibleSheets().filter(s=>s.modelId===state.sheet?.modelId).map(draftTarget);
+}
+function pick(title, options, initial, action) {
+  if (!options.length) {notice('Нет доступных вариантов.');return}
+  const control=select(options,initial??options[0][0],'choice');
+  showDialog(title,[field('Выбор',control)],v=>action(v.get('choice')),'Выбрать');
+}
+function exportView(format) {
+  const exporters={sequence:[sequenceText,'txt'],archimate:[archimateXML,'xml'],drawio:[drawioXML,'drawio']};
+  const sheets=modelSheets().filter(s=>format==='drawio'||s.nodes.some(n=>notation(n.family)===format));
+  const preferred=sheets.find(s=>s.id===state.sheet?.id)??sheets[0];
+  pick('Экспорт представления',sheets.map(s=>[s.id,s.name]),preferred?.id,async id=>{
+    const sheet=sheets.find(s=>s.id===id);
+    const [convert,extension]=exporters[format];
+    await saveFile(new Blob([convert(sheet)],{type:format==='sequence'?'text/plain':'application/xml'}),filename(sheet.name)+'.'+extension);
+  });
+}
+$('sequence-file').onchange=run(async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file)return;
+  if(file.size>3000000) throw new Error('Текстовая диаграмма превышает 3 МБ.');
+  const model=readSequence(await file.text(),file.name);
+  await importModel(new File([JSON.stringify(model)],file.name+'.archisirius'),'model',model.sheets[0].name);
+  remember('path.'+state.sheet.id,window.studioPickedPath??file.name);
+});
+function recentModels() {
+  const closed=closedModels.get(state.project?.id);
+  const models=new Map(state.sheets.map(s=>[s.modelId,s]));
+  const recent=[...(closed??[])].reverse().filter(id=>models.has(id));
+  pick('Последние открытые модели',recent.map(id=>[id,models.get(id).modelName]),null,id=>{
+    closed.delete(id);remember('closed.'+state.project.id,JSON.stringify([...closed]));chooseSheet(models.get(id));
+  });
+}
+function cutSelection() {
+  if (!canEdit() || !copyNodes()) return;
+  const ids=new Set(clipboard.nodes.map(n=>n.id));
+  state.sheet.nodes=state.sheet.nodes.filter(n=>!ids.has(n.id));
+  deleteLinks(new Set(state.sheet.links.filter(l=>ids.has(l.source)||ids.has(l.target)).map(l=>l.id)));
+  selection.clear();changed();render();
+}
+document.addEventListener('cut',event=>{
+  if(editingText(event.target)||dialog.open||!canEdit()||!selection.size)return;
+  cutSelection();
+  if(clipboard){event.clipboardData.setData('text/plain',JSON.stringify(clipboard));event.preventDefault()}
+});
+window.studioCommand=run(async command=>{
+  if(['copy','cut','paste','all'].includes(command)&&editingText(document.activeElement)){
+    document.execCommand(command==='all'?'selectAll':command);return;
+  }
+  if(dialog.open || state.busy)return;
+  if(command.startsWith('panel-')) return togglePanel(command.slice(6));
+  if(command.endsWith('-export')) return exportView(command.split('-')[0]);
+  switch(command) {
+    case 'reset-layout':return resetPanels();
+    case 'close-model':if(state.sheet)closeModel(state.sheet.modelId);return;
+    case 'new-view':if(state.sheet)namedDialog('Новое представление','',name=>newDiagram(name,state.sheet.modelId));return;
+    case 'recent':return recentModels();
+    case 'choose-project':return pick('Выбрать проект',state.projects.map(p=>[p.id,p.name]),state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
+    case 'cut':cutSelection();if(clipboard)await navigator.clipboard?.writeText(JSON.stringify(clipboard)).catch(()=>{});return;
+    case 'all':for(const n of state.sheet?.nodes??[])selection.add(n.id);renderSelection();return;
+    case 'quit':notice('Для выхода из веб-редактора закройте вкладку.');return;
+    default:$(command)?.click();
+  }
+});
+async function setupMenus(){
+  setupPanels();
+  if(window.webkit?.messageHandlers?.saveExport)return;
+  const groups=await request('/archistudio/menus.json');
+  for(const [name,entries] of Object.entries(groups)){
+    const root=html('details'), menu=html('div',null,{class:'menu'});
+    root.append(html('summary',name),menu);
+    root.ontoggle=()=>{if(root.open)for(const other of $('app-menus').children)if(other!==root)other.open=false};
+    for(const [label,id] of entries)menu.append(button(label,()=>{root.open=false;window.studioCommand(id)}));
+    $('app-menus').append(root);
+  }
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#app-menus'))for(const root of $('app-menus').children)root.open=false});
+}
+function rememberTool(tool){
+  const recent=readTools().filter(x=>x.kind!==tool.kind||x.family!==tool.family);
+  recent.unshift({kind:tool.kind,family:tool.family});
+  state.sheet.details={...state.sheet.details,recentTypes:recent.slice(0,10)};
+  renderTools();
+}
+function readTools(){return state.sheet?.details?.recentTypes??[]}
+function renderTools(){
+  const bar=$('recent-tools');
+  const entries=readTools();
+  bar.hidden=!entries.length;
+  bar.replaceChildren(...entries.map(({kind,family})=>{
+    const b=button(null,()=>{if(canEdit()){state.tool={kind,family};state.linkFrom=null;updateToolbar()}},{title:title(kind),'aria-label':title(kind)});
+    b.append(glyph(kind,family));return b;
+  }));
+}
+
 run(async () => {
+  await setupMenus();
   const [catalog, matrix] = await Promise.all([
     request('/api/archistudio/catalog'), request('/archistudio/relationships.json'), refreshProjects()
   ]);

@@ -225,7 +225,11 @@ final class DrawioImport {
             var edge = ready.remove();
             var source = modelNodes.get(edge.source());
             var target = modelNodes.get(edge.target());
-            var kind = relation(edge.cell().style(), source, target);
+            var kind = edge.cell().element().getAttribute("studioKind");
+            if (!Notation.ARCHIMATE_LINKS.contains(kind) && !Notation.BPMN_LINKS.contains(kind) && !Notation.SEQUENCE_LINKS.contains(kind)
+                    && !Set.of("Trace", "Supports", "Implements", "CrossTrigger", "CrossNotationLink").contains(kind)) {
+                kind = relation(edge.cell().style(), source, target);
+            }
             var name = label(edge.cell().value());
             if (name.isBlank()) name = edgeLabels.getOrDefault(edge.cell().id(), "");
             var sourceId = source == null ? edges.get(edge.source()).id() : source.id();
@@ -287,6 +291,8 @@ final class DrawioImport {
     }
 
     private Type type(Cell cell, Box box, Workbench.Node parent) {
+        var explicit = cell.element().getAttribute("studioKind");
+        for (var group : Notation.GROUPS) if (group.types().contains(explicit)) return new Type(explicit, group.key());
         var style = cell.style();
         var shape = style.getOrDefault("shape", "").toLowerCase(Locale.ROOT);
         if (shape.startsWith("mxgraph.archimate.") || shape.startsWith("mxgraph.archimate3.")) {

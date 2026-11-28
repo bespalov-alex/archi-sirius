@@ -1,0 +1,8 @@
+{
+  "Файл": [
+    ["Новая модель…","new-diagram","n"],["Новое представление…","new-view"],["Открыть файл…","model-file","o"],["Последние открытые модели…","recent"],["Сохранить изменения","save-changes","s"],["Сохранить как…","save-model","S"],["Закрыть модель","close-model","w"],["Импорт ArchiMate / Draw.io…","xml-file"],["Импорт SequenceDiagram.org…","sequence-file"],["Экспорт ArchiMate…","archimate-export"],["Экспорт Draw.io…","drawio-export"],["Экспорт SequenceDiagram.org…","sequence-export"],["Экспорт представления в PNG…","export-png"],["Примеры…","examples"],["Выбрать проект…","choose-project"],["Новый проект…","new-project"],["Выйти из приложения","quit","q"]
+  ],
+  "Редактирование": [["Отменить","undo","z"],["Повторить","redo","Z"],["Копировать","copy","c"],["Вырезать","cut","x"],["Вставить","paste","v"],["Выделить всё","all","a"]],
+  "Вид": [["Дерево модели","panel-diagrams"],["Палитра","panel-palette"],["Свойства","panel-inspector"],["Навигатор","panel-navigator"],["Настройки представления…","appearance"]],
+  "Окно": [["Сбросить расположение окон","reset-layout"]]
+}

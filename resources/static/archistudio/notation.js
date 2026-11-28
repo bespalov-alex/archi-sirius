@@ -16,10 +16,10 @@ const colors = {
   motivation: ['#ded0fb', '#714cab'],
   migration: ['#f8c5c8', '#a24f62'],
   other: ['#dae5ef', '#617a92'],
-  activity: ['#85c8ff', '#2359a8'],
-  event: ['#82dec4', '#14765f'],
-  gateway: ['#ffce69', '#975711'],
-  participant: ['#c0a7fa', '#6344a1'],
+  activity: ['#e3eff9', '#365a74'],
+  event: ['#e3eff9', '#365a74'],
+  gateway: ['#e3eff9', '#365a74'],
+  participant: ['#e3eff9', '#365a74'],
   sequence: ['#cbdcff', '#405d9d'], free: ['#edf2fb', '#5c6f8d']
 };
 const labels = {

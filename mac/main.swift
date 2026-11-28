@@ -16,6 +16,12 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         configureMenu()
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
+        let preferences = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
+        if let data = try? JSONEncoder().encode(preferences), let json = String(data: data, encoding: .utf8) {
+            let script = "if(location.hostname==='127.0.0.1'){for(const [k,v] of Object.entries(" + json + "))localStorage.setItem(k,v)}"
+            configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         browser = WKWebView(frame: .zero, configuration: configuration)
         browser.navigationDelegate = self
         browser.uiDelegate = self
@@ -56,23 +62,23 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         let application = NSMenuItem()
         menu.addItem(application)
         application.submenu = appMenu
-        appMenu.addItem(withTitle: "Quit Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let file = NSMenuItem()
-        menu.addItem(file)
-        let fileMenu = NSMenu(title: "Файл")
-        file.submenu = fileMenu
-        fileMenu.addItem(withTitle: "Сохранить", action: #selector(saveCurrentProject), keyEquivalent: "s").target = self
-        let edit = NSMenuItem()
-        menu.addItem(edit)
-        let editMenu = NSMenu(title: "Edit")
-        edit.submenu = editMenu
-        editMenu.addItem(withTitle: "Отменить", action: #selector(undoDiagram), keyEquivalent: "z").target = self
-        editMenu.addItem(withTitle: "Повторить", action: #selector(redoDiagram), keyEquivalent: "Z").target = self
-        for (title, action, key) in [
-            ("Cut", "cut:", "x"),
-            ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")
-        ] {
-            editMenu.addItem(withTitle: title, action: NSSelectorFromString(action), keyEquivalent: key)
+        appMenu.addItem(withTitle: "Выйти из Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        if let resource = Bundle.main.resourceURL?.appendingPathComponent("server/BOOT-INF/classes/static/archistudio/menus.json"),
+           let data = try? Data(contentsOf: resource),
+           let groups = try? JSONDecoder().decode([String: [[String]]].self, from: data) {
+            for title in ["Файл", "Редактирование", "Вид", "Окно"] {
+                let root = NSMenuItem()
+                let submenu = NSMenu(title: title)
+                menu.addItem(root)
+                root.submenu = submenu
+                for entry in groups[title] ?? [] {
+                    let key = entry.count > 2 ? entry[2] : ""
+                    let item = submenu.addItem(withTitle: entry[0], action: #selector(command(_:)), keyEquivalent: key.lowercased())
+                    if key != key.lowercased() { item.keyEquivalentModifierMask = [.command, .shift] }
+                    item.representedObject = entry[1]
+                    item.target = self
+                }
+            }
         }
         NSApp.mainMenu = menu
     }
@@ -102,16 +108,16 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
-    @objc private func saveCurrentProject() {
-        browser.evaluateJavaScript("document.getElementById('save-changes')?.click()")
-    }
-
-    @objc private func undoDiagram() {
-        browser.evaluateJavaScript("window.archiSiriusUndo?.(false)")
-    }
-
-    @objc private func redoDiagram() {
-        browser.evaluateJavaScript("window.archiSiriusUndo?.(true)")
+    @objc private func command(_ item: NSMenuItem) {
+        guard let command = item.representedObject as? String else { return }
+        if command == "quit" { NSApp.terminate(nil); return }
+        if ["copy", "cut", "paste"].contains(command) {
+            NSApp.sendAction(NSSelectorFromString(command + ":"), to: nil, from: item)
+            return
+        }
+        Task { @MainActor in
+            _ = try? await browser.callAsyncJavaScript("await window.studioCommand?.(command);return true", arguments: ["command": command], in: nil, contentWorld: .page)
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -192,7 +198,12 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         panel.canChooseDirectories = parameters.allowsDirectories
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.beginSheetModal(for: window) { result in
-            completionHandler(result == .OK ? panel.urls : nil)
+            if result == .OK, let path = panel.url?.path {
+                Task { @MainActor in
+                    _ = try? await webView.callAsyncJavaScript("window.studioPickedPath = path;return true", arguments: ["path": path], in: nil, contentWorld: .page)
+                    completionHandler(panel.urls)
+                }
+            } else { completionHandler(nil) }
         }
     }
 
@@ -200,10 +211,26 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
                                replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
               url.scheme == "http", url.host == "127.0.0.1", url.port == serverPort,
-              let payload = message.body as? [String: String],
+              let payload = message.body as? [String: String] else {
+            replyHandler(nil, "Недопустимый запрос.")
+            return
+        }
+        if message.name == "preferences" {
+            guard let key = payload["key"], key.count <= 200, let value = payload["value"], value.utf8.count <= 65536,
+                  key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") else {
+                replyHandler(nil, "Недопустимая настройка.")
+                return
+            }
+            var stored = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
+            stored[key] = value
+            UserDefaults.standard.set(stored, forKey: "studio.workspace")
+            replyHandler(true,nil)
+            return
+        }
+        guard
               let name = payload["name"], !name.isEmpty, name.count <= 130,
               name == (name as NSString).lastPathComponent,
-              name.hasSuffix(".archisirius") || name.hasSuffix(".png"),
+              ["archisirius", "png", "xml", "drawio", "txt"].contains((name as NSString).pathExtension),
               let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
               let data = Data(base64Encoded: encoded) else {
             replyHandler(nil, "Недопустимый файл экспорта.")
@@ -218,7 +245,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
             }
             do {
                 try data.write(to: destination, options: .atomic)
-                replyHandler(true, nil)
+                replyHandler(destination.path, nil)
             } catch {
                 replyHandler(nil, "Не удалось сохранить файл: " + error.localizedDescription)
             }

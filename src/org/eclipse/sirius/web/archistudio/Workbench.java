@@ -47,7 +47,11 @@ public class Workbench implements IEditingContextEventHandler {
     record Sheet(String id, String name, String documentation, String externalId, boolean readOnly,
                  Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders) {}
     record Property(String key, String value) {}
-    record Details(String label, List<Property> properties, List<String> folder, Integer z) {}
+    record ToolType(String kind, String family) {}
+    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position) {}
+    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes) {
+        Details(String label, List<Property> properties, List<String> folder, Integer z) { this(label,properties,folder,z,null,null,null); }
+    }
     record Folder(String section, List<String> path) {}
     record Update(String revision, Sheet sheet) {}
     record ModelFile(String format, int version, List<Sheet> sheets) {}
@@ -312,7 +316,7 @@ public class Workbench implements IEditingContextEventHandler {
                     Model.set(node, "family", updated.family());
                     var local = readJson(node, "details", Details.class);
                     var semantic = conceptDetails(updated.details());
-                    storeJson(node, "details", new Details(semantic.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z()));
+                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null));
                 }
             }
         }
@@ -320,7 +324,7 @@ public class Workbench implements IEditingContextEventHandler {
 
     private Details conceptDetails(Details details) {
         return details == null ? new Details(null, null, null, null)
-            : new Details(details.label(), details.properties(), details.folder(), null);
+            : new Details(null, details.properties(), details.folder(), null);
     }
 
     private String endpointId(EObject link, String name) {
@@ -450,6 +454,12 @@ public class Workbench implements IEditingContextEventHandler {
     private void validateDetails(Details details) {
         if (details == null) return;
         if (details.label() != null) checked(details.label(), 100000, "display label");
+        if (details.modelDescription() != null) checked(details.modelDescription(), 100000, "model description");
+        var text = details.text();
+        if (text != null) {
+            validateStyle(new Style(text.background(), text.ink(), text.font(), text.size(), null, null, text.bold()));
+            require(text.position() == null || text.position() >= 0 && text.position() <= 1, "Invalid label position.");
+        }
         validatePath(details.folder());
         if (details.properties() != null) for (var property : details.properties()) {
             require(property != null, "Invalid custom property.");

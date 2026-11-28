@@ -177,9 +177,9 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
   return { points: simplify([...sourceLead, ...points, ...targetLead.reverse()]) };
 }
 
-export function midpoint(points) {
+export function midpoint(points, fraction = .5) {
   const lengths = points.slice(1).map((point, i) => Math.hypot(point.x - points[i].x, point.y - points[i].y));
-  let rest = lengths.reduce((a, b) => a + b, 0) / 2;
+  let rest = lengths.reduce((a, b) => a + b, 0) * fraction;
   for (const [i, length] of lengths.entries()) {
     if (length && rest <= length) return {
       x: points[i].x + (points[i + 1].x - points[i].x) * rest / length,

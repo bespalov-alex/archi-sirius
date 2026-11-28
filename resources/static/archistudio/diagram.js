@@ -79,7 +79,8 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   const imported = link.kind === 'Association' ? drawioAttributes(link) : {};
   const color = selected ? '#2a52d0' : /^#[0-9a-f]{6}$/i.test(imported.strokeColor) ? imported.strokeColor : '#4c6481';
   const d = routePath(points, routing(appearance) === 'smooth' && !message(link.kind));
-  const mid = midpoint(points);
+  const format=link.details?.text??{};
+  const mid = midpoint(points,format.position??.5);
   const group = svg('g', { 'data-link': link.id, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (caption(link) ? ': ' + caption(link) : '') });
   const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': selected ? 2.8 : 1.65 });
   const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements'];
@@ -114,13 +115,14 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   }
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }));
   if (caption(link)) {
-    const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': 'middle', fill: color, stroke: '#f9fbfd',
-      'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': 12 });
+    const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': 'middle', fill: format.ink??color, stroke: '#f9fbfd',
+      'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
     caption(link).split(/\r?\n/).forEach((line, i) => {
-      const span = svg('tspan', { x: mid.x, dy: i ? 14 : 0 });
+      const span = svg('tspan', { x: mid.x, dy: i ? (format.size??12)*1.2 : 0 });
       span.textContent = line;
       label.append(span);
     });
+    textBackground(group,label,format.background,link.id);
     group.append(label);
   }
   return group;
@@ -131,9 +133,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const mode = node.presentation || appearance.mode;
   const [defaultFill, border] = tone(family);
   const event = family === 'event' ? eventSpec(kind) : null;
-  const eventFill = ['Error', 'Cancel', 'Terminate'].includes(event?.trigger) ? '#f5adbc'
-    : event?.phase === 'EndEvent' ? '#b4e9ba' : defaultFill;
-  const fill = node.style?.fill || eventFill;
+  const fill = node.style?.fill || defaultFill;
   const stroke = selected ? '#2a52d0' : border;
   const group = svg('g', { 'data-node': node.id, 'aria-label': node.name + ' (' + title(kind) + ')' });
   if (kind === 'Lifeline' || kind === 'SequenceActor') {
@@ -169,16 +169,17 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
       return group;
     }
     const header = Math.min(44, width * .28);
-    const inside = kind === 'Lane' && !node.style?.fill ? '#fffcfe' : fill;
+    const inside = fill;
     group.append(svg('rect', { ...outline, x, y, width, height, fill: inside }),
       svg('rect', { x, y, width: header, height, fill: stroke, 'fill-opacity': '.15', stroke }));
     if (appearance.captions) {
       const center = { x: x + header / 2, y: y + height / 2 };
-      const text = svg('text', { x: center.x, y: center.y, 'dominant-baseline': 'central',
-        'text-anchor': 'middle', 'font-size': node.style?.size || 12, fill: node.style?.ink || '#213047',
+      const fmt={...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
+      const text = svg('text', { 'font-style':fmt.italic?'italic':'normal','font-weight':fmt.bold?'bold':'normal','font-family':fontFamily(fmt.font), x: center.x, y: center.y, 'dominant-baseline': 'central',
+        'text-anchor': 'middle', 'font-size': fmt.size || 12, fill: fmt.ink || '#213047',
         transform: 'rotate(-90 ' + center.x + ' ' + center.y + ')', 'pointer-events': 'none' });
       text.textContent = caption(node).replace(/\s+/g, ' ');
-      group.append(text);
+      textBackground(group,text,fmt.background,node.id);group.append(text);
     }
     return group;
   }
@@ -246,10 +247,19 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   return group;
 }
 
+function fontFamily(key) {
+  return ({sans:'Arial, sans-serif',serif:'Georgia, serif',mono:'monospace'})[key]??'system-ui, sans-serif';
+}
+function textBackground(group,text,color,id){
+  if(!color)return;
+  const filter=svg('filter',{id:'text-bg-'+id,x:'-3%',y:'-5%',width:'106%',height:'110%'});
+  filter.append(svg('feFlood',{'flood-color':color}),svg('feComposite',{in:'SourceGraphic',operator:'over'}));
+  group.append(filter);text.setAttribute('filter','url(#text-bg-'+id+')');
+}
 function labelNode(group, node, frame, iconSpace) {
   const value = caption(node);
   if (!value) return;
-  const style = node.style ?? {};
+  const style = {...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
   const horizontal = style.horizontal ?? 'center';
   const vertical = style.vertical ?? 'middle';
   const size = style.size ?? 13;
@@ -278,7 +288,7 @@ function labelNode(group, node, frame, iconSpace) {
   const fonts = { system: 'system-ui, sans-serif', sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
   const text = svg('text', { x, y: y + size * .94, 'text-anchor': horizontal === 'left' ? 'start' : horizontal === 'right' ? 'end' : 'middle',
     fill: style.ink ?? '#19324f', 'font-family': fonts[style.font] ?? fonts.system,
-    'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });
+    'font-style':style.italic?'italic':'normal', 'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });
   const clip = svg('clipPath', { id: 'node-label-' + node.id }, svg('rect', {
     x: frame.x + 2, y: frame.y + 2, width: Math.max(1, frame.width - 4), height: Math.max(1, frame.height - 4)
   }));
@@ -288,6 +298,7 @@ function labelNode(group, node, frame, iconSpace) {
     part.textContent = string;
     text.append(part);
   }
+  textBackground(group,text,style.background,node.id);
   group.append(clip, text);
 }
 

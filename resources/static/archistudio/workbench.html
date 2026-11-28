@@ -8,7 +8,8 @@
   <script type="module" src="/archistudio/workbench.js"></script>
 </head>
 <body>
-<header class="topbar">
+<nav id="app-menus" aria-label="Меню приложения"></nav>
+<header hidden>
   <a href="/studio" class="brand" aria-label="Archi Sirius"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 6h8v7H4zm12 9h8v7h-8zM8 13v5h8m1-12 6 1-1 6m1-6-8 8"/></svg><span>Archi Sirius</span></a>
   <span class="top-separator"></span>
   <label class="project-label">Проект <select id="projects" aria-label="Проект"></select></label>
@@ -21,6 +22,7 @@
     <button id="save-model">Файл модели</button>
     <button id="export-png" class="primary">Экспорт PNG</button>
   </div>
+<input type="file" id="sequence-file" accept=".txt,.seq,.sequence,.wsd,text/plain">
 </header>
 <main>
   <aside class="sidebar left">
@@ -70,6 +72,7 @@
       <button id="remove" disabled>Удалить</button>
       <button id="appearance" class="appearance">Настройки вида</button>
     </div>
+    <div id="recent-tools" class="toolbar" aria-label="Последние типы элементов" hidden></div>
     <div id="canvas-area" class="canvas-area">
       <svg id="diagram" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="Холст диаграммы"></svg>
       <div id="empty-canvas" class="empty-canvas"></div>
