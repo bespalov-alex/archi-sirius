@@ -337,7 +337,7 @@ public class Workbench implements IEditingContextEventHandler {
                     Model.set(node, "family", updated.family());
                     var local = readJson(node, "details", Details.class);
                     var semantic = conceptDetails(updated.details());
-                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, null));
+                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line()));
                 }
             }
         }

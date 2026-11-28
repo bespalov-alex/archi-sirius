@@ -1227,18 +1227,23 @@ function renderInspector() {
       },{'aria-pressed':String(!!style[key])}),key,label);
       return b;
     });
+    let alignmentRow;
     if(node){
       const pair=html('div',null,{class:'property-pair'});
       pair.append(alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center'),
         alignment('Vertical','vertical',[['top','Align top'],['middle','Center vertically'],['bottom','Align bottom']],
           style.vertical??'middle'));
-      looks.append(pair,colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)));
+      alignmentRow=pair;
+      looks.append(colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)));
     }
     const styleGroup=html('div',null,{class:'format-buttons',role:'group','aria-label':'Font style'});
     styleGroup.append(...styles);fontRow.append(styleGroup);
     const pool=['Pool','Lane'].includes(node?.kind);
     const direction=alignment('Text direction','orientation',[['horizontal','Horizontal text'],['vertical','Vertical text']],style.orientation??(pool?'vertical':'horizontal'));
-    looks.prepend(fontRow,direction);
+    const typography=html('fieldset',null,{class:'typography'});
+    typography.append(html('legend','Font'),fontRow,direction);
+    if(alignmentRow)typography.append(alignmentRow);
+    looks.prepend(typography);
     looks.append(colorField('Text color',style.ink,'#19324f',value=>set('ink',value)),
       colorField('Text background',style.background,'#ffffff',value=>set('background',value)));
   }
@@ -1582,7 +1587,7 @@ canvas.onpointerdown = event => {
     if (target.dataset.resize) {
       const before = { x: node.x, y: node.y, width: node.width, height: node.height };
       pointerEdit(event, 'resize', { node, before, direction: target.dataset.resize,
-        peers:state.sheet.nodes.filter(n=>n!==node && selection.has(n.id)).map(n=>({n,width:n.width,height:n.height})) });
+        peers:state.sheet.nodes.filter(n=>n!==node && selection.has(n.id)).map(n=>({n,x:n.x,y:n.y,width:n.width,height:n.height})) });
     } else if (target.dataset.connectSide) {
       const anchor = { side: target.dataset.connectSide, ratio: Number(target.dataset.connectRatio), free: event.altKey };
       const origin = sidePoint(node, anchor);
@@ -1697,7 +1702,13 @@ canvas.onpointermove = event => {
     }
     case 'resize':
       resizeNode(drag.node, drag.before, drag.direction, point, event.altKey);
-      for(const p of drag.peers){p.n.width=Math.max(event.altKey?1:gridStep,snap(p.width*drag.node.width/drag.before.width,event.altKey));p.n.height=Math.max(event.altKey?1:gridStep,snap(p.height*drag.node.height/drag.before.height,event.altKey))}
+      for(const p of drag.peers){
+        const ratioX=drag.node.width/drag.before.width,ratioY=drag.node.height/drag.before.height;
+        p.n.width=ratioX===1?p.width:Math.max(event.altKey?1:gridStep,snap(p.width*ratioX,event.altKey));
+        p.n.height=ratioY===1?p.height:Math.max(event.altKey?1:gridStep,snap(p.height*ratioY,event.altKey));
+        if(drag.direction.includes('w'))p.n.x=p.x+p.width-p.n.width;
+        if(drag.direction.includes('n'))p.n.y=p.y+p.height-p.n.height;
+      }
       break;
     case 'connect':
       drag.pointerPosition = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
@@ -1758,7 +1769,7 @@ function finishPointer(event, cancelled) {
     const target = edgeId && edgeId !== drag.node.id ? entity(edgeId) : hitNodes(modelPoint(event), () => true)[0];
     if (drag.moved && !cancelled && target) connectNodes(drag.node, target, drag.anchor, modelPoint(event), event.altKey);
   } else if (drag.type === 'resize') {
-    if (cancelled) {Object.assign(drag.node,drag.before);for(const p of drag.peers)Object.assign(p.n,{width:p.width,height:p.height})}
+    if (cancelled) {Object.assign(drag.node,drag.before);for(const p of drag.peers)Object.assign(p.n,{x:p.x,y:p.y,width:p.width,height:p.height})}
     else if(drag.moved)changed();
   } else if (drag.type === 'route') {
     if (cancelled) drag.link.route = drag.before;
@@ -2138,8 +2149,9 @@ function applyArrangement(command) {
     const [first,...others]=[...selection].map(entity).filter(Boolean);
     if(!first || !others.length){notice('Select a source and at least one target.');return}
     for(const item of others){
-      if(item.family && first.family){item.style=structuredClone(first.style);item.presentation=first.presentation}
+      if(item.family && first.family){item.style={...first.style,fill:first.style?.fill??tone(first.family,first.kind)[0]};item.presentation=first.presentation}
       const text=structuredClone(first.details?.text??{});
+      for(const key of ['font','size','bold','ink'])if(text[key]==null && first.style?.[key]!=null)text[key]=first.style[key];
       delete text.position;
       item.details={...item.details,text:{...text,position:item.details?.text?.position}};
       if(Boolean(item.family)===Boolean(first.family))item.details.line=structuredClone(first.details?.line??null);

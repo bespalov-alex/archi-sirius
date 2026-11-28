@@ -214,3 +214,7 @@ section.visual {container-type:inline-size}
 #recent-tools .recent-kind {background:var(--item-fill);border:1px solid var(--item-border)}
 .recent-kind span {display:none}
 .toolbar:has(#layer-menu[open]) {z-index:12}
+
+.typography {min-width:0;border:1px solid var(--stroke);border-radius:6px;padding:7px;display:grid;gap:8px}
+.typography legend {font-size:12px;font-weight:650}
+.typography .font-row > label > span {display:none}
