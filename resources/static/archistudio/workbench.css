@@ -104,10 +104,12 @@ dialog::backdrop { background: #13263d65; }
 .dialog-actions { justify-content: flex-end; }
 #toast { position: fixed; z-index: 4; bottom: 18px; left: 50%; transform: translateX(-50%); max-width: min(650px, 85vw); font-size: 13px; padding: 12px 17px; border-radius: 9px; color: #fff; background: #18314e; box-shadow: 0 4px 20px #13263d38; white-space: pre-line; }
 #toast[data-error] { background: #902a2f; }
-@media(max-width: 1070px) {
-  main { grid-template-columns: 195px minmax(300px, 1fr) 190px; }
+@media(max-width: 1220px) {
   .topbar { flex-wrap: wrap; gap: 7px; }
   .topbar button, .file-action { padding: 6px 7px; font-size: 12px; }
+}
+@media(max-width: 1070px) {
+  main { grid-template-columns: 195px minmax(300px, 1fr) 190px; }
   .project-label select { max-width: 135px; }
 }
 
