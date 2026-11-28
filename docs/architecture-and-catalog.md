@@ -1,6 +1,6 @@
 # Modeling workbench and architecture catalog
 
-This review covers release 0.6.0. Its bundled server passed integration tests on an ARM64 macOS runner. [Verified build](https://github.com/bespalov-alex/archi-sirius/actions/runs/46128213218)
+This review covers release 0.10.0. Its bundled server passed integration tests on an ARM64 macOS runner. [Verified build](https://github.com/bespalov-alex/archi-sirius/actions/runs/46164749309)
 
 ## What the workbench represents
 
@@ -16,13 +16,15 @@ A view combines architecture, process flow and message exchanges. In the deliver
 
 ### Current persistence
 
-Sirius Web stores model resources containing Sheet views. The dynamic EMF metamodel contains Sheet, Element and Relationship. An element belongs to a view and stores its type, name and geometry. The concept identifier links occurrences. The server propagates semantic changes across those occurrences when saving. Relationships can end on elements or other relationships. Text style, label position and geometry belong to individual occurrences. Batch saves check view revisions for concurrent edits. [Metamodel](../src/org/eclipse/sirius/web/archistudio/Model.java) · [Persistence](../src/org/eclipse/sirius/web/archistudio/Workbench.java)
+A Sirius project contains model resources. A resource can contain multiple `Sheet` roots for drawings and a `ModelCatalog` root for model data retained outside those drawings. Both can contain `Element` and `Relationship` objects. A figure has a local occurrence ID and a concept ID shared with other drawings of the same concept. Saving propagates semantic changes such as a name or type across occurrences. A relationship refers to local endpoint IDs, including other relationships. Cross-view operations identify a relationship by its external ID when available and otherwise by its occurrence ID. [Metamodel](../src/org/eclipse/sirius/web/archistudio/Model.java) · [Persistence](../src/org/eclipse/sirius/web/archistudio/Workbench.java)
 
-A view can be moved as one file with its layout intact. Finding every process that depends on a service across views requires resolving repeated occurrences and establishing relationship identity. Removing the final occurrence also affects the lifetime of its concept. Matching on name alone can conflate different systems or service versions. A catalog needs stable identifiers for both objects and relationships.
+Removing a figure with **Current view only** retains its concept and affected relationships in the model catalog, even after the last drawing of that concept disappears. **Delete from model…** removes the selected concept or relationship throughout the model. The tree's **Relationships** folders follow the source element's current folder. These folders provide navigation over the graph. [Model operations](../resources/static/archistudio/model-operations.js)
+
+A native model file carries the model's views in `sheets` and its retained catalog graphs in `catalogs`. A single-view exchange export covers the subset supported by its format. To calculate business coverage across views, count distinct semantic identities and check the meaning and direction of each mapping. Two drawings of the same service contribute one service to the inventory.
 
 ## Proposed PostgreSQL schema
 
-The 16-table prototype was tested in a rolled-back PostgreSQL 17 transaction. The released application continues to use Sirius persistence. [SQL schema](catalog-schema.sql)
+The 16-table prototype was tested in a rolled-back PostgreSQL 17 transaction. The application uses Sirius persistence. The tables below describe a proposed analytical and governance store. The prototype covers models and views. A deployment that hosts several projects would also need a project identifier and model membership, and a migration would need to preserve model folders and views’ folder paths. [SQL schema](catalog-schema.sql)
 
 | Area | Tables | Design |
 |---|---|---|

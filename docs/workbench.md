@@ -1,4 +1,13 @@
-# Editing in Archi Sirius 0.9
+# Editing in Archi Sirius 0.10.0
+
+## Start a diagram
+
+1. Choose **File → New model…**. Enter a name to create the model and its first view. For a second diagram of the same model, choose **File → New view…** while the first view is active.
+2. Open **View → Palette**, choose **ArchiMate** and expand a domain such as **Business**. Drag **Business Process** onto the canvas. Double-click the figure to rename it.
+3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type when prompted.
+4. Choose **File → Save changes** to commit edits to the Sirius project. **File → Save as…** writes a portable `.archisirius` model file. Open it with **File → Open file…**.
+
+A **project** is the workspace that stores models. A **model** groups concepts, relationships and views. A **view** is one drawing of those concepts. For example, a service on two views shares a model identity and name, while each drawing has its own position, fill and display label.
 
 ## Workspace and views
 
@@ -14,9 +23,11 @@ The toolbar groups history, clipboard and deletion, diagram editing and arrangem
 - Enable the target button in the tree header to follow canvas selection. Turn it off to browse or select tree elements independently. **Show in view** in an element's context menu navigates explicitly.
 - Choose **Edit → Find and replace…** (⌘F on macOS). Initially the dialog searches for a case-insensitive substring of the name across all open models. Choose **Exact text** for whole-field equality, **All text attributes** to include descriptions, per-view labels, type, external IDs and custom property keys and values, or a specific model to narrow the scope. Click a result to open its matching occurrence. Results show each concept once per model.
 
+**Edit → Find and replace…** supports literal replacement in names, descriptions, display labels and custom property keys and values. Choose a model or all open models, enter a replacement, then review the affected field and view counts before confirming. Undo restores the batch.
+
 ## Merge duplicate model elements
 
-1. In the tree or on the canvas, click the element that should survive. Shift-click the other elements. On the tree they may come from different views of the same model.
+1. In the tree or on the canvas, click the element that should survive. On the canvas, Shift-click the other elements. In the tree, use Command-click or Ctrl-click to pick individual concepts from the same model. Shift-click selects a contiguous range in tree order.
 2. Right-click a selected element and choose **Merge duplicates…**. The confirmation identifies the survivor. Different types are rejected before anything changes.
 3. Confirm to update every affected view in one undoable operation. Choose **File → Save changes** to commit. A conflicting model revision requires reloading before a merge can be saved.
 
@@ -24,7 +35,7 @@ The first element keeps its identity, name, folder and external ID. Unique descr
 
 ## Text, color and exchange
 
-In **Appearance**, the font selector, size and four emphasis buttons share a row. Set **Text orientation** to **Vertical** for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
+In **Appearance**, the font selector, size and four emphasis buttons share a row. Choose the **Vertical text** icon for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
 
 | Format | Text orientation |
 |---|---|
@@ -42,9 +53,23 @@ In **Appearance**, the font selector, size and four emphasis buttons share a row
 
 **Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships in the model catalog. Other drawings keep their existing contents. Drag a concept from the tree to show it again. Old inventory views are read as catalog data. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **File → Close all models** lets you save or discard drafts together.
 
-Drag the body of a straight connector to move both attachment points together. Individual endpoint and bend handles still edit their respective points. Relationships involving primitives and cross-notation elements offer the fundamental ArchiMate relationship types. Cross-notation types are workbench extensions.
+## Move a connector or change its shape
 
-**Edit → Find and replace…** supports literal replacement in names, descriptions, display labels and custom property keys and values. Choose a model or all open models, enter a replacement, then review the affected field and view counts before confirming. Undo restores the batch.
+To move both attachment points in one gesture, drag the **line itself** about a quarter of the way from one end, away from its label and handles. Drag a horizontal line up or down, or a vertical line left or right. Both ends follow the borders of their respective shapes. Hold Option or Alt during the drag for pixel positioning.
+
+| Drag target | Result |
+|---|---|
+| Body of a straight, single-segment connector with no manual bends | Moves both attachment points together. |
+| Handle at either end | Moves that attachment point along its shape. |
+| Mid-segment bend handle | Inserts a bend. Drag an existing bend handle to reposition it. |
+| Relationship label | Moves the label along the route. |
+| Sequence message between participants | Moves the message in time along the lifelines. |
+
+If a drag added a bend, choose **Edit → Undo** and start the next drag farther from the midpoint. To clear existing bends, right-click the selected connector and choose **Clear selected connector bends**. Automatic routing can still produce several segments to reach an endpoint or avoid a shape. Whole-line dragging requires the resulting route to be a single segment.
+
+## Import and exchange
+
+Relationships involving primitives and cross-notation elements offer the fundamental ArchiMate relationship types. Cross-notation types are workbench extensions.
 
 Archi import reads horizontal alignment, vertical position and occurrence-level connection labels. Draw.io import recognizes common BPMN task, swimlane, event and gateway stencils and imports supported fill, outline, line width, dash and font styles. Embedded images use placeholders. An unconnected edge end can use the final waypoint when the source file omits its target coordinates.
 
@@ -54,14 +79,14 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **ArchiMate → Connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
-**View settings → Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps; changing it updates the last automatic layout. Choose **Arrange on grid** in the dialog to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+**View settings → Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in the dialog to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
 ## Organize a model
 
-Folders appear before their contents. In the tree, click the first concept, then Shift-click the last visible concept to select a range. Use Command-click or Ctrl-click to toggle individual entries. Drag the selection onto a folder in the same notation onto the canvas, or onto a view in the tree. When the canvas is closed, selecting a concept keeps the canvas closed.
+Folders appear before their contents. In the tree, click the first concept, then Shift-click the last visible concept to select a range. Use Command-click or Ctrl-click to toggle individual entries. Drag the selection onto a folder in the same notation, onto the canvas, or onto a view in the tree. When the canvas is closed, selecting a concept keeps the canvas closed.
 
 The **Relationships** branch mirrors the folder path of each relationship's source, including its notation. Moving the source updates that path. Select relationships of the same type and with the same ordered semantic endpoints and choose **Merge duplicates…**. The first selected relationship survives. Descriptions, custom properties and references from other relationships are retained across views. **Delete from model…** in the tree removes selected concepts or relationships everywhere after confirmation.
 
 ## Appearance and panels
 
-Select several figures or connectors to apply an appearance change to all compatible selections. Label, font and direction work across both. Symbol and fill apply to figures; connector width, dash, color and label position apply to relationships. Each color control remembers nine recent custom colors. Nesting offers icon buttons for compatible relationship types and remembers the last confirmed type during the session. Floating panels retain their relative positions as the window expands or contracts.
+Select several figures or connectors to apply an appearance change to all compatible selections. Label, font and direction work across both. Symbol and fill apply to figures. Connector width, dash, color and label position apply to relationships. Each color control remembers nine recent custom colors. Nesting offers icon buttons for compatible relationship types and remembers the last confirmed type during the session. Floating panels retain their relative positions as the window expands or contracts.
