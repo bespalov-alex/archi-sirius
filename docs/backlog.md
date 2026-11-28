@@ -19,3 +19,5 @@
     | Aggregation | Flow | Serving | Specialization |
 
 12. Move the recently used element types into the main diagram toolbar immediately to the right of **View Settings**. Remove the separate recent-elements toolbar. Keep the existing per-view history of up to twelve types per notation, notation separators, muted palette colors and click-to-place behavior.
+
+13. Add **Choose Font…** to the **Appearance → Font** selector in the desktop app. Open the system font dialog with the current font selected and apply the chosen family, size and style to the selected elements or relationship labels in the current view.
