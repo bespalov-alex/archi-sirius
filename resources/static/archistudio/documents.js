@@ -65,7 +65,8 @@ export async function openDocuments(api,section,selected){
     body.append(meta,tools,host,footer,history);
     editor=editMarkdown(host,doc.body);
     meta.oninput=()=>dirty=true;editor.on('change',()=>dirty=true);
-    const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error('Enter a document title.');doc.body=editor.getMarkdown()};
+    let pendingFigure=null;
+    const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error('Enter a document title.');doc.body=editor.getMarkdown();if(pendingFigure)doc.body=doc.body.replaceAll(pendingFigure.data,pendingFigure.url)};
     async function persist(){
       read();
       if(index===2&&doc.status==='Active'&&doc.revisions.length){doc.status='Draft';status.value='Draft'}
@@ -100,8 +101,11 @@ export async function openDocuments(api,section,selected){
       sub.body.append(field('View',pick),field('Stage',role),field('Caption',caption),action('Insert',async()=>{
         const sheet=sheets.find(s=>s.id===pick.value),url=await figure(sheet);
         doc.views.push({id:sheet.id,role:role.value,url,caption:caption.value});
-        insert('!['+caption.value.replace(/[\[\]]/g,'')+']('+url+')');
-        await persist();sub.dialog.close();
+        const data=assets[url.split('/').pop().split('.')[0]].data;
+        pendingFigure={url,data};insert('!['+caption.value.replace(/[\[\]]/g,'')+']('+data+')');
+        try{
+          await persist();editor.setMarkdown(editor.getMarkdown().replaceAll(data,url));dirty=false;sub.dialog.close();
+        }finally{pendingFigure=null}
       }));
     }
     async function generate(){

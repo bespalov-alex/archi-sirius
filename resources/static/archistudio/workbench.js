@@ -2578,8 +2578,11 @@ $('project-file').onchange=run(async e=>{
     });
     if(!choice)return;sync=choice==='sync';
   }
+  notice('Opening project…');
   if(sync){await openProject(existing);if(isDirty())throw new Error('Save or discard pending diagram edits before synchronization.')}
   else await createProject(b.name||'Imported project',false);
+  state.busy=true;render();
+  try {
   const path='documents/'+state.project.id,current=await library(path),models=new Map(),updates=[];
   const incomingDoc=await digest(b.documents.data),currentDoc=await digest(current.data);
   const applyDocs=!sync||currentDoc!==incomingDoc&&incomingDoc!==b.base?.documents;
@@ -2609,6 +2612,7 @@ $('project-file').onchange=run(async e=>{
     await library(path,{revision:current.revision,data});
   }
   documentsByProject.set(state.project.id,data.documents??[]);chooseSheet(state.sheets.find(s=>!isCatalog(s)));notice('Project opened.');
+  }finally{state.busy=false;render()}
 });
 
 async function setupMenus(){
