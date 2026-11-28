@@ -1,5 +1,7 @@
 package org.eclipse.sirius.web.archistudio;
 
+import tools.jackson.core.type.TypeReference;
+import org.springframework.http.ResponseEntity;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 @RestController
 @RequestMapping("/api/archistudio/library")
 public class LibraryController {
+    private static final TypeReference<Map<String,Object>> BODY = new TypeReference<>() {};
     private final JdbcTemplate db;
     private final JsonMapper json;
     public LibraryController(JdbcTemplate db, JsonMapper json) {
@@ -21,6 +24,12 @@ public class LibraryController {
         for (String table : List.of("studio_project_documents", "studio_system_catalog")) {
             db.execute("CREATE TABLE IF NOT EXISTS " + table + " (id uuid PRIMARY KEY, revision bigint NOT NULL, body text NOT NULL)");
         }
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String,String>> libraryError(ResponseStatusException error) {
+        return ResponseEntity.status(error.getStatusCode()).body(Map.of("error", error.getReason() == null
+            ? "Invalid library request." : error.getReason()));
     }
 
     private String table(String kind) {
@@ -35,12 +44,12 @@ public class LibraryController {
     @GetMapping("/catalogs")
     public List<Entry> catalogs() {
         return db.query("SELECT * FROM studio_system_catalog ORDER BY id", (r,i) ->
-            new Entry(r.getObject("id", UUID.class), r.getLong("revision"), json.readValue(r.getString("body"), Map.class)));
+            new Entry(r.getObject("id", UUID.class), r.getLong("revision"), json.readValue(r.getString("body"), BODY)));
     }
     @GetMapping("/{kind}/{id}")
     public Entry get(@PathVariable("kind") String kind, @PathVariable("id") UUID id) {
         return db.query("SELECT revision, body FROM " + table(kind) + " WHERE id=?", (r,i) ->
-            new Entry(id, r.getLong(1), json.readValue(r.getString(2), Map.class)), id).stream().findFirst().orElse(new Entry(id,0,Map.of()));
+            new Entry(id, r.getLong(1), json.readValue(r.getString(2), BODY)), id).stream().findFirst().orElse(new Entry(id,0,Map.of()));
     }
     @GetMapping(value="/documents/{project}/figures/{figure}.png", produces="image/png")
     public byte[] figure(@PathVariable("project") UUID project, @PathVariable("figure") UUID figure) {

@@ -343,3 +343,11 @@ const {smartRoute,routePath}=await import('../resources/static/archistudio/routi
 const detour=smartRoute({x:0,y:0},{x:160,y:0},[],false,44,[[{x:80,y:-8},{x:80,y:8}]]);
 assert(detour.some(p=>p.y < -8 || p.y > 8));
 assert.match(routePath(detour,true),/Q/);
+
+const libraryPath='/api/archistudio/library/documents/'+project.data.createProject.project.currentEditingContext.id;
+const initial=await json(libraryPath);
+const docEntry=await json(libraryPath,'PUT',{revision:initial.revision,data:{documents:[]}});
+const conflict=await json(libraryPath,'PUT',{revision:initial.revision,data:{documents:[{title:'Stale draft'}]}},409);
+assert.match(conflict.error,/revision/i);
+assert.deepEqual(await json(libraryPath),docEntry);
+console.log('Verified stale library writes return an actionable conflict and preserve the saved document collection.');
