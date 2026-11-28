@@ -141,14 +141,25 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
   const free = route.free === true;
   if (message(link.kind) && participant(from) && participant(to)) {
     const base = timeBase(from, to);
-    const y = Math.max(free ? base : gridCeil(base), snap(base + (route.messageOffset ?? (sequenceIndex * 44 + 22)), free));
+    const requestedY = Math.max(free ? base : gridCeil(base), snap(base + (route.messageOffset ?? (sequenceIndex * 44 + 22)), free));
     const self = from === to;
+    const bottom = Math.min(...[from,to].filter(n=>n.kind==='Activation').map(n=>n.y+n.height));
+    const y = Math.min(requestedY,bottom);
     const right = self || center(to).x >= center(from).x;
     const targetY = self ? y + (free ? 27 : gridStep) : y;
     function endpoint(node, time, useRight) {
-      const activation = node.kind === 'Activation' ? node : obstacles.filter(other =>
-        other.kind === 'Activation' && other.parent === node.id && other.y <= time && other.y+other.height >= time
-      ).sort((a,b)=>b.y-a.y)[0];
+      let activation = node.kind === 'Activation' ? node : null;
+      if (!activation) {
+        let parent=node.id;
+        const visited=new Set();
+        while (parent && !visited.has(parent)) {
+          visited.add(parent);
+          const child=obstacles.filter(n=>n.kind==='Activation' && n.parent===parent && n.y<=time && n.y+n.height>=time)
+            .sort((a,b)=>b.y-a.y)[0];
+          if(!child)break;
+          activation=child;parent=child.id;
+        }
+      }
       if (!activation) return {x:center(node).x,y:time};
       return {x:activation.x+(useRight?activation.width:0), y:clamp(time,activation.y,activation.y+activation.height)};
     }
