@@ -7,10 +7,12 @@ export function remapDocuments(data,fromProject,toProject,models){
     d.body=url(d.body);
     for(const v of d.views??[])v.url=url(v.url);
     for(const c of d.citations??[])c.body=url(c.body);
-    if(d.decisions)d.decisions=Object.fromEntries(Object.entries(d.decisions).map(([key,v])=>{
+    const mapped=key=>{
       const slash=key.indexOf('/');
-      return [(models[key.slice(0,slash)]??key.slice(0,slash))+key.slice(slash),v];
-    }));
+      return (models[key.slice(0,slash)]??key.slice(0,slash))+key.slice(slash);
+    };
+    if(d.decisions)d.decisions=Object.fromEntries(Object.entries(d.decisions).map(([key,v])=>[mapped(key),v]));
+    if(d.scopeObjects)d.scopeObjects=d.scopeObjects.map(mapped);
     for(const r of d.revisions??[])revise(r);
   }
   for(const d of out.documents??[])revise(d);

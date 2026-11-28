@@ -94,3 +94,5 @@ Select several figures or connectors to apply an appearance change to all compat
 ## Canvas navigation and notes
 
 Zoom with Command/Ctrl and +, − or 0 (100%), or pinch the trackpad over the canvas. The toolbar offers fit-to-window and fit-to-width between floating panels. Use **Note** next to **Group**, then click the canvas. Notes use a white fill, a black outline and Association links.
+
+**File → Publish interactive HTML…** exports the whole project or a selected model as a standalone browser document. Open the file, choose a view, then select a shape or connector to read its properties and captured catalog attributes.

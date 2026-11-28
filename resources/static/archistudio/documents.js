@@ -1,5 +1,6 @@
 import {el,bar,action,field,control,surface,library} from './library-ui.js';
 import {collectInventory,inventoryMarkdown} from './inventories.js';
+import {digest,sheetContent} from './project-file.js';
 import {png,normalize} from './diagram.js';
 
 export const draftEditors=new Map();
@@ -49,6 +50,9 @@ export async function openDocuments(api,section,selected){
     doc=structuredClone(original??{id:id(),section,title:'Untitled '+['solution','ADR','standard'][index],status:statuses[index][0],
       body:templates[index].map(h=>'## '+h+'\n').join('\n'),views:[],systems:[],decisions:{},citations:[],revisions:[]});
     let assets={...entry.data.assets};
+    if(original&&await refreshFigures()){
+      await save({...entry.data,assets,documents:entry.data.documents.map(d=>d.id===doc.id?doc:d)});
+    }
     heading.textContent=section;
     const title=control('Title',doc.title),owner=control('Owner',doc.owner),status=control('Status',doc.status,statuses[index]);
     const meta=bar(field('Title',title),field('Owner',owner),field('Status',status));
@@ -65,7 +69,9 @@ export async function openDocuments(api,section,selected){
     async function persist(){
       read();
       if(index===2&&doc.status==='Active'&&doc.revisions.length){doc.status='Draft';status.value='Draft'}
-      await save({...entry.data,assets,documents:[...(entry.data.documents??[]).filter(d=>d.id!==doc.id),doc]});dirty=false;
+      const saved=structuredClone(doc);
+      await save({...entry.data,assets,documents:[...(entry.data.documents??[]).filter(d=>d.id!==doc.id),saved]});
+      dirty=editor.getMarkdown()!==saved.body||Object.entries(inputs).some(([key,c])=>c.value.trim()!==saved[key]);
     }
     const insert=text=>{
       const visual=editor.isWysiwygMode();if(visual)editor.changeMode('markdown');
@@ -73,8 +79,18 @@ export async function openDocuments(api,section,selected){
     };
     async function figure(sheet){
       const blob=await png(normalize(structuredClone(sheet))),data=await asData(blob),img=new Image();img.src=data;await img.decode();
-      const key=id();assets[key]={data,width:img.naturalWidth,height:img.naturalHeight,view:sheet.id};
+      const key=id();assets[key]={data,width:img.naturalWidth,height:img.naturalHeight,view:sheet.id,fingerprint:await digest(sheetContent(sheet))};
       return '/api/archistudio/library/'+path+'/figures/'+key+'.png';
+    }
+    async function refreshFigures(){
+      let updated=false;
+      const views=new Map(api.views().map(s=>[s.id,s]));
+      for(const v of doc.views){
+        const sheet=views.get(v.id),key=v.url.split('/').pop().split('.')[0];
+        if(!sheet||!doc.body.includes(v.url)||assets[key]?.fingerprint===await digest(sheetContent(sheet)))continue;
+        const url=await figure(sheet);doc.body=doc.body.replaceAll(v.url,url);v.url=url;updated=true;
+      }
+      return updated;
     }
     async function insertView(){
       const sheets=api.views();if(!sheets.length)throw new Error('Create a model view first.');
@@ -198,10 +214,7 @@ export async function openDocuments(api,section,selected){
     footer.append(action('Save draft',persist),action('Issue revision',async()=>{
       read();
       if(doc.citations.some(c=>c.relation==='Requests exception')&&doc.status==='Accepted'&&(!doc.owner||!doc.review))throw new Error('An accepted exception needs an owner and review date.');
-      // Capture the current diagrams without rewriting earlier revision URLs.
-      for(const v of doc.views){const sheet=api.views().find(s=>s.id===v.id);if(sheet&&doc.body.includes(v.url)){
-        const url=await figure(sheet);doc.body=doc.body.replaceAll(v.url,url);v.url=url;
-      }}
+      await refreshFigures();
       const {revisions,...snapshot}=doc;
       const issued={...structuredClone(snapshot),number:revisions.length+1,issued:new Date().toISOString()};
       const next={...doc,revisions:[...revisions,issued]};

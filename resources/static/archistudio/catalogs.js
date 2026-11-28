@@ -13,12 +13,12 @@ const commonFields={name:'Name',description:'Description',owner:'IT owner',busin
 const dictionaries={owners:['Platform team','Operations','Business operations'],criticalities:['Business critical','High','Medium','Low'],approvals:['Proposed','Approved','Rejected']};
 const uid=()=>crypto.randomUUID();
 export async function openCatalog(api,ref){
-  let catalogs=await library('catalogs'),selected=ref?.catalogId??catalogs[0]?.id,page=0,query='',includeArchived=false;
+  let catalogs=await library('catalogs'),selected=ref?.catalogId??catalogs[0]?.id,page=0,query='',includeArchived=false,typeFilter='',stageFilter='';
   const {dialog,body}=surface('Systems catalog');
   const current=()=>catalogs.find(c=>c.id===selected);
   async function save(c,data){
     const next=await library('catalogs/'+c.id,{revision:c.revision,data});
-    catalogs=[...catalogs.filter(item=>item.id!==c.id),next];selected=c.id;
+    catalogs=[...catalogs.filter(item=>item.id!==c.id),next];selected=c.id;await api.refreshCatalog();
   }
   function create(example){
     const sub=surface('New catalog'),org=control('Organization',example?.[0]??''),name=control('Catalog or product',example?.[1]??'');
@@ -48,11 +48,16 @@ export async function openCatalog(api,ref){
     const parent=control('Parent',source?.parent,[['','Catalog root'],...systems.filter(s=>!descendants.has(s.id)).map(s=>[s.id,s.name])]);
     const deps=el('select',null,{multiple:'',size:4,'aria-label':'Depends on'});
     for(const s of systems.filter(s=>s.id!==source?.id)){const option=el('option',s.name,{value:s.id});option.selected=source?.dependencies?.includes(s.id);deps.append(option)}
+    const mappings=el('select',null,{multiple:'',size:4,'aria-label':'Mapped business processes'});
+    const processes=new Map((source?.processMappings??[]).map(m=>[m.project+'/'+m.concept,m]));
+    for(const sheet of api.views())for(const n of sheet.nodes)if(/Process|BusinessFunction/.test(n.kind))processes.set(api.project().id+'/'+n.concept,{project:api.project().id,concept:n.concept,name:n.name,model:sheet.modelName});
+    for(const [key,m] of processes){const option=el('option',m.model+' / '+m.name,{value:key});option.selected=source?.processMappings?.some(p=>p.project===m.project&&p.concept===m.concept);mappings.append(option)}
+    form.append(field('Mapped business processes',mappings));
     const custom=el('textarea',JSON.stringify(source?.fields??{},null,2));
     form.append(field('Parent',parent),field('Depends on',deps),field('Custom fields (JSON object)',custom));
     for(const key of ['legacy','external']){const c=el('input',null,{type:'checkbox'});c.checked=!!source?.[key];form.append(field(key==='legacy'?'Legacy':'External system',c));controls[key]=c}
     sub.body.append(form,action('Save record',async()=>{
-      const s={...source,id:source?.id??uid(),parent:parent.value,dependencies:[...deps.selectedOptions].map(o=>o.value),fields:JSON.parse(custom.value||'{}')};
+      const s={...source,id:source?.id??uid(),parent:parent.value,processMappings:[...mappings.selectedOptions].map(o=>processes.get(o.value)),dependencies:[...deps.selectedOptions].map(o=>o.value),fields:JSON.parse(custom.value||'{}')};
       if(!s.fields||Array.isArray(s.fields)||typeof s.fields!=='object')throw new Error('Enter a JSON object for custom fields.');
       for(const [key,c] of Object.entries(controls))s[key]=c.type==='checkbox'?c.checked:c.value.trim();
       if(!s.name)throw new Error('Enter a name.');
@@ -87,16 +92,19 @@ export async function openCatalog(api,ref){
       sub.body.append(action('Save lists',async()=>{const lists=Object.fromEntries(Object.entries(values).map(([k,c])=>[k,[...new Set(c.value.split('\n').map(s=>s.trim()).filter(Boolean))]]));
         await save(cat,{...cat.data,dictionaries:lists});sub.dialog.close();render()}));
     })),bar(field('Search records',search),field('Include archived',archived)),results);
+    const kind=control('Filter by resource type',typeFilter,[['','All types'],...types]),stage=control('Filter by lifecycle',stageFilter,[['','All stages'],...stages]);
+    results.before(bar(kind,stage));
+    kind.onchange=()=>{typeFilter=kind.value;page=0;list()};stage.onchange=()=>{stageFilter=stage.value;page=0;list()};
     function list(){
       const systems=cat.data.systems,byId=new Map(systems.map(s=>[s.id,s]));
       const path=s=>{let p=s.parent,names=[s.name],seen=new Set([s.id]);while(byId.has(p)&&!seen.has(p)){seen.add(p);names.unshift(byId.get(p).name);p=byId.get(p).parent}return names.join(' / ')};
-      const filtered=systems.filter(s=>(includeArchived||!s.archived)&&JSON.stringify(s).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>path(a).localeCompare(path(b)));
+      const filtered=systems.filter(s=>(includeArchived||!s.archived)&&(!typeFilter||s.type===typeFilter)&&(!stageFilter||s.status===stageFilter)&&JSON.stringify(s).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>path(a).localeCompare(path(b)));
       const pages=Math.max(1,Math.ceil(filtered.length/15));page=Math.min(page,pages-1);
       const table=el('table');const header=table.insertRow();for(const h of ['Name','Type','Lifecycle','Owner','Criticality'])header.append(el('th',h));
       for(const s of filtered.slice(page*15,(page+1)*15)){
         const row=table.insertRow();row.insertCell().append(action(path(s)+(s.archived?' (archived)':''),()=>edit(s)));for(const k of ['type','status','owner','criticality'])row.insertCell().textContent=s[k]??'';
       }
-      const csv=()=>{const keys=['id','parent',...Object.keys(commonFields),'archived','external','legacy','dependencies','fields'];
+      const csv=()=>{const keys=['id','parent',...Object.keys(commonFields),'archived','external','legacy','dependencies','processMappings','fields'];
         const quote=v=>'"'+String(v??'').replaceAll('"','""').replace(/^[=+@-]/,"'$&")+'"';
         const rows=[keys,...filtered.map(s=>keys.map(k=>typeof s[k]==='object'?JSON.stringify(s[k]):s[k]))];
         return api.saveFile(new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv'}),api.filename(cat.data.name)+'.csv')};

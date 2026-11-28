@@ -24,6 +24,7 @@
     ["Export SequenceDiagram.org…", "sequence-export"],
     [],
     ["Export view as PNG…", "export-png"],
+    ["Publish interactive HTML…", "publish-html"],
     [],
     ["Quit application", "quit", "q"]
   ],

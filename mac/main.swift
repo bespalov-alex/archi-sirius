@@ -249,7 +249,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         guard
               let name = payload["name"], !name.isEmpty, name.count <= 130,
               name == (name as NSString).lastPathComponent,
-              ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "archiproject"].contains((name as NSString).pathExtension),
+              ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "html", "archiproject"].contains((name as NSString).pathExtension),
               let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
               let data = Data(base64Encoded: encoded) else {
             replyHandler(nil, "Invalid export file.")

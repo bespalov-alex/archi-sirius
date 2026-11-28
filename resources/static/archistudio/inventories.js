@@ -14,11 +14,17 @@ export function collectInventory(views, explicit=[], stages=new Map()){
     if(view)row.views.add(view);
     objects.set(key,row);return row;
   }
+  const mapped=[];
+  function mapProcesses(system,source){
+    for(const process of system.processMappings??[])mapped.push({process,system,source});
+  }
+  for(const s of explicit)mapProcesses(s,'Catalog mapping');
   for(const s of explicit)add('catalog/'+s.catalogId+'/'+s.id,{type:'System',name:s.name,owner:s.owner,status:s.status},'Explicit selection');
   for(const sheet of views){
     const nodes=new Map(sheet.nodes.map(n=>[n.id,n])),rows=new Map();
     for(const n of sheet.nodes){
       const ref=systemRef(n);
+      if(ref)mapProcesses(ref,sheet.name);
       const type=ref||systemKinds.has(n.kind)?'System':/Process|Task$|BusinessFunction/.test(n.kind)?'Business process':n.kind;
       const row=add(ref?'catalog/'+ref.catalogId+'/'+ref.id:sheet.modelId+'/'+(n.concept||n.id),
         {name:n.name,type,kind:n.kind,owner:ref?.owner,status:ref?.status},sheet.name);
@@ -45,6 +51,11 @@ export function collectInventory(views, explicit=[], stages=new Map()){
         for(const stage of stages.get(sheet.id)??[])flow.stages.add(stage);
       }
     }
+  }
+  for(const {process,system,source} of mapped){
+    const match=[...objects.values()].find(r=>r.key.endsWith('/'+process.concept)&&r.type==='Business process');
+    const row=match??add('process/'+process.project+'/'+process.concept,{name:process.name,type:'Business process'},source);
+    row.systems.add(system.name);
   }
   return [...objects.values()];
 }

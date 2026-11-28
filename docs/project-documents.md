@@ -12,7 +12,7 @@ Use the **Project** menu or the corresponding branch in **Model tree** to open S
 
 1. Select **New document**. Enter a title, owner and status. Switch between **WYSIWYG** and **Markdown** below the editor. Both modes edit the same body.
 2. Choose **Insert diagram**, a view, its stage and a caption. Inserting a figure saves the document and image. A portable project file carries the image.
-3. Choose **Generate scope**. Select views and additional catalog systems, then **Review scope**. Classify each object, record the rationale and an acceptance criterion, and insert the tables. Regeneration replaces the block between the generated inventory headings. Keep original commentary outside this block. Scope classifications survive refresh.
+3. Choose **Generate scope**. Select views, additional model objects and catalog systems, then **Review scope**. Classify each object, record the rationale and an acceptance criterion, and insert the tables. Regeneration replaces the block between the generated inventory headings. Keep original commentary outside this block. Scope classifications survive refresh.
 4. Choose **Cite document** to reference a draft or issued revision and optionally a specific standard rule. Use an ADR for an exception request. Set the decision status and review date. The referenced document lists its callers.
 5. **Save draft** persists the source. **Issue revision** captures the current linked diagrams and the document contents, including reviewed tables. Regenerate inventories before issue if model changes affect scope. Use the DOCX and PDF buttons beside a revision to export that edition after later edits. Main export buttons export the current draft.
 
@@ -20,7 +20,7 @@ DOCX stores text and native Word tables, with PNG figures. PDF embeds the figure
 
 ## System catalogs
 
-Under **Project → Systems catalog**, create a catalog within an organization or choose an example. Retail, healthcare and logistics each include ten systems and ten child resources. **New record** accepts parents, dependencies, operating dates, roadmap project, owners, criticality, SLA, SLO, technology and custom fields. Maintain owner, approval and criticality choices in **Reference lists**.
+Under **Project → Systems catalog**, create a catalog within an organization or choose an example. Retail, healthcare and logistics each include ten systems and ten child resources. **New record** accepts parents, dependencies, operating dates, roadmap project, owners, criticality, SLA, SLO, technology and custom fields. Map a record to existing business processes or functions with **Mapped business processes**. Maintain owner, approval and criticality choices in **Reference lists**.
 
 Filter and page through records or export the filtered rows as CSV. Archive a record from its detail page. A permanent delete is available after archival and requires confirmation. Move child resources and remove dependent references first.
 

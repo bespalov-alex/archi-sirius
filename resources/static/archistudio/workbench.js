@@ -731,7 +731,8 @@ function renderDiagramList() {
         if (!state.busy && sheet.id !== state.sheet?.id) chooseSheet(sheet);
       }, { 'aria-current': String(sheet.id === state.sheet?.id), title: sheet.name, 'data-view': sheet.id, draggable: 'true' });
       view.prepend(treeIcon('view'));
-      view.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[contextAction('Delete view…',()=>deleteView(sheet),sheet.readOnly)])};
+      view.oncontextmenu=e=>{e.preventDefault();const docs=(documentsByProject.get(state.project.id)??[]).filter(d=>d.views?.some(v=>v.id===sheet.id)||d.scopeViews?.includes(sheet.id));
+        openTreeMenu(e,[...(docs.length?[contextSubmenu('Used in documents',docs.map(d=>contextAction(d.title,run(()=>openDocuments(libraryApi,d.section,d.id)))))]:[]),contextAction('Delete view…',()=>deleteView(sheet),sheet.readOnly)])};
       view.ondragover=event=>{
         if(!sheet.readOnly && event.dataTransfer.types.includes(CONCEPT_DRAG)){event.preventDefault();event.dataTransfer.dropEffect='copy'}
       };
@@ -2477,13 +2478,22 @@ window.studioCommand=run(async command=>{
   }
   if(command==='save-changes'&&draftEditors.size){for(const editor of draftEditors.values())if(editor.dirty())await editor.save();return}
   if(document.querySelector('dialog[open]') || state.busy)return;
+  if(command==='publish-html'&&!state.project)throw new Error('Open a project first.');
   if(command==='catalogs')return openCatalog(libraryApi);
   if(command.startsWith('documents-'))return openDocuments(libraryApi,sections[Number(command.slice(10))]);
   if(command==='save-project')return saveProjectFile();
-  if(command==='panel-systems')await systemPanel();
+  if(command==='panel-systems'&&document.querySelector('section.systems').hidden)await systemPanel();
   if(command.startsWith('panel-')) return togglePanel(command.slice(6));
   if(command.endsWith('-export')) return exportView(command.split('-')[0]);
   switch(command) {
+    case 'publish-html':{
+      const views=libraryApi.views(),models=new Map(views.map(s=>[s.modelId,s.modelName]));
+      const options=[['*','Entire project'],...[...models]];
+      return pick('Publish interactive documentation',options,'*',async key=>{
+        const {publishViews}=await import('./publication.js'),name=key==='*'?state.project.name:models.get(key);
+        await saveFile(publishViews(name,views.filter(s=>key==='*'||s.modelId===key)),filename(name)+'.html');
+      });
+    }
     case 'reset-layout':return resetPanels();
     case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModel(id);return}
     case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog('New view','',name=>newDiagram(name,model));return}
@@ -2507,14 +2517,15 @@ function allProjectViews(){
 }
 const libraryApi={
   project:()=>state.project,allViews:allProjectViews,views:()=>allProjectViews().filter(s=>!isCatalog(s)),saveFile,filename,refreshTree:docs=>{documentsByProject.set(state.project.id,docs);renderDiagramList()},
-  place(record){
+  refreshCatalog:systemPanel,
+  place(record,position){
     if(!canEdit())throw new Error('Open an editable view to place a system.');
     const existing=modelViews(state.sheet.modelId).flatMap(s=>s.nodes).find(n=>{
       const ref=systemRef(n);return ref?.id===record.id&&ref.catalogId===record.catalogId;
     });
     const family=['Database','Broker','Cache'].includes(record.type)?'technology':'application';
     const box=clearCanvasWidth(),pos={x:state.camera.x+(box.left+box.width/2)/state.camera.zoom,y:state.camera.y+canvas.clientHeight/2/state.camera.zoom};
-    const n=addNode({family,kind:family==='technology'?'SystemSoftware':'ApplicationComponent'},pos,false,null,true);
+    const n=addNode({family,kind:family==='technology'?'SystemSoftware':'ApplicationComponent'},position??pos,false,null,true);
     n.name=record.name;n.documentation=record.description??'';if(existing)n.concept=existing.concept;
     n.details={properties:[{key:'catalog.system',value:JSON.stringify(record)}]};
     selection.clear();selection.add(n.id);changed();render();
@@ -2538,7 +2549,7 @@ async function systemPanel(){
 }
 canvas.addEventListener('drop',run(async event=>{
   const record=event.dataTransfer.getData('application/x-studio-system');
-  if(record){event.preventDefault();event.stopImmediatePropagation();libraryApi.place(JSON.parse(record))}
+  if(record){event.preventDefault();event.stopImmediatePropagation();libraryApi.place(JSON.parse(record),modelPoint(event))}
 }),true);
 canvas.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes('application/x-studio-system'))event.preventDefault()});
 async function saveProjectFile(){
@@ -2558,7 +2569,15 @@ $('project-file').onchange=run(async e=>{
   const b=JSON.parse(await file.text());
   if(b.format!=='archi-sirius-project'||b.version!==1||!Array.isArray(b.sheets)||!b.documents?.data)throw new Error('Choose an Archi Sirius project file.');
   const existing=state.projects.find(p=>p.id===b.project);
-  const sync=existing&&confirm('Synchronize with the existing project? Choose Cancel to open a separate project copy.');
+  let sync=false;
+  if(existing){
+    const choice=await new Promise(resolve=>{
+      const mode=select([['copy','Open as a separate project'],['sync','Synchronize with '+existing.name]],'copy','mode');
+      showDialog('Open project file',[field('Action',mode)],values=>resolve(values.get('mode')),'Open');
+      dialog.addEventListener('close',()=>resolve(null),{once:true});
+    });
+    if(!choice)return;sync=choice==='sync';
+  }
   if(sync){await openProject(existing);if(isDirty())throw new Error('Save or discard pending diagram edits before synchronization.')}
   else await createProject(b.name||'Imported project',false);
   const path='documents/'+state.project.id,current=await library(path),models=new Map(),updates=[];
