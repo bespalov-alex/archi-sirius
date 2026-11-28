@@ -1,0 +1,56 @@
+name: Publish verified distribution
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Successful macOS Apple Silicon workflow run ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Identify the tested version
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.build }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e '.path==".github/workflows/macos.yml" and .head_branch=="main" and .conclusion=="success"' <<<"$run"
+          sha=$(jq -r .head_sha <<<"$run")
+          git merge-base --is-ancestor "$sha" origin/main
+          version=$(git show "$sha:mac/Info.plist" | python3 -c 'import plistlib,sys; print(plistlib.load(sys.stdin.buffer)["CFBundleShortVersionString"])')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          name: Archi-Sirius-macOS-arm64
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          name: compiled-sirius-server
+          path: release
+      - name: Publish the tested app and web server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ steps.build.outputs.sha }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          unzip -tq release/Archi-Sirius-macOS-arm64.zip
+          gzip -t release/server.tgz
+          gh release create "v$VERSION" release/Archi-Sirius-macOS-arm64.zip release/server.tgz \
+            --target "$TESTED_SHA" --title "Archi Sirius $VERSION" --notes-file docs/release-notes.md
