@@ -22,6 +22,7 @@ export function controls(sheet, selection, zoom, drag, layouts) {
     const path = 'M' + origin.x + ' ' + origin.y + (drag.free ? '' : elbow) + 'L' + pointer.x + ' ' + pointer.y;
     overlay.append(svg('path', { d: path,
       fill: 'none', stroke: '#244fd1', 'stroke-width': 2 * scale, 'stroke-dasharray': 6 * scale + ' ' + 4 * scale, 'pointer-events': 'none' }));
+    if(drag.attached)overlay.append(svg('circle',{cx:pointer.x,cy:pointer.y,r:5*scale,fill:'#244fd1','pointer-events':'none'}));
     return overlay;
   }
   if (!selection.size || (drag && !['resize', 'route'].includes(drag.type))) return overlay;
@@ -43,7 +44,7 @@ export function controls(sheet, selection, zoom, drag, layouts) {
         previous=center;
         overlay.append(svg('circle', { ...outline, cx: center.x + normal.x * 13 * scale, cy: center.y + normal.y * 13 * scale,
           r: Math.min(radius, 9), 'data-connect-side': side, 'data-connect-ratio': anchor.ratio,
-          'data-control-node': node.id, 'aria-label': 'Drag connector ' + side }));
+          'data-control-node': node.id, 'aria-label': 'Drag to connect' },Object.assign(svg('title'),{textContent:'Drag to connect'})));
       }
     }
   }

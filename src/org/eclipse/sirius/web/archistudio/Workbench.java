@@ -48,7 +48,7 @@ public class Workbench implements IEditingContextEventHandler {
                  Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders) {}
     record Property(String key, String value) {}
     record ToolType(String kind, String family) {}
-    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike, String orientation) {}
+    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike, String orientation, String horizontal) {}
     record LineStyle(String color, Double width, String pattern) {}
     record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line) {
         Details(String label, List<Property> properties, List<String> folder, Integer z) { this(label,properties,folder,z,null,null,null,null); }
@@ -233,10 +233,16 @@ public class Workbench implements IEditingContextEventHandler {
             validateChanges(before, next);
             saves.add(new Save(root, before, next));
         }
-        var survivingModels = new HashSet<String>();
-        for (var root : roots) if (!removals.contains(root)) survivingModels.add(modelId(root));
-        for (var save : saves) if (save.before() == null) survivingModels.add(save.next().modelId());
-        for (var root : removals) require(survivingModels.contains(modelId(root)), "A model needs at least one view.");
+        for (var save : saves) {
+            if (save.before() != null && !save.before().modelName().equals(save.next().modelName())) {
+                modelNames.put(save.next().modelId(), checked(save.next().modelName(), 500, "model name"));
+            }
+        }
+        for (var entry : modelNames.entrySet()) {
+            var owner = byModel.get(entry.getKey());
+            if (owner != null) owner.eResource().eAdapters().stream().filter(ResourceMetadataAdapter.class::isInstance)
+                .map(ResourceMetadataAdapter.class::cast).findFirst().ifPresent(adapter -> adapter.setName(entry.getValue()));
+        }
         for (var save : saves) {
             apply(save.root(), save.next(), false);
             var owner = byModel.get(save.next().modelId());
@@ -503,7 +509,7 @@ public class Workbench implements IEditingContextEventHandler {
         var text = details.text();
         if (text != null) {
             require(text.orientation() == null || Set.of("horizontal","vertical").contains(text.orientation()), "Invalid text orientation.");
-            validateStyle(new Style(text.background(), text.ink(), text.font(), text.size(), null, null, text.bold()));
+            validateStyle(new Style(text.background(), text.ink(), text.font(), text.size(), text.horizontal(), null, text.bold()));
             require(text.position() == null || text.position() >= 0 && text.position() <= 1, "Invalid label position.");
         }
         validatePath(details.folder());
@@ -544,7 +550,7 @@ public class Workbench implements IEditingContextEventHandler {
     private void validateStyle(Style style) {
         if (style == null) return;
         require(color(style.fill()) && color(style.ink()), "Invalid custom color.");
-        require(style.font() == null || Set.of("system", "sans", "serif", "mono").contains(style.font()), "Invalid font family.");
+        require(style.font() == null || style.font().length() <= 128 && style.font().chars().noneMatch(Character::isISOControl), "Invalid font family.");
         require(style.size() == null || style.size() >= 8 && style.size() <= 64, "Invalid font size.");
         require(style.horizontal() == null || Set.of("left", "center", "right").contains(style.horizontal()), "Invalid horizontal alignment.");
         require(style.vertical() == null || Set.of("top", "middle", "bottom").contains(style.vertical()), "Invalid vertical alignment.");

@@ -273,3 +273,13 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .library-error {background:#fff1ed;color:#8d281f;padding:8px}
 .library-body pre {white-space:pre-wrap}
 #diagrams details > button.project-section {display:block}
+
+#recent-tools:not([hidden]) {display:flex;gap:4px;min-width:0;overflow-x:auto;align-items:center;flex:1}
+#recent-tools button {flex:none}
+#recent-tools .recent-kind span {display:none}
+.relationship-types {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.relationship-types button {min-width:0;justify-content:center;flex-wrap:wrap}
+
+#diagram [data-connect-side], #diagram[data-tool=connect] [data-resize] {cursor:url("connect-cursor.svg") 2 2,crosshair}
+#diagram [data-connect-side]:hover, #diagram[data-tool=connect] [data-resize]:hover {fill:#8eaaff}
+#diagram.invalid-target, #diagram.invalid-target * {cursor:not-allowed}

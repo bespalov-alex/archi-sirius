@@ -29,8 +29,8 @@
 <main>
   <aside class="sidebar left">
     <section class="diagrams">
-      <div class="panel-header"><h2>Model tree</h2><button id="track-selection" aria-pressed="true" title="Track canvas selection in the model tree"></button><button id="new-diagram" class="icon" title="New model" aria-label="New model">＋</button></div>
-      <label class="search"><input id="tree-search" type="search" placeholder="Find by element name" aria-label="Filter model tree by name"></label>
+      <div class="panel-header"><h2>Project Tree</h2><button id="track-selection" aria-pressed="true" title="Track canvas selection in the project tree"></button><button id="new-diagram" class="icon" title="New model" aria-label="New model">＋</button></div>
+      <label class="search"><input id="tree-search" type="search" placeholder="Find by element name" aria-label="Filter project tree by name"></label>
       <div id="diagrams" class="diagram-list"></div>
     </section>
     <section class="systems" hidden><div class="panel-header"><h2>System catalog</h2></div><div id="system-panel"></div></section>
@@ -86,8 +86,8 @@
       <button id="fit" title="Fit diagram to window">Fit</button>
       <button id="fit-width" title="Fit to unobstructed width">Fit width</button>
       <button id="appearance" class="appearance">View settings</button>
+      <div id="recent-tools" role="group" aria-label="Recent element types" hidden></div>
     </div>
-    <div id="recent-tools" class="toolbar" aria-label="Recent element types" hidden></div>
     <div id="canvas-area" class="canvas-area">
       <svg id="diagram" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="Diagram canvas"></svg>
       <div id="empty-canvas" class="empty-canvas"></div>

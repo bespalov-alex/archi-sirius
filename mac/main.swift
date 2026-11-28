@@ -17,6 +17,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "chooseFont")
         let preferences = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
         if let data = try? JSONEncoder().encode(preferences), let json = String(data: data, encoding: .utf8) {
             let script = "if(location.hostname==='127.0.0.1'){for(const [k,v] of Object.entries(" + json + "))localStorage.setItem(k,v)}"
@@ -226,12 +227,52 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         }
     }
 
+    @objc private func acceptFont() { NSApp.stopModal(withCode: .OK) }
+    @objc private func cancelFont() { NSApp.stopModal(withCode: .cancel) }
+
+    private func chooseFont(_ payload: [String:String]) -> [String:Any]? {
+        let manager = NSFontManager.shared
+        let family = payload["family"] ?? "system"
+        let size = CGFloat(Double(payload["size"] ?? "") ?? 13)
+        var traits: NSFontTraitMask = []
+        if payload["bold"] == "true" { traits.insert(.boldFontMask) }
+        if payload["italic"] == "true" { traits.insert(.italicFontMask) }
+        let families = ["sans":"Arial", "serif":"Georgia", "mono":"Menlo"]
+        let base = manager.font(withFamily: families[family] ?? family, traits: traits, weight: 5, size: size)
+            ?? manager.convert(NSFont.systemFont(ofSize: size), toHaveTrait: traits)
+        manager.setSelectedFont(base, isMultiple: false)
+        let panel = NSFontPanel.shared
+        panel.setPanelFont(base, isMultiple: false)
+        let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelFont))
+        let apply = NSButton(title: "Choose", target: self, action: #selector(acceptFont))
+        let buttons = NSStackView(views: [cancel, apply])
+        buttons.frame = NSRect(x: 0, y: 0, width: 190, height: 32)
+        panel.accessoryView = buttons
+        let observer = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: panel, queue: .main) { _ in
+            NSApp.stopModal(withCode: .cancel)
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+            panel.orderOut(nil)
+            panel.accessoryView = nil
+        }
+        guard NSApp.runModal(for: panel) == .OK else { return nil }
+        let font = panel.panelConvert(base)
+        let chosenTraits = manager.traits(of: font)
+        return ["font":font.familyName ?? font.fontName, "size":min(64,max(8,Int(font.pointSize.rounded()))),
+                "bold":chosenTraits.contains(.boldFontMask), "italic":chosenTraits.contains(.italicFontMask)]
+    }
+
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
               url.scheme == "http", url.host == "127.0.0.1", url.port == serverPort,
               let payload = message.body as? [String: String] else {
             replyHandler(nil, "Invalid request.")
+            return
+        }
+        if message.name == "chooseFont" {
+            replyHandler(chooseFont(payload), nil)
             return
         }
         if message.name == "preferences" {

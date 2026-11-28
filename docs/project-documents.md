@@ -1,6 +1,6 @@
 # Project documents and systems catalog
 
-Use the **Project** menu or the corresponding branch in **Model tree** to open Solutions, ADR or Standards & Guidelines. Documents belong to the project and may reference views from different models.
+Use the **Project** menu or the corresponding branch in **Project Tree** to open Solutions, ADR or Standards & Guidelines. Documents belong to the project and may reference views from different models.
 
 | Section | Starting point |
 |---|---|

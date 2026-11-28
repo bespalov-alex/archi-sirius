@@ -129,7 +129,7 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   }
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }));
   if (caption(link)) {
-    const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': 'middle', fill: format.ink??color, stroke: '#f9fbfd',
+    const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': ({left:'start',right:'end'})[format.horizontal]??'middle', fill: format.ink??color, stroke: '#f9fbfd',
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'text-decoration':decoration(format), 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
     const labelTip=svg('title');labelTip.textContent='Drag to move the relationship label';label.append(labelTip);
     if(format.orientation==='vertical')label.setAttribute('transform','rotate(-90 '+mid.x+' '+(mid.y-6)+')');
@@ -269,7 +269,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
 }
 
 function fontFamily(key) {
-  return ({sans:'Arial, sans-serif',serif:'Georgia, serif',mono:'monospace'})[key]??'system-ui, sans-serif';
+  return ({system:'system-ui, sans-serif',sans:'Arial, sans-serif',serif:'Georgia, serif',mono:'monospace'})[key]??(key?JSON.stringify(key):'system-ui, sans-serif');
 }
 function textBackground(group,text,color,id){
   if(!color)return;
@@ -346,7 +346,7 @@ function labelNode(group, node, frame, iconSpace) {
   const x=lineX(0);
   const fonts = { system: 'system-ui, sans-serif', sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
   const text = svg('text', { x, y: y + size * .94, 'text-anchor': horizontal === 'left' ? 'start' : horizontal === 'right' ? 'end' : 'middle',
-    fill: style.ink ?? '#19324f', 'font-family': fonts[style.font] ?? fonts.system,
+    fill: style.ink ?? '#19324f', 'font-family': fontFamily(style.font),
     'text-decoration':decoration(style), 'font-style':style.italic?'italic':'normal', 'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });
   const clip = svg('clipPath', { id: 'node-label-' + node.id }, svg('rect', {
     x: frame.x + 2, y: frame.y + 2, width: Math.max(1, frame.width - 4), height: Math.max(1, frame.height - 4)

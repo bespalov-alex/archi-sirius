@@ -158,7 +158,6 @@ async function openProject(project, focusFirst = false) {
     const docs=await library('documents/'+project.id);
     documentsByProject.set(project.id,docs.data.documents??[]);
     state.project = project;
-    if(!closedModels.has(project.id))closedModels.set(project.id,new Set(JSON.parse(recall('closed.'+project.id)??'[]')));
     remember('project', project.id);
     state.sheets = result.sheets;
     const preferred = !focusFirst && recall('sheet.' + project.id);
@@ -188,7 +187,7 @@ async function newDiagram(name, model = null, folder = []) {
   if (!state.project) await createProject(name, false);
   const previous = state.sheet?.id ?? null;
   const reference = visibleSheets().find(sheet => sheet.modelId === model);
-  const sheet = { id: crypto.randomUUID(), name, documentation: '', externalId: '', readOnly: false,
+  const sheet = { id: crypto.randomUUID(), name: model ? name : 'Empty', documentation: '', externalId: '', readOnly: false,
     modelId: model ?? 'draft:' + crypto.randomUUID(), modelName: reference?.modelName ?? name, revision: '',
     appearance: { mode: 'classic', captions: true, grid: true, orthogonal: true, spacing: 44, routing: 'smart' },
     details: { folder }, folders: [], nodes: [], links: [] };
@@ -199,7 +198,6 @@ async function newDiagram(name, model = null, folder = []) {
 }
 const drafts = new Map();
 const histories = new Map();
-const closedModels = new Map();
 function journal() {
   const id = state.project?.id;
   if (!histories.has(id)) histories.set(id, { past: [], future: [], current: new Map(), active: null, at: 0, key: null });
@@ -211,7 +209,7 @@ function projectDrafts() {
 function visibleSheets() {
   const result = new Map(state.sheets.map(sheet => [sheet.id, sheet]));
   for (const { sheet } of projectDrafts()) result.set(sheet.id, sheet);
-  return [...result.values()].filter(sheet => !sheet.deleted && !closedModels.get(state.project?.id)?.has(sheet.modelId));
+  return [...result.values()].filter(sheet => !sheet.deleted);
 }
 function editableSheet(value) {
   const sheet = normalize(structuredClone(value));
@@ -331,35 +329,28 @@ async function flushSave() {
   }
 }
 
-function closeAllModels(){
-  if(!state.project)return;
-  const close=()=>{for(const id of new Set(visibleSheets().map(s=>s.modelId)))closeModel(id,true)};
-  if(!isDirty()){close();return}
-  const save=button('Save and close all',run(async()=>{await flushSave();close();dialog.close()}));
-  showDialog('Close all models',[html('p','Save pending changes before closing all models?'),save],close,'Discard and close all');
+function closeModelViews(id) {
+  for(const view of visibleSheets())if(id==null || view.modelId===id)openIds().delete(view.id);
+  saveOpenViews();
+  if(state.sheet && !openIds().has(state.sheet.id))chooseSheet(visibleSheets().find(s=>openIds().has(s.id)));
+  else render();
 }
-function closeModel(modelId, discard=false) {
-  if (state.busy) return;
-  const affected = projectDrafts().filter(entry => entry.sheet.modelId === modelId);
-  const close = () => {
-    if (!closedModels.has(state.project.id)) closedModels.set(state.project.id, new Set());
-    for(const view of modelViews(modelId))openIds().delete(view.id);
+
+function renameModel(id) {
+  const views=modelViews(id);
+  if(!views.length || views.some(s=>s.readOnly))return;
+  namedDialog('Rename model',views[0].modelName,name=>{
+    commitModelEdit(id,modelViews(id).map(s=>({...draftTarget(s),modelName:name})));
+  });
+}
+function deleteModel(id) {
+  const views=modelViews(id);
+  if(!views.length || views.some(s=>s.readOnly))return;
+  showDialog('Delete model?', [html('p','Delete “'+views[0].modelName+'” and all its views from this project?')],()=>{
+    commitModelEdit(id,views.map(s=>({...s,deleted:true})));
+    for(const s of views)openIds().delete(s.id);
     saveOpenViews();
-    closedModels.get(state.project.id).add(modelId);
-    remember('closed.'+state.project.id,JSON.stringify([...closedModels.get(state.project.id)]));
-    for (const { sheet } of affected) drafts.delete(sheet.id);
-    const history = journal();
-    const belongs = entry => entry.project !== state.project.id || entry.sheet.modelId !== modelId;
-    const prune = frame => new Map([...frame].filter(([, entry]) => belongs(entry)));
-    history.current = prune(history.current);
-    for (const item of [...history.past, ...history.future]) item.frame = prune(item.frame);
-    if (state.sheet?.modelId === modelId) chooseSheet(visibleSheets().find(s=>!isCatalog(s)&&openIds().has(s.id)));
-    else render();
-  };
-  if (discard || !affected.length) { close(); return; }
-  const save=button('Save and close',run(async()=>{await flushSave();closeModel(state.sheets.find(s=>s.id===affected[0].sheet.id)?.modelId??modelId);dialog.close()}));
-  showDialog('Close model', [html('p','This model has unsaved changes.'),save],
-    close, 'Close without saving');
+  },'Delete model');
 }
 
 window.addEventListener('beforeunload', event => {
@@ -637,7 +628,7 @@ function folderBranch(model, section, item, depth = 0) {
   details.open = !!$('tree-search').value || (expandedModels.get(lookup) ?? (depth === 0 && section === 'views' || item.active));
   details.ontoggle = () => { if (!$('tree-search').value && details.isConnected) expandedModels.set(lookup, details.open); };
   const summary = html('summary', depth ? item.path.at(-1) : sectionNames[section]??'Relationships');
-  if(depth||section!=='relationships')summary.prepend(treeIcon(depth?'folder':section));
+  summary.prepend(treeIcon(depth?'folder':section));
   summary.title='Expand or collapse '+summary.textContent+(depth?'. Drag to move this folder.':'');
   details.append(summary);
   summary.oncontextmenu=event=>folderMenu(event,model,section,item.path);
@@ -806,16 +797,29 @@ function renderDiagramList() {
     for (const [section, tree] of Object.entries(trees)) if(tree.children.size || tree.items.length)model.append(folderBranch(modelId, section, tree));
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
   }
-  if(state.project)for(const section of sections){
-    const branch=html('details'),summary=html('summary',section);
-    const key=state.project.id+'/'+section;
-    const docs=(documentsByProject.get(state.project.id)??[]).filter(d=>d.section===section&&(!query||d.title.toLowerCase().includes(query)));
-    if(query&&!docs.length)continue;
-    branch.open=!!query||expandedModels.get(key)===true;
+  function collection(name,children,action) {
+    const branch=html('details'),heading=html('summary',name);
+    heading.prepend(treeIcon('folder'));
+    const key=state.project.id+'/'+name;
+    branch.open=!!query || (expandedModels.get(key)??true);
     branch.ontoggle=()=>{if(branch.isConnected&&!query)expandedModels.set(key,branch.open)};
-    branch.append(summary,button('Browse '+section,run(()=>openDocuments(libraryApi,section))));
-    for(const d of docs)branch.append(button(d.title,run(()=>openDocuments(libraryApi,section,d.id))));
-    list.push(branch);
+    if(action)heading.onclick=run(action);
+    branch.append(heading,...children);
+    return branch;
+  }
+  if(state.project){
+    const models=collection('Models',list);
+    list.length=0;
+    list.push(models);
+    const categories=sections.map(section=>{
+      const rows=(documentsByProject.get(state.project.id)??[]).filter(d=>d.section===section&&(!query||d.title.toLowerCase().includes(query))).map(d=>{
+        const row=button(d.title,run(()=>openDocuments(libraryApi,section,d.id)));
+        row.prepend(treeIcon('view'));
+        return row;
+      });
+      return collection(section,rows,()=>openDocuments(libraryApi,section));
+    });
+    list.push(collection('Documents',categories));
   }
   container.replaceChildren(...(query && !list.length?[html('p','No matching elements.',{class:'quiet'})]:list));
   if(trackSelection || treePicks)for(const row of container.querySelectorAll('[data-concept][aria-pressed="true"],[data-relationship][aria-pressed="true"]')) {
@@ -870,7 +874,7 @@ function renderOpenViews() {
     }),'close','Close view '+s.name);
     row.append(activate,close);rows.push(row);
   }
-  $('open-views').replaceChildren(...(rows.length?rows:[html('p','Choose a view in the model tree.',{class:'quiet'})]));
+  $('open-views').replaceChildren(...(rows.length?rows:[html('p','Choose a view in the project tree.',{class:'quiet'})]));
 }
 function saveOpenViews(){if(state.project)remember('views.'+state.project.id,JSON.stringify([...openIds()]))}
 function revealView() {
@@ -975,7 +979,7 @@ function treeMenu(event,id,path=[]){
   event.preventDefault();
   openTreeMenu(event,[contextAction('New folder…',()=>createFolder(id,null,[])),
     contextAction('New view…',()=>namedDialog('New view','',name=>newDiagram(name,id,path))),
-    contextAction('Model properties',()=>modelInspector(id)),contextAction('Close model',()=>closeModel(id))]);
+    contextAction('Model properties',()=>modelInspector(id)),contextAction('Rename model…',()=>renameModel(id)),contextAction('Close model views',()=>closeModelViews(id)),contextAction('Delete model…',()=>deleteModel(id))]);
 }
 function modelInspector(id){
   inspectedModel=id;updateToolbar();
@@ -1310,14 +1314,25 @@ function renderInspector() {
     const set = (key, value) => {
       if (!canEdit()) return;
       for(const item of selected){
-        if(['fill','horizontal','vertical'].includes(key)){
+        if(item.family && ['fill','horizontal','vertical'].includes(key)){
           if(item.family)item.style={...item.style,[key]:value};
         }else item.details={...item.details,text:{...item.details?.text,[key]:value}};
       }
       update();
     };
     const font = select([['system', 'System'], ['sans', 'Arial'], ['serif', 'Georgia'], ['mono', 'Monospace']], style.font ?? 'system', 'font');
-    font.onchange = () => set('font', font.value);
+    const nativeFont=window.webkit?.messageHandlers?.chooseFont;
+    if(style.font && !Array.from(font.options).some(o=>o.value===style.font))font.add(new Option(style.font,style.font,true,true));
+    if(nativeFont)font.add(new Option('Choose Font…','@choose'));
+    font.onchange = run(async()=>{
+      if(font.value!=='@choose'){set('font',font.value);return}
+      font.value=style.font??'system';
+      const result=await nativeFont.postMessage({family:font.value,size:String(style.size??13),bold:String(!!style.bold),italic:String(!!style.italic)});
+      if(result && canEdit()){
+        for(const item of selected)item.details={...item.details,text:{...item.details?.text,...result}};
+        update();renderInspector();
+      }
+    });
     const size = input('font-size', style.size ?? 13, 'number');
     Object.assign(size, { min: '8', max: '64', step: '1', required: true });
     size.oninput = () => { if (size.checkValidity()) set('size', size.valueAsNumber); };
@@ -1346,6 +1361,7 @@ function renderInspector() {
       alignmentRow=pair;
       looks.append(colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)));
     }
+    if(!alignmentRow)alignmentRow=alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center');
     const styleGroup=html('div',null,{class:'format-buttons',role:'group','aria-label':'Font style'});
     styleGroup.append(...styles);fontRow.append(styleGroup);
     const pool=['Pool','Lane'].includes(node?.kind);
@@ -1412,7 +1428,7 @@ function updateToolbar() {
   $('canvas-instruction').textContent = state.tool === 'link'
     ? state.linkFrom ? 'Select the target element' : 'Select the source element'
     : state.tool ? 'Click the canvas to place ' + title(state.tool.kind) : '';
-  if (state.tool) canvas.dataset.tool = 'active';
+  if (state.tool) canvas.dataset.tool = state.tool==='link'?'connect':'active';
   else delete canvas.dataset.tool;
 }
 function renderBlank() {
@@ -1420,7 +1436,7 @@ function renderBlank() {
   empty.hidden = !!state.sheet?.nodes.length;
   if (empty.hidden) return;
   if (!state.sheet) {
-    if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1','No view open'),html('p','Choose a view in the model tree to continue editing.'));return}
+    if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1','No view open'),html('p','Choose a view in the project tree to continue editing.'));return}
     empty.replaceChildren(html('h1', state.busy ? 'Opening project…' : 'Create a diagram'),
       html('p', 'Import Open Group XML or start with an empty canvas.'),
       button('New diagram', () => namedDialog('New diagram', '', newDiagram), { class: 'primary' }));
@@ -1492,7 +1508,7 @@ canvas.addEventListener('wheel', event => {
   event.preventDefault();
   const rect = canvas.getBoundingClientRect();
   if(pinchZoom)return;
-  if (event.ctrlKey || event.metaKey) zoomBy(Math.exp(-event.deltaY * .008), event.clientX - rect.left, event.clientY - rect.top);
+  if (event.ctrlKey || event.metaKey) zoomBy(Math.exp(-event.deltaY * .003), event.clientX - rect.left, event.clientY - rect.top);
   else {
     state.camera.x += event.deltaX / state.camera.zoom;
     state.camera.y += event.deltaY / state.camera.zoom;
@@ -1604,7 +1620,12 @@ function relationshipPicker(parent,nodes,nesting){
     const common=lists[0].filter(([k])=>lists.every(l=>l.some(([v])=>v===k)));
     if(nesting)common.unshift(['','Visual nesting only']);
     types.replaceChildren(kind);
-    for(const [k,label] of common){const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});b.append(relationshipIcon(k),html('span',label));types.append(b)}
+    const columns=[['Composition','Aggregation'],['Triggering','Flow'],['Realization','Serving'],['Association','Specialization']];
+    for(const [k,label] of common){const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});const col=columns.findIndex(pair=>pair.includes(k));
+      if(!k){b.style.gridColumn='1 / -1';b.style.gridRow='1'}
+      else if(col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
+      else b.classList.add('other-relationship');
+      b.append(relationshipIcon(k),html('span',label));types.append(b)}
     for(const b of buttons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.direction===direction.value));
     const wanted=nesting?lastNestType:kind.value;selectKind(common.some(([k])=>k===wanted)?wanted:common[0]?.[0]??'');
   }
@@ -1741,14 +1762,14 @@ canvas.onpointerdown = event => {
     pointerEdit(event,'label',{link,before:structuredClone(link.details),points:state.layouts.get(labelId).points});return;
   }
   const multi = event.shiftKey || event.metaKey;
-  if (canEdit() && !state.tool && handleNode) {
+  if (canEdit() && (!state.tool || state.tool==='link') && handleNode) {
     const node = entity(handleNode);
-    if (target.dataset.resize) {
+    if (target.dataset.resize && !state.tool) {
       const before = { x: node.x, y: node.y, width: node.width, height: node.height };
       pointerEdit(event, 'resize', { node, before, direction: target.dataset.resize,
         peers:state.sheet.nodes.filter(n=>n!==node && selection.has(n.id)).map(n=>({n,x:n.x,y:n.y,width:n.width,height:n.height})) });
-    } else if (target.dataset.connectSide) {
-      const anchor = { side: target.dataset.connectSide, ratio: Number(target.dataset.connectRatio), free: event.altKey };
+    } else {
+      const anchor = target.dataset.connectSide ? { side: target.dataset.connectSide, ratio: Number(target.dataset.connectRatio), free: event.altKey } : nearestSide(node,modelPoint(event),event.altKey);
       const origin = sidePoint(node, anchor);
       pointerEdit(event, 'connect', { node, anchor, origin, pointerPosition: origin });
       renderCanvas();
@@ -1871,7 +1892,12 @@ canvas.onpointermove = event => {
     case 'connect':
       drag.pointerPosition = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
       drag.free = event.altKey;
-      state.hover = hitNodes(point, node => node.id !== drag.node.id)[0]?.id;
+      const hovered=connectionTarget(event);
+      drag.invalid=hovered && hovered.id===drag.node.id;
+      state.hover=hovered && !drag.invalid ? hovered.id : null;
+      if(state.hover && hovered.family)drag.pointerPosition=sidePoint(hovered,nearestSide(hovered,point,event.altKey));
+      canvas.classList.toggle('invalid-target',!!drag.invalid);
+      drag.attached=!!state.hover;
       break;
     case 'route': {
       const route = structuredClone(drag.before) ?? emptyRoute();
@@ -1914,6 +1940,12 @@ canvas.onpointermove = event => {
   renderCanvas();
 };
 
+function connectionTarget(event) {
+  const hit=document.elementFromPoint(event.clientX,event.clientY);
+  const edgeId=hit?.closest('[data-link]')?.dataset.link;
+  return edgeId ? entity(edgeId) : hitNodes(modelPoint(event),()=>true)[0];
+}
+
 function finishPointer(event, cancelled) {
   const drag = state.drag;
   if (!drag || drag.pointer !== event.pointerId) return;
@@ -1922,10 +1954,12 @@ function finishPointer(event, cancelled) {
   state.hover = null;
   if(drag.type==='label'){if(cancelled)drag.link.details=drag.before;else if(drag.moved)changed();}
   else if (drag.type === 'connect') {
-    const hit = document.elementFromPoint(event.clientX, event.clientY);
-    const edgeId = hit?.closest('[data-link]')?.dataset.link;
-    const target = edgeId && edgeId !== drag.node.id ? entity(edgeId) : hitNodes(modelPoint(event), () => true)[0];
-    if (drag.moved && !cancelled && target) connectNodes(drag.node, target, drag.anchor, modelPoint(event), event.altKey);
+    canvas.classList.remove('invalid-target');
+    const target=connectionTarget(event);
+    if(drag.moved && !cancelled && target && target.id!==drag.node.id){
+      cancelTool();
+      connectNodes(drag.node,target,drag.anchor,modelPoint(event),event.altKey);
+    }
   } else if (drag.type === 'resize') {
     if (cancelled) {Object.assign(drag.node,drag.before);for(const p of drag.peers)Object.assign(p.n,{x:p.x,y:p.y,width:p.width,height:p.height})}
     else if(drag.moved)changed();
@@ -2002,7 +2036,7 @@ function catalogFor(sheet,views){
 }
 function deleteView(source){
   if(source.readOnly)return;
-  showDialog('Delete view?', [html('p','Remove “'+source.name+'” from the model? Its elements and relationships will remain in the model tree.')],()=>{
+  showDialog('Delete view?', [html('p','Remove “'+source.name+'” from the model? Its elements and relationships will remain in the project tree.')],()=>{
     const sheet=draftTarget(source),catalog=catalogFor(sheet,modelViews(sheet.modelId));
     preserveInInventory(sheet,catalog,[...sheet.nodes,...sheet.links].map(n=>n.id));
     catalog.folders.push(...sheet.folders.filter(f=>!catalog.folders.some(other=>JSON.stringify(f)===JSON.stringify(other))));
@@ -2354,7 +2388,7 @@ document.addEventListener('keydown', event => {
     renderSelection();
     return;
   }
-  if (event.code === 'Space' && event.target === canvas) { event.preventDefault(); spaceHeld = true; }
+  if (event.code === 'Space' && (event.target===document.body || canvas.contains(event.target))) { event.preventDefault(); spaceHeld = true; }
   if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelection(); }
   if (event.key === 'F2' && selection.size === 1) { event.preventDefault(); renameOnCanvas(selection.values().next().value); }
 });
@@ -2451,14 +2485,6 @@ $('sequence-file').onchange=run(async e=>{
   await importModel(new File([JSON.stringify(model)],file.name+'.archisirius'),'model',model.sheets[0].name);
   remember('path.'+state.sheet.id,window.studioPickedPath??file.name);
 });
-function recentModels() {
-  const closed=closedModels.get(state.project?.id);
-  const models=new Map(state.sheets.map(s=>[s.modelId,s]));
-  const recent=[...(closed??[])].reverse().filter(id=>models.has(id));
-  pick('Recent models',recent.map(id=>[id,models.get(id).modelName]),null,id=>{
-    closed.delete(id);remember('closed.'+state.project.id,JSON.stringify([...closed]));chooseSheet(models.get(id));
-  });
-}
 function cutSelection() {
   if (!canEdit() || !copyNodes()) return;
   const view=editableSheet(state.sheet),inventory=catalogFor(view,modelViews(view.modelId));
@@ -2495,14 +2521,14 @@ window.studioCommand=run(async command=>{
       });
     }
     case 'reset-layout':return resetPanels();
-    case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModel(id);return}
+    case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModelViews(id);return}
     case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog('New view','',name=>newDiagram(name,model));return}
     case 'reload-project':if(isDirty())throw new Error('Save or discard edits before reloading.');if(state.project)await openProject(state.project);return;
     case 'paste-clone':{const data=clipboard??parseClipboard(await navigator.clipboard?.readText().catch(()=>''));if(data)pasteNodes(data,false);return}
     case 'clone':if(copyNodes())pasteNodes(clipboard,false);return;
-    case 'close-all':return closeAllModels();
+    case 'close-all':return closeModelViews(null);
     case 'find-element':return findElements();
-    case 'recent':return recentModels();
+    case 'delete-model':return deleteModel(inspectedModel??state.sheet?.modelId);
     case 'choose-project':return pick('Switch project',state.projects.map(p=>[p.id,p.name]),state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
     case 'cut':cutSelection();if(clipboard)await navigator.clipboard?.writeText(JSON.stringify(clipboard)).catch(()=>{});return;
     case 'all':for(const n of state.sheet?.nodes??[])selection.add(n.id);renderSelection();return;
@@ -2621,7 +2647,7 @@ async function setupMenus(){
   }
   canvas.title='Drag empty space to select. Hold Space and drag to pan.';
   canvas.setAttribute('aria-description',canvas.title);
-  const track=iconControl($('track-selection'),'track','Track canvas selection in the model tree');
+  const track=iconControl($('track-selection'),'track','Track canvas selection in the project tree');
   track.setAttribute('aria-pressed',String(trackSelection));
   track.onclick=()=>{
     if(trackSelection)treePicks={model:state.sheet?.modelId,ids:[...selection].map(id=>entity(id)?.concept).filter(Boolean)};

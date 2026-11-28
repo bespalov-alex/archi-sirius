@@ -448,7 +448,7 @@ final class DrawioImport {
         var orientation="0".equals(horizontal)?"vertical":"1".equals(horizontal)?"horizontal":null;
         var appearance=appearance(style);
         var format=new Workbench.TextFormat(null,appearance.size(),appearance.bold(),(flags&2)!=0,appearance.ink(),
-            color(style.get("labelBackgroundColor")),null,(flags&4)!=0,(flags&8)!=0,orientation);
+            color(style.get("labelBackgroundColor")),null,(flags&4)!=0,(flags&8)!=0,orientation,null);
         var line=new Workbench.LineStyle(color(style.get("strokeColor")),style.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(style.get("strokeWidth")))):null,
             "1".equals(style.get("dashed"))?"dashed":null);
         return new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line);

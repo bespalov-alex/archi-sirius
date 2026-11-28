@@ -94,13 +94,36 @@ final class ArchiImport {
                     var points = children(edge, "bendpoint").stream().map(bend -> new Workbench.Point(
                         position.x() + position.width() / 2 + number(bend, "startX", 0),
                         position.y() + position.height() / 2 + number(bend, "startY", 0))).toList();
-                    if (!points.isEmpty()) Model.set(link, "route", JSON.writeValueAsString(new Workbench.Route(points, null, null, null)));
+                    var other = positions.get(edge.getAttribute("target"));
+                    Workbench.Anchor start = null, end = null;
+                    if (other != null && other != position) {
+                        var reference = new Workbench.Point(
+                            (Math.max(position.x(), other.x()) + Math.min(position.x()+position.width(), other.x()+other.width())) / 2,
+                            (Math.max(position.y(), other.y()) + Math.min(position.y()+position.height(), other.y()+other.height())) / 2);
+                        start = attachment(position, points.isEmpty() ? reference : points.getFirst(), edge.getAttribute("sourceAnchor"));
+                        end = attachment(other, points.isEmpty() ? reference : points.getLast(), edge.getAttribute("targetAnchor"));
+                    }
+                    if (start != null || !points.isEmpty()) Model.set(link, "route", JSON.writeValueAsString(new Workbench.Route(points, start, end, null, true)));
                 }
                 iterator.remove();
             }
             if (pending.size() == prior) break;
         }
         return pending.size();
+    }
+
+    private Workbench.Anchor attachment(Occurrence box, Workbench.Point reference, String explicit) {
+        double x = (reference.x()-box.x())/box.width(), y = (reference.y()-box.y())/box.height();
+        var pair = explicit.replace("(", "").replace(")", "").split(",");
+        if (pair.length == 2) {
+            try {
+                double ax = Double.parseDouble(pair[0]), ay = Double.parseDouble(pair[1]);
+                if (ax >= 0 && ax <= 1 && ay >= 0 && ay <= 1) { x=ax; y=ay; }
+            } catch (NumberFormatException ignored) { /* Fall back to the view geometry. */ }
+        }
+        if (Math.abs(x-.5) > Math.abs(y-.5))
+            return new Workbench.Anchor(x < .5 ? "left" : "right", Math.clamp(y,0,1), true);
+        return new Workbench.Anchor(y < .5 ? "top" : "bottom", Math.clamp(x,0,1), true);
     }
 
     private void collectNodes(Element parent, EObject sheet, Occurrence container,
