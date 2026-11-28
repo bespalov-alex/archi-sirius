@@ -35,9 +35,13 @@ export function smartRoute(from, to, obstacles, free = false, spacing = 44, exis
   }
   // Prefer a clean two-bend path. Penalize crossings away from shared endpoints.
   const crossing=(a,b,c,d)=>{
-    if(a.x===b.x && c.y===d.y)return a.x>Math.min(c.x,d.x) && a.x<Math.max(c.x,d.x) && c.y>Math.min(a.y,b.y) && c.y<Math.max(a.y,b.y);
-    if(a.y===b.y && c.x===d.x)return c.x>Math.min(a.x,b.x) && c.x<Math.max(a.x,b.x) && a.y>Math.min(c.y,d.y) && a.y<Math.max(c.y,d.y);
-    return false;
+    const vertical=a.x===b.x && c.y===d.y,horizontal=a.y===b.y && c.x===d.x;
+    if(!vertical && !horizontal)return false;
+    const x=vertical?a.x:c.x,y=vertical?c.y:a.y;
+    const touches=p=>p.x===x && p.y===y;
+    if((touches(from)||touches(to)) && (touches(c)||touches(d)))return false;
+    const within=(v,u,w)=>v>=Math.min(u,w) && v<=Math.max(u,w);
+    return within(x,a.x,b.x) && within(x,c.x,d.x) && within(y,a.y,b.y) && within(y,c.y,d.y);
   };
   const segments=existing.filter(([a,b])=>Math.min(a.x,b.x)<=area.right+160 && Math.max(a.x,b.x)>=area.left-160 &&
     Math.min(a.y,b.y)<=area.bottom+160 && Math.max(a.y,b.y)>=area.top-160);
