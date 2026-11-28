@@ -17,3 +17,5 @@
     |---|---|---|---|
     | Composition | Triggering | Realization | Association |
     | Aggregation | Flow | Serving | Specialization |
+
+12. Move the recently used element types into the main diagram toolbar immediately to the right of **View Settings**. Remove the separate recent-elements toolbar. Keep the existing per-view history of up to twelve types per notation, notation separators, muted palette colors and click-to-place behavior.
