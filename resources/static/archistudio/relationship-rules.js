@@ -13,7 +13,7 @@ const isMessageEndpoint = node => poolKind(node.kind) || ['activity', 'event'].i
 const archiType = kind => ['AndJunction', 'OrJunction'].includes(kind) ? 'Junction' : kind;
 
 export function relationshipChoices(source, target, catalog, nodes = []) {
-  if (!source?.family || !target?.family) return [association];
+  if (source?.kind==='Note'||target?.kind==='Note'||!source?.family || !target?.family) return [association];
   const from = notation(source.family), to = notation(target.family);
   if (from==='free' || to==='free' || from!==to) {
     const kinds=new Map(catalog.archimateLinks.map(k=>[k,title(k)]));

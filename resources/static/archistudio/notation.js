@@ -35,7 +35,7 @@ export const title = value => String(value ?? '').replace(/([a-z0-9])([A-Z])/g, 
 export const isBpmn = family => ['activity', 'event', 'gateway', 'participant'].includes(family);
 export const notation = family => ['sequence', 'free'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
 export const familyLabel = family => labels[family] ?? family;
-export const tone = (family, kind) => ['Pool','BlackBoxPool','Lane','Grouping'].includes(kind) ? ['#ffffff','#657588'] : colors[family] ?? colors.other;
+export const tone = (family, kind) => kind==='Note'?['#ffffff','#000000']:['Pool','BlackBoxPool','Lane','Grouping'].includes(kind) ? ['#ffffff','#657588'] : colors[family] ?? colors.other;
 
 const paths = {
   actor: 'M12 8v6m-5-4h10m-5 4-4 6m4-6 4 6M15 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',

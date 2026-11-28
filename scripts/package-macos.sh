@@ -19,6 +19,14 @@ pg_name=embedded-postgres-binaries-darwin-arm64v8
 pg_version=17.11.0
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/ArchiSirius.iconset"
+for size in 16 32 128 256 512; do
+  for scale in 1 2; do
+    suffix=""; [[ "$scale" == 1 ]] || suffix="@2x"
+    sips -z "$((size * scale))" "$((size * scale))" "$root/mac/artwork/layers.png" --out "$tmp/ArchiSirius.iconset/icon_${size}x${size}${suffix}.png" >/dev/null
+  done
+done
+iconutil -c icns "$tmp/ArchiSirius.iconset" -o "$resources/ArchiSirius.icns"
 curl --fail --silent --show-error --location --retry 3 \
   "https://repo.maven.apache.org/maven2/io/zonky/test/postgres/$pg_name/$pg_version/$pg_name-$pg_version.jar" \
   -o "$tmp/postgres.jar"

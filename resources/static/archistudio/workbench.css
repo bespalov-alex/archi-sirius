@@ -238,3 +238,38 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .recent-colors button {height:19px;flex:1;min-width:0;padding:0}
 .tree-icon {width:16px;height:16px;vertical-align:middle;margin-right:4px;color:#537197;flex:none}
 .delete-scope {display:grid;gap:8px;border:1px solid var(--stroke);border-radius:6px}
+
+#recent-tools .recent-kind {background:color-mix(in srgb,var(--item-fill) 45%,white);border-color:color-mix(in srgb,var(--item-border) 45%,white);opacity:.78}
+#recent-tools .recent-kind:hover {opacity:1}
+.model-branch {padding-left:16px}
+#diagrams .tree-icon {width:20px;height:20px;vertical-align:middle;flex:none}
+.typography .format-buttons {gap:4px}
+#visual-properties textarea[name=display-label] {height:3.3em;min-height:3.3em}
+.check-field input[type=checkbox]{width:16px;height:16px;flex:none;margin:0}
+.delete-scope {display:flex;gap:0;border:0;padding:0}
+.scope-option {flex:1;position:relative;text-align:center;cursor:pointer}
+.scope-option input {position:absolute;opacity:0}
+.scope-option span {display:block;border:1px solid #afbac8;padding:7px}
+.scope-option:has(:checked) span {background:#dde9ff;border-color:#476cb6}
+.scope-option:focus-within span {outline:2px solid #476cb6}
+.relationship-types button {width:auto;height:auto;display:flex;align-items:center;gap:6px;padding:5px 8px}
+.relationship-types svg {width:26px;height:20px}
+.library-dialog {width:min(1000px,92vw);max-width:94vw;max-height:90vh;padding:18px;overflow:auto}
+.library-dialog h2 {margin:0 auto 0 0}
+.library-body {display:grid;gap:12px;margin-top:12px}
+.library-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.library-body label {display:flex;align-items:center;gap:6px;font-size:13px}
+.library-body textarea {min-height:55px}
+.library-list,.scope-list,.catalog-form {display:grid;gap:8px}
+.catalog-form {grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.catalog-form label {justify-content:space-between}
+.library-body button,.project-section {cursor:pointer}
+.library-body table {border-collapse:collapse;width:100%}
+.library-body td,.library-body th {padding:5px;border-bottom:1px solid #ccd4df;text-align:left}
+.library-body .toastui-editor-defaultUI-toolbar button {min-width:0;padding:0}
+.library-body .toastui-editor-contents table {width:auto}
+#system-panel {overflow:auto;padding:8px}
+#system-panel details {padding-left:12px}
+.library-error {background:#fff1ed;color:#8d281f;padding:8px}
+.library-body pre {white-space:pre-wrap}
+#diagrams details > button.project-section {display:block}

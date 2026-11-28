@@ -1,0 +1,26 @@
+// Transport identities stay stable when a project is restored into a different Sirius resource set.
+export function remapDocuments(data,fromProject,toProject,models){
+  const out=structuredClone(data);
+  delete out.transport;
+  const url=s=>typeof s==='string'?s.replaceAll('/documents/'+fromProject+'/figures/','/documents/'+toProject+'/figures/'):s;
+  function revise(d){
+    d.body=url(d.body);
+    for(const v of d.views??[])v.url=url(v.url);
+    for(const c of d.citations??[])c.body=url(c.body);
+    if(d.decisions)d.decisions=Object.fromEntries(Object.entries(d.decisions).map(([key,v])=>{
+      const slash=key.indexOf('/');
+      return [(models[key.slice(0,slash)]??key.slice(0,slash))+key.slice(slash),v];
+    }));
+    for(const r of d.revisions??[])revise(r);
+  }
+  for(const d of out.documents??[])revise(d);
+  return out;
+}
+export async function digest(value){
+  const bytes=new TextEncoder().encode(JSON.stringify(value));
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+export function sheetContent(s){
+  const {revision,modelId,readOnly,...contents}=s;
+  return contents;
+}

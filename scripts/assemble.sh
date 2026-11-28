@@ -6,6 +6,7 @@ if [[ $# != 2 ]]; then
   exit 2
 fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
+(cd "$root/authoring" && npm ci --no-audit --no-fund && npm run build)
 mkdir -p "$2"
 target="$(cd "$2" && pwd)"
 unzip -qo "$1" -d "$target"

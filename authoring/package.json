@@ -1,0 +1,19 @@
+{
+  "name": "authoring",
+  "version": "1.0.0",
+  "dependencies": {
+    "@toast-ui/editor": "3.2.2",
+    "docx": "9.16.2",
+    "dompurify": "3.5.0",
+    "esbuild": "0.25.12",
+    "marked": "15.0.12",
+    "pdfmake": "0.2.23"
+  },
+  "private": true,
+  "scripts": {
+    "build": "esbuild editor.js --bundle --format=esm --outdir=../resources/static/archistudio/vendor --minify --legal-comments=linked --loader:.png=dataurl"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

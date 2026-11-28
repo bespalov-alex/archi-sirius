@@ -66,7 +66,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         if let resource = Bundle.main.resourceURL?.appendingPathComponent("server/BOOT-INF/classes/static/archistudio/menus.json"),
            let data = try? Data(contentsOf: resource),
            let groups = try? JSONDecoder().decode([String: [[String]]].self, from: data) {
-            for title in ["File", "Edit", "View", "Window"] {
+            for title in ["File", "Edit", "Project", "View", "Window"] {
                 let root = NSMenuItem()
                 let submenu = NSMenu(title: title)
                 menu.addItem(root)
@@ -249,7 +249,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         guard
               let name = payload["name"], !name.isEmpty, name.count <= 130,
               name == (name as NSString).lastPathComponent,
-              ["archisirius", "png", "xml", "drawio", "txt"].contains((name as NSString).pathExtension),
+              ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "archiproject"].contains((name as NSString).pathExtension),
               let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
               let data = Data(base64Encoded: encoded) else {
             replyHandler(nil, "Invalid export file.")

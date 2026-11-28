@@ -30,7 +30,7 @@ final class RelationshipRules {
     }
 
     Set<String> allowed(Workbench.Node source, Workbench.Node target, Map<String, Workbench.Node> nodes) {
-        if (source == null || target == null) return Set.of("Association");
+        if (source == null || target == null || "Note".equals(source.kind()) || "Note".equals(target.kind())) return Set.of("Association");
         var from = notation(source.family());
         var to = notation(target.family());
         if ("free".equals(from) || !from.equals(to)) {

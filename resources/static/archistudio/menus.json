@@ -1,12 +1,61 @@
 {
   "File": [
-    ["New project…", "new-project"], ["Switch project…", "choose-project"], [], ["New model…", "new-diagram", "n"], ["New view…", "new-view"], ["Open file…", "model-file", "o"], ["Recent models…", "recent"], ["Save changes", "save-changes", "s"], ["Save as…", "save-model", "S"], ["Close model", "close-model", "w"], ["Close all models…", "close-all"], [], ["Examples…", "examples"], [], ["Export ArchiMate…", "archimate-export"], ["Export Draw.io…", "drawio-export"], ["Export SequenceDiagram.org…", "sequence-export"], [], ["Export view as PNG…", "export-png"], [], ["Import ArchiMate / Draw.io…", "xml-file"], ["Import SequenceDiagram.org…", "sequence-file"], [], ["Quit application", "quit", "q"]
+    ["New project…", "new-project"],
+    ["Switch project…", "choose-project"],
+    ["Reload project", "reload-project"],
+    ["Open project file…", "project-file", "o"],
+    ["Save project changes", "save-changes", "s"],
+    ["Save project file as…", "save-project", "S"],
+    [],
+    ["New model…", "new-diagram", "n"],
+    ["New view…", "new-view"],
+    ["Recent models…", "recent"],
+    ["Close model", "close-model", "w"],
+    ["Close all models…", "close-all"],
+    [],
+    ["Examples…", "examples"],
+    [],
+    ["Import model file…", "model-file"],
+    ["Export model file…", "save-model"],
+    ["Import ArchiMate / Draw.io…", "xml-file"],
+    ["Export ArchiMate…", "archimate-export"],
+    ["Export Draw.io…", "drawio-export"],
+    ["Import SequenceDiagram.org…", "sequence-file"],
+    ["Export SequenceDiagram.org…", "sequence-export"],
+    [],
+    ["Export view as PNG…", "export-png"],
+    [],
+    ["Quit application", "quit", "q"]
   ],
   "Edit": [
-    ["Undo", "undo", "z"], ["Redo", "redo", "Z"], [], ["Copy", "copy", "c"], ["Copy for independent paste", "cut", "x"], ["Paste", "paste", "v"], ["Place copied elements as references", "paste-reference"], [], ["Select all", "all", "a"], ["Find and replace…", "find-element", "f"]
+    ["Undo", "undo", "z"],
+    ["Redo", "redo", "Z"],
+    [],
+    ["Copy", "copy", "c"],
+    ["Cut", "cut", "x"],
+    ["Paste", "paste", "v"],
+    ["Clone independently", "clone", "D"],
+    ["Paste independent clone", "paste-clone", "V"],
+    [],
+    ["Select all", "all", "a"],
+    ["Find and replace…", "find-element", "f"]
+  ],
+  "Project": [
+    ["Solutions…", "documents-0"],
+    ["ADR…", "documents-1"],
+    ["Standards & Guidelines…", "documents-2"],
+    [],
+    ["Systems catalog…", "catalogs"]
   ],
   "View": [
-    ["Model tree", "panel-diagrams"], ["Palette", "panel-palette"], ["Open views", "panel-openviews"], ["Element data", "panel-inspector"], ["Appearance", "panel-visual"], ["Navigator", "panel-navigator"], ["View settings…", "appearance"]
+    ["Model tree", "panel-diagrams"],
+    ["System catalog toolbox", "panel-systems"],
+    ["Palette", "panel-palette"],
+    ["Open views", "panel-openviews"],
+    ["Element data", "panel-inspector"],
+    ["Appearance", "panel-visual"],
+    ["Navigator", "panel-navigator"],
+    ["View settings…", "appearance"]
   ],
   "Window": [
     ["Reset window layout", "reset-layout"]

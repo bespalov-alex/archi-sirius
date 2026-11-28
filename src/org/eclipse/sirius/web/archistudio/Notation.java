@@ -24,7 +24,7 @@ final class Notation {
         new Group("BPMN · Participants & Data", "participant", "#f0edff", "#7765bf", "Pool BlackBoxPool Lane DataObjectReference CollectionDataObject DataStoreReference DataInput DataOutput Message TextAnnotation Group Conversation SubConversation CallConversation"),
         new Group("Sequence · UML", "sequence", "#cddaff", "#405d9d", "Lifeline SequenceActor Activation InteractionFrame SequenceNote"),
         new Group("Draw.io · Free shapes", "free", "#edf2fb", "#5c6f8d",
-            "Rectangle RoundedRectangle Ellipse Diamond Triangle Hexagon Parallelogram Cylinder Document Text GroupFrame ImageShape")
+            "Rectangle RoundedRectangle Ellipse Diamond Triangle Hexagon Parallelogram Cylinder Document Text GroupFrame Note ImageShape")
     );
 
     static final List<String> ARCHIMATE_LINKS = List.of(

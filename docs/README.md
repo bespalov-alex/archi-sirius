@@ -8,4 +8,5 @@
 | Fit nested elements or arrange ArchiMate layers by their connections | [Fit and arrange](workbench.md#fit-and-arrange) |
 | Understand the current model and its exchange limits | [Architecture review](architecture-and-catalog.md) |
 | Design a systems and services inventory with owners, SLAs and business mappings | [Catalog proposal](architecture-and-catalog.md#systems-services-and-business-coverage) · [PostgreSQL prototype](catalog-schema.sql) |
-| Review the proposal for Solutions, ADR and architectural standards in Markdown | [Project documentation backlog](project-documents.md) |
+| Write Solutions, ADR and standards, manage catalogs and export DOCX or PDF | [Project documents and catalogs](project-documents.md) |
+| Run the browser client against a shared PostgreSQL-backed server | [Shared web installation and synchronization](shared-server.md) |

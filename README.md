@@ -11,7 +11,7 @@ Projects and logs (`server.log` and `postgres.log`) live in `~/Library/Applicati
 ## Create a diagram
 
 1. Choose **File → New model…** and give it a name. This creates the first view. To add another view to the same model, right-click its name in **Model tree** and choose **New view…**.
-2. Open **View → Palette**, choose a notation and drag an element type onto the canvas. You can also click a type and then click its location. The toolbar keeps the last twelve types per notation used in the current view. Drag from the model tree to reuse an existing element. Pasting a copy creates an independent model element.
+2. Open **View → Palette**, choose a notation and drag an element type onto the canvas. You can also click a type and then click its location. The toolbar keeps the last twelve types per notation used in the current view. Drag from the model tree to reuse an existing element. Paste places another occurrence of the same concept in its model. Choose **Edit → Clone independently** to create new concepts and relationships.
 3. Double-click a shape to edit its name. In **Appearance**, set a multiline **Label** to override the name in this view. Set the font family, size, emphasis, alignment, text color and background. In **Element data**, custom properties appear below the description. Changing an element type applies its default appearance and converts relationships to compatible types where necessary.
 4. Select an element and drag a handle on its border to another element to connect them. Handles and bends snap to the per-view grid (8 units by default). Hold **Option** or **Alt** for pixel positioning, including when moving or resizing shapes. Select a connector to change its color, width, dash pattern, bends or label position. A connector can itself be a relationship endpoint. **View settings** offers straight, orthogonal and obstacle-avoiding routes with square or rounded corners.
 5. Drag on empty canvas to select a region. **Shift** adds to the selection. Move, arrange, fit or style the selection together. Pan with **Space** or the middle mouse button. To nest elements, drop on the intended container and choose the relationship or visual nesting. Extracting a child reveals its relationship to the former container. The context menu provides stacking, alignment and bend removal.
@@ -26,12 +26,18 @@ See the [editing guide](docs/workbench.md) for view navigation, search, merging 
 
 ## Save and exchange
 
-**File → Save changes** (⌘S) writes drafts to the Sirius project. **Close model** lets you save or discard pending work. **Edit → Undo / Redo** (⌘Z / ⇧⌘Z) operates on the current session. Undoing a committed edit creates an unsaved change. **File → Save as…** writes the model's views to an `.archisirius` file. **Open file…** loads it into the project. **Recent models…** reopens a closed model.
+**File → Save project changes** (⌘S) writes drafts to the Sirius project. **Close model** lets you save or discard pending work. **Edit → Undo / Redo** (⌘Z / ⇧⌘Z) operates on the current session. Undoing a committed edit creates an unsaved change. **File → Save project file as…** writes an offline `.archiproject` containing all models, diagrams, documents, issued revisions and referenced catalog snapshots. Use **Open project file…** to restore it. **Export model file…** and **Import model file…** exchange a single `.archisirius` model. **Recent models…** reopens a closed model.
 
 - **ArchiMate** imports The Open Group Exchange XML and Archi 5.x XML, including folders, positions, nesting, connectors, supported styles and bends. Exchange XML folders come from the organizations tree. Export a selected view as Open Group XML. Embedded images and some specialized Archi objects have limited support. [Archi 5.0.0 example](examples/order.archimate)
 - **Draw.io** imports each page as a view. The importer recognizes common ArchiMate and sequence stencils, free shapes, labels, nesting, explicit bends and edges. Unknown stencils use a basic shape and embedded images use placeholders. The original cell style is available as `drawio.style`. Export a selected view from **File**. [Draw.io example](examples/architecture.drawio)
 - **SequenceDiagram.org** imports and exports participants, actors, messages, activations, notes and basic fragments as text. Use the native model file to preserve view-specific formatting and cross-notation relationships.
 - **PNG** exports the active view from **File → Export view as PNG…**.
+
+## Project documents and system catalogs
+
+Open **Project → Solutions**, **ADR** or **Standards & Guidelines**. Create a document, edit visually or in Markdown, insert model views, generate scope and inventories, and export to Word or PDF. Issued revisions keep their figures and generated tables in the project.
+
+Use **Project → Systems catalog** to create an organization catalog or load a retail, healthcare or logistics example. Select a record and choose **Place on active view**. The element carries a snapshot for offline use. **View → System catalog toolbox** opens a draggable hierarchy. [Authoring and catalog guide](docs/project-documents.md)
 
 ## Examples
 

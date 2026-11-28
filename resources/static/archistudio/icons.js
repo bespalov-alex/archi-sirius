@@ -6,6 +6,7 @@ const paths = {
   add:'M12 5v14M5 12h14', close:'m6 6 12 12M18 6 6 18', collapse:'m6 15 6-6 6 6', expand:'m6 9 6 6 6-6',
   undo:'m8 4-5 5 5 5M4 9h9a6 6 0 0 1 0 12', redo:'m16 4 5 5-5 5m4-5h-9a6 6 0 0 0 0 12',
   group:'M3 3h18v18H3zM6 7h6v5H6zm6 5h6v5h-6z', fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+  note:'M4 3h11l5 5v13H4zM15 3v6h5', 'fit-width':'M2 4v16m20-16v16M4 12h16M8 8l-4 4 4 4m8-8 4 4-4 4',
   arrange:'M3 3v18M7 5h13v3H7zm0 6h8v3H7zm0 6h11v3H7z', connect:'M3 16h5v5H3zm13-13h5v5h-5zM6 16v-4h12V8',
   copy:'M8 8h12v13H8zM4 16V3h12', paste:'M8 5H5v16h14V5h-3M9 3h6v4H9z',
   detach:'M11 5H4v15h15v-7M12 12l8-8m-6 0h6v6', remove:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',

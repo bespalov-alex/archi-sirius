@@ -5,7 +5,7 @@
 1. Choose **File → New model…**. Enter a name to create the model and its first view. For a second diagram of the same model, choose **File → New view…** while the first view is active.
 2. Open **View → Palette**, choose **ArchiMate** and expand a domain such as **Business**. Drag **Business Process** onto the canvas. Double-click the figure to rename it.
 3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type when prompted.
-4. Choose **File → Save changes** to commit edits to the Sirius project. **File → Save as…** writes a portable `.archisirius` model file. Open it with **File → Open file…**.
+4. Choose **File → Save project changes** to commit edits to the Sirius project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
 
 A **project** is the workspace that stores models. A **model** groups concepts, relationships and views. A **view** is one drawing of those concepts. For example, a service on two views shares a model identity and name, while each drawing has its own position, fill and display label.
 
@@ -29,7 +29,7 @@ The toolbar groups history, clipboard and deletion, diagram editing and arrangem
 
 1. In the tree or on the canvas, click the element that should survive. On the canvas, Shift-click the other elements. In the tree, use Command-click or Ctrl-click to pick individual concepts from the same model. Shift-click selects a contiguous range in tree order.
 2. Right-click a selected element and choose **Merge duplicates…**. The confirmation identifies the survivor. Different types are rejected before anything changes.
-3. Confirm to update every affected view in one undoable operation. Choose **File → Save changes** to commit. A conflicting model revision requires reloading before a merge can be saved.
+3. Confirm to update every affected view in one undoable operation. Choose **File → Save project changes** to commit. A conflicting model revision requires reloading before a merge can be saved.
 
 The first element keeps its identity, name, folder and external ID. Unique descriptions and distinct custom key/value pairs are combined. Other external IDs become custom properties. A view containing only the duplicate retains its drawing and position, linked to the surviving concept. Where both elements appear in a view, connectors and nested children move to the surviving drawing. If a remap would violate relationship rules (for example a BPMN pool boundary), the view keeps the separate drawings of the same surviving concept. Existing relationship IDs, including relationships used as endpoints, are preserved. The model file is the most complete exchange format for these links.
 
@@ -47,9 +47,9 @@ In **Appearance**, the font selector, size and four emphasis buttons share a row
 
 ## Selection, placement and deletion
 
-**Arrange → Match sizes** copies the dimensions of the first selected node. **Match appearance** copies formatting in selection order and preserves sizes, names and labels. To resize proportionally, Shift-click the reference node last and drag one of its handles. Nodes can shrink to one grid interval, or one diagram pixel with Option or Alt. A container clips child drawings at its border. ArchiMate layer layouts have their own toolbar menu.
+**Arrange → Match sizes** copies the dimensions of the first selected node. **Match appearance** copies formatting in selection order and preserves sizes, names and labels. Drag a resize handle on any selected node to add the same width or height delta to every selected node. The last selected node has white handles and peers have gray handles. Nodes can shrink to one grid interval, or one diagram pixel with Option or Alt. A container clips child drawings at its border. ArchiMate layouts appear together in Arrange.
 
-**Paste** creates independent concepts. **Edit → Place copied elements as references** reuses the copied concepts in another view of the same model. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types.
+**Paste** reuses the copied concepts in a view of the same model. **Edit → Clone independently** (Command/Ctrl+Shift+D) creates new concepts and internal relationships. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types.
 
 **Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships in the model catalog. Other drawings keep their existing contents. Drag a concept from the tree to show it again. Old inventory views are read as catalog data. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **File → Close all models** lets you save or discard drafts together.
 
@@ -77,7 +77,7 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **Arrange → Fit to contents** measures the displayed label in its current font. On a container it fits children first, then gives each column a common width and each row a common height. Child order follows their previous top-to-bottom and left-to-right positions. A centered top caption wraps around the icon while keeping its center aligned with the shape.
 
-**ArchiMate → Connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
+**Arrange → ArchiMate · connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
 **View settings → Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in the dialog to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
@@ -90,3 +90,7 @@ The **Relationships** branch mirrors the folder path of each relationship's sour
 ## Appearance and panels
 
 Select several figures or connectors to apply an appearance change to all compatible selections. Label, font and direction work across both. Symbol and fill apply to figures. Connector width, dash, color and label position apply to relationships. Each color control remembers nine recent custom colors. Nesting offers icon buttons for compatible relationship types and remembers the last confirmed type during the session. Floating panels retain their relative positions as the window expands or contracts.
+
+## Canvas navigation and notes
+
+Zoom with Command/Ctrl and +, − or 0 (100%), or pinch the trackpad over the canvas. The toolbar offers fit-to-window and fit-to-width between floating panels. Use **Note** next to **Group**, then click the canvas. Notes use a white fill, a black outline and Association links.

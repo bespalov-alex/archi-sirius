@@ -1,3 +1,6 @@
 /dist/
 /build/
 .DS_Store
+
+/authoring/node_modules/
+/resources/static/archistudio/vendor/

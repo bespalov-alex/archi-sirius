@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Archi Sirius</title>
   <link rel="stylesheet" href="/archistudio/workbench.css">
+  <link rel="stylesheet" href="/archistudio/vendor/editor.css">
   <script type="module" src="/archistudio/workbench.js"></script>
 </head>
 <body>
@@ -22,6 +23,7 @@
     <button id="save-model">Model file</button>
     <button id="export-png" class="primary">Export PNG</button>
   </div>
+<input type="file" id="project-file" accept=".archiproject,application/json">
 <input type="file" id="sequence-file" accept=".txt,.seq,.sequence,.wsd,text/plain">
 </header>
 <main>
@@ -31,6 +33,7 @@
       <label class="search"><input id="tree-search" type="search" placeholder="Find by element name" aria-label="Filter model tree by name"></label>
       <div id="diagrams" class="diagram-list"></div>
     </section>
+    <section class="systems" hidden><div class="panel-header"><h2>System catalog</h2></div><div id="system-panel"></div></section>
     <section class="openviews"><div class="panel-header"><h2>Open views</h2></div><div id="open-views"></div></section>
     <section class="palette">
       <div class="panel-header"><h2>Palette</h2></div>
@@ -54,6 +57,7 @@
       <button id="connect" aria-pressed="false">Connect</button>
       <button id="group" disabled>Group</button>
 
+      <button id="note" title="Place note">Note</button><span class="tool-separator"></span>
       <details id="arrange-menu"><summary>Arrange <span aria-hidden="true">⌄</span></summary>
         <div class="menu">
           <button data-arrange="left">Align left edges</button>
@@ -70,8 +74,7 @@
           <button data-arrange="relations">Add model relationships</button>
           <button data-arrange="sequence">Sequence · align participants</button>
           <button data-arrange="flow">Arrange by flow</button>
-        </div></details>
-      <details id="layer-menu"><summary title="ArchiMate arrangements">ArchiMate</summary><div class="menu">
+        <hr>
           <button data-arrange="layers-connected">ArchiMate · connected layers (experimental)</button>
           <button data-arrange="layers">ArchiMate · layers top to bottom</button>
           <button data-arrange="layers-compact">ArchiMate · compact layers</button>
@@ -81,6 +84,7 @@
       </details>
       <span class="tool-separator" role="separator"></span>
       <button id="fit" title="Fit diagram to window">Fit</button>
+      <button id="fit-width" title="Fit to unobstructed width">Fit width</button>
       <button id="appearance" class="appearance">View settings</button>
     </div>
     <div id="recent-tools" class="toolbar" aria-label="Recent element types" hidden></div>

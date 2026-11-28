@@ -26,25 +26,28 @@ export function controls(sheet, selection, zoom, drag, layouts) {
   }
   if (!selection.size || (drag && !['resize', 'route'].includes(drag.type))) return overlay;
   const id = [...selection].at(-1);
-  const node = sheet.nodes.find(item => item.id === id);
-  if (node) {
+  for(const node of sheet.nodes.filter(n=>selection.has(n.id))){
+    outline.fill=node.id===id?'#ffffff':'#b6bfca';
     for (const [dx, dy, direction] of [[0, 0, 'nw'], [1, 0, 'ne'], [1, 1, 'se'], [0, 1, 'sw'], [.5, 0, 'n'], [1, .5, 'e'], [.5, 1, 's'], [0, .5, 'w']]) {
       const x = node.x + dx * node.width, y = node.y + dy * node.height;
       overlay.append(svg('rect', { ...outline, x: x - radius, y: y - radius, width: radius * 2, height: radius * 2,
-        rx: scale, 'data-resize': direction, 'data-control-node': id, 'aria-label': 'Resize ' + direction }));
+        rx: scale, 'data-resize': direction, 'data-control-node': node.id, 'aria-label': 'Resize ' + direction }));
     }
-    if(selection.size>1)return overlay;
+
     for (const side of Object.keys(sideNormal)) {
       const normal = sideNormal[side];
+      let previous=null;
       for (const anchor of gridPorts(node, side)) {
         const center = sidePoint(node, anchor);
+        if(previous && Math.hypot(center.x-previous.x,center.y-previous.y)*zoom<15)continue;
+        previous=center;
         overlay.append(svg('circle', { ...outline, cx: center.x + normal.x * 13 * scale, cy: center.y + normal.y * 13 * scale,
           r: Math.min(radius, 9), 'data-connect-side': side, 'data-connect-ratio': anchor.ratio,
-          'data-control-node': id, 'aria-label': 'Drag connector ' + side }));
+          'data-control-node': node.id, 'aria-label': 'Drag connector ' + side }));
       }
     }
-    return overlay;
   }
+  outline.fill='#fff';
   const link = sheet.links.find(item => item.id === id);
   const layout = layouts.get(id);
   if (!link || !layout) return overlay;

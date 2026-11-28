@@ -5,3 +5,5 @@
 - PostgreSQL 17.11 binaries for macOS ARM64 are sourced from Zonky Embedded Postgres Binaries. See https://github.com/zonkyio/embedded-postgres-binaries and https://www.postgresql.org/about/licence/.
 
 - The ArchiMate 3.2 relationship matrix, serialized as JSON, is derived from the Archi project (Eclipse Public License 2.0). Corresponding sources at commit `9826e95b764aa1072ddb54b0e5b36835ec5a9bef`: [matrix](https://github.com/archimatetool/archi/blob/9826e95b764aa1072ddb54b0e5b36835ec5a9bef/com.archimatetool.model/model/relationships.xml), [keys](https://github.com/archimatetool/archi/blob/9826e95b764aa1072ddb54b0e5b36835ec5a9bef/com.archimatetool.model/model/relationships-keys.xml), [license](https://www.eclipse.org/legal/epl-2.0/).
+
+The offline document editor bundles TOAST UI Editor, Marked, DOMPurify, docx and pdfmake. Exact package versions and integrity hashes are in [the npm lockfile](authoring/package-lock.json). The browser bundle includes its dependency notices alongside the scripts and styles. Embedded fonts are distributed with pdfmake.

@@ -1,6 +1,6 @@
 # Modeling workbench and architecture catalog
 
-This review covers release 0.10.0. Its bundled server passed integration tests on an ARM64 macOS runner. [Verified build](https://github.com/bespalov-alex/archi-sirius/actions/runs/46164749309)
+The modeling review below covers release 0.10.0. Release 0.11 adds a separate system catalog, Markdown project documents and portable project synchronization. See the [document and catalog guide](project-documents.md) and the [server diagram](shared-server.md). The relational schema below remains a design proposal. The 0.10 bundled server passed integration tests on an ARM64 macOS runner. [Verified build](https://github.com/bespalov-alex/archi-sirius/actions/runs/46164749309)
 
 ## What the workbench represents
 

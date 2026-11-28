@@ -166,6 +166,13 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const tooltip = svg('title');
   tooltip.textContent = node.name + ' · ' + title(kind);
   group.append(tooltip);
+  if(mode==='symbol'&&notation(family)==='archimate'){
+    group.append(svg('rect',{x,y,width,height,fill:'transparent'}));
+    const symbol=glyph(kind,family),labelHeight=appearance.captions?Math.min(height*.32,(textStyle(node).size??13)*1.8):0;
+    for(const [k,v] of Object.entries({x,y,width,height:height-labelHeight}))symbol.setAttribute(k,v);
+    const ink=symbol.firstElementChild;ink.setAttribute('fill',fill);ink.setAttribute('stroke',stroke);group.append(symbol);
+    if(labelHeight)labelNode(group,node,{x,y:y+height-labelHeight,width,height:labelHeight},0);return group;
+  }
   const outline = { fill, stroke, 'stroke-width': selected || highlighted ? 2.6 : node.details?.line?.width??1.45 };
   if (family === 'free') {
     group.append(drawFreeShape(node, outline));
@@ -653,7 +660,9 @@ function architectureByConnections(sheet,nodes,place,spacing,layerOrder) {
   const pitch=Math.max(...[...selected.values()].map(n=>n.width))+spacing;
   let y=origin.y;
   for(const row of rows){
-    row.forEach(n=>place(n,origin.x+column.get(n.id)*pitch,y));
+    const sorted=[...row].sort((a,b)=>column.get(a.id)-column.get(b.id));
+    let left=origin.x+column.get(sorted[0].id)*pitch;
+    for(const n of sorted){place(n,left,y);left+=n.width+Math.min(spacing,24)}
     y+=Math.max(...row.map(n=>n.height))+spacing;
   }
   return true;

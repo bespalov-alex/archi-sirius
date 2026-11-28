@@ -1,3 +1,8 @@
+import {remapDocuments,digest,sheetContent} from './project-file.js';
+import {openCatalog} from './catalogs.js';
+import {openDocuments,sections,draftEditors} from './documents.js';
+import {library} from './library-ui.js';
+import {systemRef} from './inventories.js';
 import {setGridStep, defaultGridStep} from './lattice.js';
 import {addModelRelationships,preserveInInventory,removalSet} from './model-operations.js';
 import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
@@ -24,6 +29,7 @@ const state = {
 let saving, toastTimer, submitDialog, clipboard;
 const expandedModels = new Map();
 const layoutSelections=new Map();
+const documentsByProject=new Map();
 const openedViews = new Map();
 let trackSelection=recall('track-selection')!=='false';
 let treePicks=null,treeAnchor=null,inspectedModel=null;
@@ -65,7 +71,8 @@ function field(label, control, css = 'form-field') {
   const wrapper = html('label', null, { class: css });
   control.setAttribute('aria-label', label);
   control.title ||= label;
-  wrapper.append(html('span', label), control);
+  if(control.type==='checkbox'){wrapper.className='check-field';wrapper.append(control,html('span',label))}
+  else wrapper.append(html('span', label), control);
   return wrapper;
 }
 function select(options, value, name) {
@@ -148,6 +155,8 @@ async function openProject(project, focusFirst = false) {
   state.busy = true;
   try {
     const result = await request('/api/archistudio/' + project.currentEditingContext.id + '/sheets');
+    const docs=await library('documents/'+project.id);
+    documentsByProject.set(project.id,docs.data.documents??[]);
     state.project = project;
     if(!closedModels.has(project.id))closedModels.set(project.id,new Set(JSON.parse(recall('closed.'+project.id)??'[]')));
     remember('project', project.id);
@@ -354,15 +363,16 @@ function closeModel(modelId, discard=false) {
 }
 
 window.addEventListener('beforeunload', event => {
-  if (drafts.size) { event.preventDefault(); event.returnValue = ''; }
+  if (window.archiSiriusHasUnsaved()) { event.preventDefault(); event.returnValue = ''; }
 });
-window.archiSiriusHasUnsaved = () => drafts.size > 0;
+window.archiSiriusHasUnsaved = () => drafts.size > 0 || [...draftEditors.values()].some(editor=>editor.dirty());
 window.archiSiriusUndo = redo => {
   if (editingText(document.activeElement)) document.execCommand(redo ? 'redo' : 'undo');
   else undoRedo(redo);
 };
 window.archiSiriusSave = async () => {
   // Other projects keep independent drafts while the user switches between them.
+  for(const editor of draftEditors.values())if(editor.dirty())await editor.save();
   const original = state.project;
   for (const project of state.projects) {
     if (![...drafts.values()].some(entry => entry.project === project.id)) continue;
@@ -627,7 +637,7 @@ function folderBranch(model, section, item, depth = 0) {
   details.open = !!$('tree-search').value || (expandedModels.get(lookup) ?? (depth === 0 && section === 'views' || item.active));
   details.ontoggle = () => { if (!$('tree-search').value && details.isConnected) expandedModels.set(lookup, details.open); };
   const summary = html('summary', depth ? item.path.at(-1) : sectionNames[section]??'Relationships');
-  summary.prepend(treeIcon(depth?'folder':section));
+  if(depth||section!=='relationships')summary.prepend(treeIcon(depth?'folder':section));
   summary.title='Expand or collapse '+summary.textContent+(depth?'. Drag to move this folder.':'');
   details.append(summary);
   summary.oncontextmenu=event=>folderMenu(event,model,section,item.path);
@@ -763,7 +773,7 @@ function renderDiagramList() {
         event.preventDefault();
         const ids=treePicks?.model===modelId?treePicks.ids:[...selectedConcepts];
         const picked=ids.includes(node.concept)?ids:[node.concept];
-        openTreeMenu(event,[contextAction('Delete from model…',()=>deleteFromTree(modelId,picked,false)),contextAction('Show in view',()=>focusConcept(modelId,node.concept)),
+        openTreeMenu(event,[...(systemRef(node)?[contextAction('Open catalog record',run(()=>openCatalog(libraryApi,systemRef(node))))]:[]),contextAction('Delete from model…',()=>deleteFromTree(modelId,picked,false)),contextAction('Show in view',()=>focusConcept(modelId,node.concept)),
           contextAction('Merge duplicates…',()=>mergeSelection(modelId,picked,null),picked.length<2)]);
       };
       row.draggable = true;
@@ -794,6 +804,17 @@ function renderDiagramList() {
     }
     for (const [section, tree] of Object.entries(trees)) if(tree.children.size || tree.items.length)model.append(folderBranch(modelId, section, tree));
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
+  }
+  if(state.project)for(const section of sections){
+    const branch=html('details'),summary=html('summary',section);
+    const key=state.project.id+'/'+section;
+    const docs=(documentsByProject.get(state.project.id)??[]).filter(d=>d.section===section&&(!query||d.title.toLowerCase().includes(query)));
+    if(query&&!docs.length)continue;
+    branch.open=!!query||expandedModels.get(key)===true;
+    branch.ontoggle=()=>{if(branch.isConnected&&!query)expandedModels.set(key,branch.open)};
+    branch.append(summary,button('Browse '+section,run(()=>openDocuments(libraryApi,section))));
+    for(const d of docs)branch.append(button(d.title,run(()=>openDocuments(libraryApi,section,d.id))));
+    list.push(branch);
   }
   container.replaceChildren(...(query && !list.length?[html('p','No matching elements.',{class:'quiet'})]:list));
   if(trackSelection || treePicks)for(const row of container.querySelectorAll('[data-concept][aria-pressed="true"],[data-relationship][aria-pressed="true"]')) {
@@ -1258,7 +1279,7 @@ function renderInspector() {
       for(const item of selected)item.details={...item.details,label:label.value};
       update('label');
     };
-    looks.append(field('Label', label));
+    label.rows=2;looks.append(field('Label', label));
   }
   const description=field('Description', notes);
   form.append(description);
@@ -1319,19 +1340,18 @@ function renderInspector() {
     let alignmentRow;
     if(node){
       const pair=document.createDocumentFragment();
-      pair.append(alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center'),
-        alignment('Vertical','vertical',[['top','Align top'],['middle','Center vertically'],['bottom','Align bottom']],
-          style.vertical??'middle'));
+      pair.append(alignment('Vertical','vertical',[['top','Align top'],['middle','Center vertically'],['bottom','Align bottom']],style.vertical??'middle'),
+        alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center'));
       alignmentRow=pair;
       looks.append(colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)));
     }
     const styleGroup=html('div',null,{class:'format-buttons',role:'group','aria-label':'Font style'});
     styleGroup.append(...styles);fontRow.append(styleGroup);
     const pool=['Pool','Lane'].includes(node?.kind);
-    const direction=alignment('Text direction','orientation',[['horizontal','Horizontal text'],['vertical','Vertical text']],style.orientation??(pool?'vertical':'horizontal'));
+    const direction=alignment('Text direction','orientation',[['vertical','Vertical text'],['horizontal','Horizontal text']],style.orientation??(pool?'vertical':'horizontal'));
     const typography=html('fieldset',null,{class:'typography'});
     const alignRow=html('div',null,{class:'align-controls'});
-    alignRow.append(direction);if(alignmentRow)alignRow.append(alignmentRow);
+    if(alignmentRow)alignRow.append(alignmentRow);alignRow.append(direction);
     typography.append(html('legend','Font'),fontRow,alignRow);
     looks.firstElementChild.after(typography);
     looks.append(colorField('Text color',style.ink,'#19324f',value=>set('ink',value)),
@@ -1367,6 +1387,7 @@ function renderInspector() {
   }));
   for (const control of [...form.elements,...looks.elements]) if(!canEdit())control.disabled=true;
   if(node || link)visual.replaceChildren(looks);
+  const ref=node&&systemRef(node);if(ref)form.prepend(button('Open catalog record',run(()=>openCatalog(libraryApi,ref))));
   area.replaceChildren(selected.length>1?html('p','Selected objects: '+selected.length,{class:'quiet'}):form);
 }
 function updateToolbar() {
@@ -1378,7 +1399,7 @@ function updateToolbar() {
   $('copy').disabled = !node;
   $('paste').disabled = !edit;
 
-  $('fit').disabled = !state.sheet;
+  $('note').disabled=!edit; $('fit-width').disabled=$('fit').disabled = !state.sheet;
   $('export-png').disabled = !state.sheet?.nodes.length || state.busy;
   $('save-model').disabled = (!state.sheet && !modelViews(inspectedModel).length) || state.busy;
   $('group').disabled = !edit || state.sheet.nodes.filter(item => selection.has(item.id)).length < 2;
@@ -1445,10 +1466,10 @@ function clearCanvasWidth() {
   }
   return right-left>180 ? {left,width:right-left} : {left:0,width:rect.width};
 }
-function fit() {
+function fit(widthOnly=false) {
   const frame = bounds(state.sheet?.nodes ?? []);
   const visible=clearCanvasWidth(), width=Math.max(1,visible.width), height=Math.max(1,canvas.clientHeight);
-  const zoom = Math.min(1.2, width / (frame.width + 112), height / (frame.height + 100));
+  const zoom = widthOnly===true ? Math.min(3,width/(frame.width+32)) : Math.min(1.2, width / (frame.width + 112), height / (frame.height + 100));
   state.camera = { zoom, x: frame.x + (frame.width - width / zoom) / 2-visible.left/zoom, y: frame.y + (frame.height - height / zoom) / 2 };
   renderCanvas();
 }
@@ -1460,13 +1481,16 @@ function zoomBy(factor, atX = canvas.clientWidth / 2, atY = canvas.clientHeight 
   camera.y += atY / old - atY / camera.zoom;
   renderCanvas();
 }
-$('fit').onclick = fit;
+$('fit').onclick = ()=>fit();
+$('fit-width').onclick=()=>fit(true);
+$('note').onclick=()=>{if(canEdit()){state.tool={kind:'Note',family:'free'};updateToolbar()}};
 $('zoom-in').onclick = () => zoomBy(1.2);
 $('zoom-out').onclick = () => zoomBy(1 / 1.2);
 new ResizeObserver(renderCanvas).observe(canvas);
 canvas.addEventListener('wheel', event => {
   event.preventDefault();
   const rect = canvas.getBoundingClientRect();
+  if(pinchZoom)return;
   if (event.ctrlKey || event.metaKey) zoomBy(Math.exp(-event.deltaY * .008), event.clientX - rect.left, event.clientY - rect.top);
   else {
     state.camera.x += event.deltaX / state.camera.zoom;
@@ -1474,6 +1498,10 @@ canvas.addEventListener('wheel', event => {
     renderCanvas();
   }
 }, { passive: false });
+let pinchZoom;
+canvas.addEventListener('gesturestart',e=>{e.preventDefault();pinchZoom=state.camera.zoom},{passive:false});
+canvas.addEventListener('gesturechange',e=>{e.preventDefault();if(pinchZoom){const box=canvas.getBoundingClientRect();zoomBy(pinchZoom*e.scale/state.camera.zoom,e.clientX-box.left,e.clientY-box.top)}},{passive:false});
+canvas.addEventListener('gestureend',e=>{e.preventDefault();pinchZoom=null},{passive:false});
 function modelPoint(event) {
   const box = canvas.getBoundingClientRect();
   return { x: state.camera.x + (event.clientX - box.left) / state.camera.zoom,
@@ -1511,14 +1539,16 @@ function entity(id) {
   return state.sheet.nodes.find(node => node.id === id) ?? state.sheet.links.find(link => link.id === id);
 }
 function connectNodes(source, target, anchor = null, drop = null, free = false) {
-  const types = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
-  if (!types.length) { notice('No relationship type is available for these objects.', true); return; }
-  const kind = select(types, types[0][0], 'kind');
-  showDialog('Relationship type', [html('p', (caption(source) || title(source.kind)) + ' → ' + (caption(target) || title(target.kind)), { class: 'quiet' }), field('Connect', kind)], values => {
-    const link = makeLink(source.id, target.id, String(values.get('kind')));
+  const picker=relationshipPicker(source,[target],false);
+  showDialog('Connect elements',picker.controls,values=>{
+    const reverse=values.get('direction')==='in';
+    const link = makeLink(reverse?target.id:source.id, reverse?source.id:target.id, String(values.get('kind')));
     if (drop) {
       if (message(link.kind)) link.route = { ...emptyRoute(), free, messageOffset: Math.max(0, snap(drop.y, free) - timeBase(source, target)) };
-      else if (anchor || target.family) link.route = { ...emptyRoute(), source: anchor, target: target.family ? nearestSide(target, drop, free) : null };
+      else {
+        const end=target.family?nearestSide(target,drop,free):null;
+        link.route={...emptyRoute(),source:reverse?end:anchor,target:reverse?anchor:end};
+      }
     }
     state.sheet.links.push(link);
     if (message(link.kind)) extendLifelines(state.sheet);
@@ -1556,26 +1586,35 @@ function relationshipIcon(kind) {
   }
   return icon;
 }
-function nest(nodes, parent, dropped) {
-  const direction = select([['out', 'Container → element'], ['in', 'Element → container']], 'out', 'direction');
-  const kind=input('kind','','hidden');
-  const types=html('div',null,{class:'relationship-types',role:'group','aria-label':'Relationship type'});
-  function options() {
-    const all = nodes.map(node => direction.value === 'out'
-      ? relationshipChoices(parent, node, state.catalog, state.sheet.nodes) : relationshipChoices(node, parent, state.catalog, state.sheet.nodes));
-    const common = all[0].filter(([id]) => all.every(choices => choices.some(([value]) => id === value)));
-    const choices=[['','Visual nesting only'],...common];
-    kind.value=choices.some(([id])=>id===lastNestType)?lastNestType:'';
-    types.replaceChildren(kind,...choices.map(([id,text])=>{
-      const b=button(null,()=>{
-        kind.value=id;
-        for(const other of types.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===b));
-      },{'aria-label':text,'aria-pressed':String(id===kind.value)});
-      b.append(relationshipIcon(id));return b;
-    }));
+function relationshipPicker(parent,nodes,nesting){
+  const direction=input('direction','out','hidden'),kind=input('kind','','hidden');
+  const buttons=html('div',null,{class:'symbol-toggle',role:'group','aria-label':'Relationship direction'});
+  const types=html('div',null,{class:'relationship-types',role:'group','aria-label':'Relationship type'}),explain=html('p');
+  const names=nodes.map(n=>caption(n)||title(n.kind)).join(', '),container=caption(parent)||title(parent.kind);
+  const verbs={Triggering:'triggers',Aggregation:'aggregates',Composition:'contains',Assignment:'is assigned to',Access:'accesses',Realization:'realizes',Association:'is associated with',Serving:'serves',Flow:'sends a flow to',Specialization:'specializes',Influence:'influences'};
+  function selectKind(value){
+    kind.value=value;
+    for(const b of types.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.kind===value));
+    const [a,b]=direction.value==='out'?[container,names]:[names,container];
+    explain.textContent=value?a+' '+(verbs[value]??('connects via '+title(value)+' to'))+' '+b+'.':names+' will be placed inside '+container+'.';
   }
-  direction.onchange = options;
-  options();
+  function refresh(){
+    const lists=nodes.map(n=>relationshipChoices(...(direction.value==='out'?[parent,n]:[n,parent]),state.catalog,state.sheet.nodes));
+    const common=lists[0].filter(([k])=>lists.every(l=>l.some(([v])=>v===k)));
+    if(nesting)common.unshift(['','Visual nesting only']);
+    types.replaceChildren(kind);
+    for(const [k,label] of common){const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});b.append(relationshipIcon(k),html('span',label));types.append(b)}
+    for(const b of buttons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.direction===direction.value));
+    const wanted=nesting?lastNestType:kind.value;selectKind(common.some(([k])=>k===wanted)?wanted:common[0]?.[0]??'');
+  }
+  buttons.append(direction);
+  for(const [key,label] of [['out',nesting?'Container → element':'First → second'],['in',nesting?'Element → container':'Second → first']]){
+    buttons.append(button(label,()=>{direction.value=key;refresh()},{'data-direction':key}));
+  }
+  refresh();return {controls:[buttons,types,explain],kind};
+}
+function nest(nodes, parent, dropped) {
+  const picker=relationshipPicker(parent,nodes,true);
   const related=new Set();
   for(const view of modelSheets()){
     const concepts=new Map(view.nodes.map(n=>[n.id,n.concept??n.id]));
@@ -1609,8 +1648,8 @@ function nest(nodes, parent, dropped) {
   if(nodes.every(known)){apply(new Map([['kind','']]));return}
   showDialog('Nest elements', [
     html('p', 'Nest ' + nodes.length + (nodes.length===1?' element':' elements') + ' inside “' + parent.name + '”.', { class: 'quiet' }),
-    field('Relationship direction', direction), types
-  ], values=>{lastNestType=kind.value;apply(values)}, 'Nest');
+    ...picker.controls
+  ], values=>{lastNestType=picker.kind.value;apply(values)}, 'Nest');
 
 }
 
@@ -1822,9 +1861,8 @@ canvas.onpointermove = event => {
     case 'resize':
       resizeNode(drag.node, drag.before, drag.direction, point, event.altKey);
       for(const p of drag.peers){
-        const ratioX=drag.node.width/drag.before.width,ratioY=drag.node.height/drag.before.height;
-        p.n.width=ratioX===1?p.width:Math.max(event.altKey?1:gridStep,snap(p.width*ratioX,event.altKey));
-        p.n.height=ratioY===1?p.height:Math.max(event.altKey?1:gridStep,snap(p.height*ratioY,event.altKey));
+        p.n.width=Math.max(event.altKey?1:gridStep,p.width+drag.node.width-drag.before.width);
+        p.n.height=Math.max(event.altKey?1:gridStep,p.height+drag.node.height-drag.before.height);
         if(drag.direction.includes('w'))p.n.x=p.x+p.width-p.n.width;
         if(drag.direction.includes('n'))p.n.y=p.y+p.height-p.n.height;
       }
@@ -1980,7 +2018,7 @@ function removeSelection() {
   const active=state.sheet,views=modelViews(active.modelId);
   const scope=html('fieldset',null,{class:'delete-scope'});scope.append(html('legend','Remove from'));
   const current=input('scope','view','radio'),entire=input('scope','model','radio');current.checked=true;
-  scope.append(field('Current view only',current,'check-field'),field('Entire model',entire,'check-field'));
+  scope.append(field('Current view only',current,'scope-option'),field('Entire model',entire,'scope-option'));
   const nested=input('nested',false,'checkbox');
   showDialog('Delete selection',[scope,field('Include nested elements',nested)],()=>{
     const local=removalSet(active,selection,nested.checked);
@@ -2135,8 +2173,8 @@ canvas.oncontextmenu = event => {
     if(entries.length)entries.push(html('hr'));
     entries.push(contextAction('Copy', () => $('copy').click()),
       contextAction('Place another occurrence',()=>{copyNodes();pasteNodes(clipboard,true)},!edit),
-      contextAction('Duplicate independently', () => { copyNodes(); pasteNodes(clipboard); }, !edit),
-      contextAction('Paste', () => $('paste').click(), !edit), html('hr'),
+      contextAction('Duplicate independently', () => { copyNodes(); pasteNodes(clipboard,false); }, !edit),
+      contextAction('Paste occurrence', () => $('paste').click(), !edit),contextAction('Paste independent clone',()=>window.studioCommand('paste-clone'),!edit), html('hr'),
       contextAction('Merge duplicates…',()=>mergeSelection(state.sheet.modelId,selectedConcepts,selectedNodes[0].id),!edit || selectedConcepts.length<2),
       contextAction('Create relationship', () => $('connect').click(), !edit),
       contextAction('Fit to contents',()=>applyArrangement('fit-content'),!edit),
@@ -2159,10 +2197,10 @@ canvas.oncontextmenu = event => {
     const keys=[...new Set([...selection].map(entity).filter(Boolean).map(linkKey))];
     entries.push(contextAction('Merge duplicates…',()=>mergeRelationships(state.sheet.modelId,keys),!edit || keys.length<2));
   }
-  if (link) entries.push(contextAction('Connect to object', () => $('connect').click(), !edit),
+  if (link) entries.push(html('hr'),contextAction('Connect to object', () => $('connect').click(), !edit),
     contextAction('Clear selected connector bends', () => resetRoutes(), !edit));
   if(!nodes.length)entries.push(contextAction('Paste', () => $('paste').click(), !edit));
-  entries.push(html('hr'),contextAction('Clear bends in diagram', () => resetRoutes(true), !edit),
+  entries.push(html('hr'),contextAction('Clear bends in diagram', () => resetRoutes(true), !edit),html('hr'),
     contextAction(selection.size===1 && object?'Delete '+(link?'relationship':'element'):'Delete selection', removeSelection, !edit || !selection.size),
     html('hr'),contextAction('Fit diagram to window', fit));
   openTreeMenu(event,entries);
@@ -2180,9 +2218,14 @@ function copyNodes() {
   const nodes=state.sheet.nodes.filter(n=>branch.has(n.id));
   if(!nodes.length)return null;
   const ids = new Set(nodes.map(node => node.id));
+  const links=[];
+  for(let count=-1;count!==ids.size;){
+    count=ids.size;
+    for(const l of state.sheet.links)if(!ids.has(l.id)&&ids.has(l.source)&&ids.has(l.target)){ids.add(l.id);links.push(l)}
+  }
   clipboard = structuredClone({
     format: 'archi-sirius-clipboard', model: state.sheet.modelId, sheet: state.sheet.id, nodes,
-    links: state.sheet.links.filter(link => ids.has(link.source) && ids.has(link.target))
+    links
   });
   notice(nodes.length === 1 ? 'Element copied.' : 'Elements copied.');
   return JSON.stringify(clipboard);
@@ -2198,7 +2241,7 @@ function parseClipboard(raw) {
     return data;
   } catch { return null; }
 }
-function pasteNodes(data,reference=false) {
+function pasteNodes(data,reference=true) {
   if (!canEdit() || !data) return;
   if(reference && data.model!==state.sheet.modelId)throw new Error('References must belong to the current model.');
   if(reference){
@@ -2234,12 +2277,13 @@ function pasteNodes(data,reference=false) {
   for (const origin of data.links) {
     if (!origin || !ids.has(origin.source) || !ids.has(origin.target)) continue;
     const link = structuredClone(origin);
-    Object.assign(link, { id: crypto.randomUUID(), externalId:reference?(origin.externalId||origin.id):'', source: ids.get(origin.source), target: ids.get(origin.target) });
+    const copyId=crypto.randomUUID();
+    Object.assign(link, { id: copyId, externalId:reference?(origin.externalId||origin.id):'', source: ids.get(origin.source), target: ids.get(origin.target) });
     const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), state.catalog, state.sheet.nodes));
     if (!kind) continue;
     link.kind = kind;
     for (const point of link.route?.points ?? []) { point.x += shift.x; point.y += shift.y; }
-    state.sheet.links.push(link);
+    state.sheet.links.push(link);ids.set(origin.id,copyId);
   }
   if (sameSheet) clipboard = { ...data, nodes: data.nodes.map(node => ({ ...node, x: node.x + shift.x, y: node.y + shift.y })),
     links: data.links.map(link => ({ ...link, route: link.route?.points
@@ -2260,18 +2304,18 @@ $('paste').onclick = run(async () => {
   else notice('Copy an element or a selection on the canvas.');
 });
 document.addEventListener('copy', event => {
-  if (editingText(event.target) || dialog.open) return;
+  if (editingText(event.target) || document.querySelector('dialog[open]')) return;
   const data = copyNodes();
   if (!data) return;
   event.clipboardData.setData('text/plain', data);
   event.preventDefault();
 });
 document.addEventListener('paste', event => {
-  if (editingText(event.target) || dialog.open || !canEdit()) return;
+  if (editingText(event.target) || document.querySelector('dialog[open]') || !canEdit()) return;
   const data = parseClipboard(event.clipboardData.getData('text/plain')) ?? clipboard;
   if (!data) return;
   event.preventDefault();
-  pasteNodes(data);
+  run(()=>pasteNodes(data))();
 });
 
 document.addEventListener('keyup', event => { if (event.code === 'Space') spaceHeld = false; });
@@ -2283,11 +2327,19 @@ document.addEventListener('keydown', event => {
     cancelTool();
     updateToolbar();
   }
-  if (dialog.open) return;
+  if(document.querySelector('dialog[open]')){
+    if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&draftEditors.size){event.preventDefault();window.studioCommand('save-changes')}
+    return;
+  }
   const command = event.metaKey || event.ctrlKey;
   const key = event.key.toLowerCase();
+  if(!editingText(event.target)&&command){
+    if(['+','=','-','0'].includes(key)){event.preventDefault();zoomBy(key==='0'?1/state.camera.zoom:key==='-'?1/1.2:1.2);return}
+    if(event.shiftKey&&key==='v'){event.preventDefault();window.studioCommand('paste-clone');return}
+    if(event.shiftKey&&key==='d'){event.preventDefault();if(copyNodes())pasteNodes(clipboard,false);return}
+  }
   if(command && key==='f'){event.preventDefault();findElements();return}
-  if (command && key === 's') { event.preventDefault(); $(event.shiftKey?'save-model':'save-changes').click(); return; }
+  if (command && key === 's') { event.preventDefault(); if(event.shiftKey)window.studioCommand('save-project');else $('save-changes').click(); return; }
   if (editingText(event.target)) return;
   if (command && (key === 'z' || key === 'y')) {
     event.preventDefault();
@@ -2334,7 +2386,7 @@ function applyArrangement(command) {
     renderSelection();
   } else notice('Select at least two elements.');
 }
-$('layer-menu').onclick = $('arrange-menu').onclick = event => {
+$('arrange-menu').onclick = event => {
   const command = event.target.dataset.arrange;
   if (!command) return;
   event.currentTarget.open=false;
@@ -2366,8 +2418,6 @@ $('appearance').onclick = () => {
   $('dialog-cancel').hidden = true;
   dialog.addEventListener('close', () => $('dialog-cancel').hidden = false, { once: true });
   showDialog('View settings', [
-    field('ArchiMate element appearance', mode),
-    field('Show element names', captions, 'check-field'),
     field('Canvas grid', grid, 'check-field'),
     field('Grid step, px', interval), field('Connector routing', routeMode),
     button('Clear all manual bends', () => resetRoutes(true)),
@@ -2410,13 +2460,14 @@ function recentModels() {
 }
 function cutSelection() {
   if (!canEdit() || !copyNodes()) return;
-  const ids=new Set(clipboard.nodes.map(n=>n.id));
-  state.sheet.nodes=state.sheet.nodes.filter(n=>!ids.has(n.id));
-  deleteLinks(new Set(state.sheet.links.filter(l=>ids.has(l.source)||ids.has(l.target)).map(l=>l.id)));
-  selection.clear();changed();render();
+  const view=editableSheet(state.sheet),inventory=catalogFor(view,modelViews(view.modelId));
+  const ids=removalSet(view,clipboard.nodes.map(n=>n.id),false);
+  preserveInInventory(view,inventory,ids);
+  view.nodes=view.nodes.filter(n=>!ids.has(n.id));view.links=view.links.filter(l=>!ids.has(l.id));
+  state.sheet=view;selection.clear();captureDrafts([view,inventory]);render();
 }
 document.addEventListener('cut',event=>{
-  if(editingText(event.target)||dialog.open||!canEdit()||!selection.size)return;
+  if(editingText(event.target)||document.querySelector('dialog[open]')||!canEdit()||!selection.size)return;
   cutSelection();
   if(clipboard){event.clipboardData.setData('text/plain',JSON.stringify(clipboard));event.preventDefault()}
 });
@@ -2424,14 +2475,21 @@ window.studioCommand=run(async command=>{
   if(['copy','cut','paste','all'].includes(command)&&editingText(document.activeElement)){
     document.execCommand(command==='all'?'selectAll':command);return;
   }
-  if(dialog.open || state.busy)return;
+  if(command==='save-changes'&&draftEditors.size){for(const editor of draftEditors.values())if(editor.dirty())await editor.save();return}
+  if(document.querySelector('dialog[open]') || state.busy)return;
+  if(command==='catalogs')return openCatalog(libraryApi);
+  if(command.startsWith('documents-'))return openDocuments(libraryApi,sections[Number(command.slice(10))]);
+  if(command==='save-project')return saveProjectFile();
+  if(command==='panel-systems')await systemPanel();
   if(command.startsWith('panel-')) return togglePanel(command.slice(6));
   if(command.endsWith('-export')) return exportView(command.split('-')[0]);
   switch(command) {
     case 'reset-layout':return resetPanels();
     case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModel(id);return}
     case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog('New view','',name=>newDiagram(name,model));return}
-    case 'paste-reference':return pasteNodes(clipboard,true);
+    case 'reload-project':if(isDirty())throw new Error('Save or discard edits before reloading.');if(state.project)await openProject(state.project);return;
+    case 'paste-clone':{const data=clipboard??parseClipboard(await navigator.clipboard?.readText().catch(()=>''));if(data)pasteNodes(data,false);return}
+    case 'clone':if(copyNodes())pasteNodes(clipboard,false);return;
     case 'close-all':return closeAllModels();
     case 'find-element':return findElements();
     case 'recent':return recentModels();
@@ -2442,6 +2500,98 @@ window.studioCommand=run(async command=>{
     default:$(command)?.click();
   }
 });
+function allProjectViews(){
+  const map=new Map(state.sheets.map(s=>[s.id,s]));
+  for(const {sheet} of projectDrafts())map.set(sheet.id,sheet);
+  return [...map.values()].filter(s=>!s.deleted);
+}
+const libraryApi={
+  project:()=>state.project,allViews:allProjectViews,views:()=>allProjectViews().filter(s=>!isCatalog(s)),saveFile,filename,refreshTree:docs=>{documentsByProject.set(state.project.id,docs);renderDiagramList()},
+  place(record){
+    if(!canEdit())throw new Error('Open an editable view to place a system.');
+    const existing=modelViews(state.sheet.modelId).flatMap(s=>s.nodes).find(n=>{
+      const ref=systemRef(n);return ref?.id===record.id&&ref.catalogId===record.catalogId;
+    });
+    const family=['Database','Broker','Cache'].includes(record.type)?'technology':'application';
+    const box=clearCanvasWidth(),pos={x:state.camera.x+(box.left+box.width/2)/state.camera.zoom,y:state.camera.y+canvas.clientHeight/2/state.camera.zoom};
+    const n=addNode({family,kind:family==='technology'?'SystemSoftware':'ApplicationComponent'},pos,false,null,true);
+    n.name=record.name;n.documentation=record.description??'';if(existing)n.concept=existing.concept;
+    n.details={properties:[{key:'catalog.system',value:JSON.stringify(record)}]};
+    selection.clear();selection.add(n.id);changed();render();
+  }
+};
+async function systemPanel(){
+  const panel=$('system-panel'),catalogs=await library('catalogs');
+  panel.replaceChildren(button('Manage catalogs…',run(()=>openCatalog(libraryApi))));
+  for(const c of catalogs){
+    const branch=html('details'),head=html('summary',c.data.organization+' / '+c.data.name);branch.append(head);
+    const active=c.data.systems.filter(s=>!s.archived),byId=new Map(active.map(s=>[s.id,s])),branches=new Map();
+    for(const s of active){
+      const tree=html('details'),header=html('summary',s.name);
+      header.draggable=true;header.ondragstart=e=>e.dataTransfer.setData('application/x-studio-system',JSON.stringify({...s,catalogId:c.id}));
+      tree.append(header,button('Place on active view',run(()=>libraryApi.place({...s,catalogId:c.id}))),button('Open record',run(()=>openCatalog(libraryApi,{...s,catalogId:c.id}))));
+      branches.set(s.id,tree);
+    }
+    for(const s of active)(byId.has(s.parent)?branches.get(s.parent):branch).append(branches.get(s.id));
+    panel.append(branch);
+  }
+}
+canvas.addEventListener('drop',run(async event=>{
+  const record=event.dataTransfer.getData('application/x-studio-system');
+  if(record){event.preventDefault();event.stopImmediatePropagation();libraryApi.place(JSON.parse(record))}
+}),true);
+canvas.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes('application/x-studio-system'))event.preventDefault()});
+async function saveProjectFile(){
+  if(!state.project)throw new Error('Open a project first.');
+  await flushSave();
+  const entry=await library('documents/'+state.project.id);
+  const transport=entry.data.transport,project=transport?.project??state.project.id;
+  const models=transport?.models??{};
+  const documents=remapDocuments(entry.data,state.project.id,project,models);
+  const sheets=allProjectViews().map(s=>({...s,modelId:models[s.modelId]??s.modelId}));
+  const base=transport?.base??{sheets:Object.fromEntries(await Promise.all(sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:await digest(documents)};
+  const bundle={format:'archi-sirius-project',version:1,project,name:state.project.name,sheets,documents:{revision:entry.revision,data:documents},base};
+  await saveFile(new Blob([JSON.stringify(bundle)],{type:'application/json'}),filename(bundle.name)+'.archiproject');
+}
+$('project-file').onchange=run(async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const b=JSON.parse(await file.text());
+  if(b.format!=='archi-sirius-project'||b.version!==1||!Array.isArray(b.sheets)||!b.documents?.data)throw new Error('Choose an Archi Sirius project file.');
+  const existing=state.projects.find(p=>p.id===b.project);
+  const sync=existing&&confirm('Synchronize with the existing project? Choose Cancel to open a separate project copy.');
+  if(sync){await openProject(existing);if(isDirty())throw new Error('Save or discard pending diagram edits before synchronization.')}
+  else await createProject(b.name||'Imported project',false);
+  const path='documents/'+state.project.id,current=await library(path),models=new Map(),updates=[];
+  const incomingDoc=await digest(b.documents.data),currentDoc=await digest(current.data);
+  const applyDocs=!sync||currentDoc!==incomingDoc&&incomingDoc!==b.base?.documents;
+  if(sync&&applyDocs&&(b.base?.documents?currentDoc!==b.base.documents:current.revision!==b.documents.revision))throw new Error('Project documents have diverged. Open a separate copy to review the changes.');
+  for(const s of b.sheets){
+    const before=state.sheets.find(v=>v.id===s.id);
+    if(sync){
+      const original=b.base?.sheets?.[s.id],incoming=await digest(sheetContent(s)),remote=before?await digest(sheetContent(before)):null;
+      if(remote===incoming||incoming===original)continue;
+      if(original!==undefined?remote!==original:before&&s.revision!==before.revision)throw new Error('View “'+s.name+'” has diverged. Open a project copy to review.');
+    }
+    if(!before&&!models.has(s.modelId))models.set(s.modelId,'draft:'+crypto.randomUUID());
+    updates.push({revision:before?.revision??'',sheet:{...s,modelId:before?.modelId??(sync&&state.sheets.some(v=>v.modelId===s.modelId)?s.modelId:models.get(s.modelId))}});
+  }
+  if(sync)for(const before of state.sheets)if(b.base?.sheets?.[before.id]&&!b.sheets.some(s=>s.id===before.id)){
+    if(await digest(sheetContent(before))!==b.base.sheets[before.id])throw new Error('Cannot remove concurrently edited view “'+before.name+'”.');
+    updates.push({sheet:before,revision:before.revision,deleted:true});
+  }
+  if(updates.length){
+    const result=await request(endpoint('/commit'),{method:'POST',body:JSON.stringify({updates,active:null})});state.sheets=result.sheets;
+  }
+  let data=current.data;
+  if(applyDocs){
+    const modelIds=Object.fromEntries(b.sheets.map(s=>[s.modelId,state.sheets.find(v=>v.id===s.id)?.modelId]));
+    data=remapDocuments(b.documents.data,b.project,state.project.id,modelIds);
+    if(!sync)data.transport={project:b.project,models:Object.fromEntries(Object.entries(modelIds).map(([a,b])=>[b,a])),base:b.base??{sheets:Object.fromEntries(await Promise.all(b.sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:incomingDoc}};
+    await library(path,{revision:current.revision,data});
+  }
+  documentsByProject.set(state.project.id,data.documents??[]);chooseSheet(state.sheets.find(s=>!isCatalog(s)));notice('Project opened.');
+});
+
 async function setupMenus(){
   for(const el of document.querySelectorAll('button,input,select,textarea,summary')) {
     if(!el.title)el.title=el.getAttribute('aria-label')||el.placeholder||el.textContent.trim();
@@ -2503,5 +2653,5 @@ run(async () => {
   const preferred = state.projects.find(project => project.id === recall('project')) ?? state.projects[0];
   if (preferred) await openProject(preferred);
   else render();
-  await setupMenus();fit();
+  await setupMenus();await systemPanel();fit();
 })();
