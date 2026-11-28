@@ -4,9 +4,25 @@ const names = ['diagrams','palette','inspector','navigator','visual','openviews'
 const panels = new Map();
 const key = 'studio.panel-layout.v1';
 let timer;
+const anchors=new Map();
+function travel(p) {
+  return [Math.max(1, innerWidth-(p.offsetWidth||parseFloat(p.style.width))),
+    Math.max(1,innerHeight-canvasTop()-(p.offsetHeight||parseFloat(p.style.height)))];
+}
+function rememberAnchor(p) {
+  const [w,h]=travel(p);
+  anchors.set(p,[Math.min(1,Math.max(0,parseFloat(p.style.left)/w)),Math.min(1,Math.max(0,(parseFloat(p.style.top)-canvasTop())/h))]);
+}
+function placeAnchor(p) {
+  const anchor=anchors.get(p);
+  if(!anchor)return;
+  const [w,h]=travel(p);
+  p.style.left=Math.round(anchor[0]*w)+'px';
+  p.style.top=canvasTop()+Math.round(anchor[1]*h)+'px';
+}
 function persist() {
   const value = JSON.stringify(Object.fromEntries([...panels].map(([name,p]) => [name, {
-    floating:true, collapsed:p.classList.contains('collapsed'), hidden:p.hidden, left:p.style.left,
+    anchor:anchors.get(p), floating:true, collapsed:p.classList.contains('collapsed'), hidden:p.hidden, left:p.style.left,
     top:p.style.top, width:p.style.width, height:p.style.height, zIndex:p.style.zIndex
   }])));
   try { localStorage.setItem(key,value); } catch {}
@@ -17,7 +33,7 @@ function keepVisible(panel) {
   if (panel.hidden) return;
   const top = canvasTop();
   panel.style.left = Math.max(0, Math.min(innerWidth-panel.offsetWidth, parseFloat(panel.style.left)))+'px';
-  panel.style.top = Math.max(top, Math.min(innerHeight-44, parseFloat(panel.style.top)))+'px';
+  panel.style.top = Math.max(top, Math.min(Math.max(top,innerHeight-panel.offsetHeight), parseFloat(panel.style.top)))+'px';
 }
 function defaults(name) {
   const left = ['diagrams','palette','openviews'].includes(name);
@@ -40,7 +56,7 @@ function collapse(panel,value) {
 }
 export function resetPanels() {
   for (const [name,p] of panels) {
-    p.hidden=false; collapse(p,false); Object.assign(p.style,defaults(name));
+    p.hidden=false; collapse(p,false); Object.assign(p.style,defaults(name)); rememberAnchor(p);
   }
   persist();
 }
@@ -50,7 +66,7 @@ function bringForward(panel) {
 }
 export function togglePanel(name) {
   const p=panels.get(name);
-  if (p) { p.hidden=!p.hidden; if(!p.hidden)bringForward(p); keepVisible(p); persist(); }
+  if (p) { p.hidden=!p.hidden; if(!p.hidden)bringForward(p); placeAnchor(p); keepVisible(p); persist(); }
 }
 function addResizeGrip(panel,name) {
   const grip=document.createElement('button');
@@ -69,11 +85,11 @@ function addResizeGrip(panel,name) {
     const box=panel.getBoundingClientRect(),x=e.clientX,y=e.clientY;
     grip.setPointerCapture(e.pointerId);
     grip.onpointermove=move=>resize(box.width+move.clientX-x,box.height+move.clientY-y);
-    grip.onlostpointercapture=()=>{grip.onpointermove=null;persist()};
+    grip.onlostpointercapture=()=>{grip.onpointermove=null;rememberAnchor(panel);persist()};
   };
   grip.onkeydown=e=>{
     const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
-    if(delta){e.preventDefault();resize(panel.offsetWidth+delta[0],panel.offsetHeight+delta[1]);persist()}
+    if(delta){e.preventDefault();resize(panel.offsetWidth+delta[0],panel.offsetHeight+delta[1]);rememberAnchor(panel);persist()}
   };
 }
 
@@ -107,7 +123,7 @@ export function setupPanels() {
     p.classList.add('floating');
     Object.assign(p.style,defaults(name));
     if (old?.floating) for (const prop of ['left','top','width','height','zIndex']) if (old[prop]) p.style[prop]=old[prop];
-    collapse(p,!!old?.collapsed); p.hidden=!!old?.hidden; keepVisible(p);
+    collapse(p,!!old?.collapsed); p.hidden=!!old?.hidden; if(old?.anchor){anchors.set(p,old.anchor);placeAnchor(p)}else rememberAnchor(p);keepVisible(p);
     p.addEventListener('pointerdown',()=>bringForward(p),true);
     header.onpointerdown=e=>{
       if (e.button || e.target.closest('button')) return;
@@ -116,12 +132,12 @@ export function setupPanels() {
       header.onpointermove=event=>{
         p.style.left=box.left+event.clientX-x+'px';p.style.top=box.top+event.clientY-y+'px';keepVisible(p);
       };
-      header.onpointerup=header.onpointercancel=()=>{header.onpointermove=null;persist()};
+      header.onpointerup=header.onpointercancel=()=>{header.onpointermove=null;rememberAnchor(p);persist()};
     };
     p.addEventListener('pointerup',persist);
     new ResizeObserver(()=>{clearTimeout(timer);timer=setTimeout(persist,160)}).observe(p);
   }
-  const adjust=()=>{for(const p of panels.values())keepVisible(p)};
+  const adjust=()=>{for(const p of panels.values()){placeAnchor(p);keepVisible(p)}};
   window.addEventListener('resize',adjust);
   new ResizeObserver(adjust).observe(document.getElementById('canvas-area'));
 }

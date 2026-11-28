@@ -136,7 +136,7 @@ export function timeBase(from, to) {
   return Math.max(from.y + (from.kind === 'Activation' ? 4 : 48), to.y + (to.kind === 'Activation' ? 4 : 48));
 }
 
-export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceIndex = 0, obstacles = []) {
+export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceIndex = 0, obstacles = [], spacing = 44, existing = []) {
   const route = link.route ?? emptyRoute();
   const free = route.free === true;
   if (message(link.kind) && participant(from) && participant(to)) {
@@ -190,7 +190,7 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
   } else if (mode === 'smart' || mode === 'smooth') {
     points = smartRoute(start, end, obstacles.filter(node => node.id !== from.id && node.id !== to.id
       && !(source.x > node.x && source.x < node.x + node.width && source.y > node.y && source.y < node.y + node.height)
-      && !(target.x > node.x && target.x < node.x + node.width && target.y > node.y && target.y < node.y + node.height)), free);
+      && !(target.x > node.x && target.x < node.x + node.width && target.y > node.y && target.y < node.y + node.height)), free, spacing, existing);
   } else {
     points = manhattan(start, end, sourceAnchor.side, free);
   }

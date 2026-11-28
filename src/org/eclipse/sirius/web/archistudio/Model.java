@@ -12,18 +12,25 @@ final class Model {
     static final EClass NODE = type("Element");
     static final EClass LINK = type("Relationship");
 
+    static final EClass CATALOG = type("ModelCatalog");
+    static final String CATALOG_ID = "archi-sirius:inventory";
+
     static {
         PACKAGE.setName("archistudio");
         PACKAGE.setNsPrefix("archistudio");
         PACKAGE.setNsURI(URI);
-        for (EClass type : List.of(SHEET, NODE, LINK)) {
+        for (EClass type : List.of(SHEET, NODE, LINK, CATALOG)) {
             attribute(type, "name");
             attribute(type, "externalId");
             attribute(type, "documentation");
             attribute(type, "details");
         }
-        attribute(SHEET, "appearance");
-        attribute(SHEET, "folders");
+        for (EClass owner : List.of(SHEET, CATALOG)) {
+            attribute(owner, "appearance");
+            attribute(owner, "folders");
+            reference(owner, "elements", NODE, true, true);
+            reference(owner, "relationships", LINK, true, true);
+        }
         for (var field : List.of("x", "y", "width", "height", "presentation", "style", "concept")) {
             attribute(NODE, field);
         }
@@ -33,8 +40,6 @@ final class Model {
         attribute(LINK, "kind");
         attribute(LINK, "nested");
         attribute(LINK, "route");
-        reference(SHEET, "elements", NODE, true, true);
-        reference(SHEET, "relationships", LINK, true, true);
         reference(NODE, "parent", NODE, false, false);
         reference(LINK, "source", NODE, false, false);
         reference(LINK, "target", NODE, false, false);

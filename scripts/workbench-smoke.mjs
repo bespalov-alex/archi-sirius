@@ -165,15 +165,15 @@ for (const event of ['StartEvent', 'MessageStartEvent', 'ErrorStartEvent', 'NonI
     assert(eventTypes.includes(event), event);
 }
 
-const sourceBox = { id: 'source', x: 22, y: 44, width: 132, height: 66 };
-const targetBox = { id: 'target', x: 286, y: 132, width: 132, height: 66 };
+const sourceBox = { id: 'source', x: 24, y: 48, width: 128, height: 64 };
+const targetBox = { id: 'target', x: 288, y: 136, width: 128, height: 64 };
 const obstacle = { id: 'obstacle', x: 198, y: 44, width: 66, height: 132 };
-assert.equal(gridPorts(sourceBox, 'top').length, 7);
-assert.equal(gridPorts(sourceBox, 'left').length, 4);
-const snapped = nearestSide(sourceBox, { x: 154, y: 83 });
-assert.deepEqual(sidePoint(sourceBox, snapped), { x: 154, y: 88 });
-const pixel = nearestSide(sourceBox, { x: 154, y: 83 }, true);
-assert.deepEqual(sidePoint(sourceBox, pixel), { x: 154, y: 83 });
+assert.equal(gridPorts(sourceBox, 'top').length, 17);
+assert.equal(gridPorts(sourceBox, 'left').length, 9);
+const snapped = nearestSide(sourceBox, { x: 152, y: 83 });
+assert.deepEqual(sidePoint(sourceBox, snapped), { x: 152, y: 80 });
+const pixel = nearestSide(sourceBox, { x: 152, y: 83 }, true);
+assert.deepEqual(sidePoint(sourceBox, pixel), { x: 152, y: 83 });
 function assertGridRoute(points) {
     for (const [index, point] of points.entries()) {
         assert.equal(point.x % gridStep, 0);
@@ -311,3 +311,35 @@ assert.equal(sizes[1].width,22);
 sizes[1].width=88;
 arrange({nodes:sizes},new Set(['large','small']),'size',[]);
 assert.equal(sizes[0].width,88);
+
+const layerNode=(id,family)=>({id,concept:id,kind:'Test',family,parent:null,x:0,y:0,width:128,height:64});
+const layered={appearance:{spacing:32},nodes:[layerNode('business','business'),layerNode('facade','application'),layerNode('function','application'),
+    layerNode('internal','application'),layerNode('infra','technology')],links:[
+    {source:'facade',target:'business',kind:'Serving'},{source:'function',target:'facade',kind:'Realization'},
+    {source:'internal',target:'function',kind:'Assignment'},{source:'infra',target:'internal',kind:'Serving'}]};
+assert(arrange(layered,new Set(),'layers-connected',['business','application','technology']));
+assert(layered.nodes.every((node,i)=>!i || node.y>layered.nodes[i-1].y));
+assert.equal(layered.nodes[0].x,layered.nodes[1].x);
+const {mergeRelationshipCopies}=await import('../resources/static/archistudio/merge.js');
+const copies={nodes:[layerNode('a','business'),layerNode('b','business')],links:[
+    {id:'first',kind:'Flow',source:'a',target:'b',name:'Flow 1'}, {id:'second',kind:'Flow',source:'a',target:'b',documentation:'Merged'},
+    {id:'observer',kind:'Association',source:'second',target:'a'}]};
+const [mergedLinks]=mergeRelationshipCopies([copies],['first','second']);
+assert.equal(mergedLinks.links.length,2);
+assert.equal(mergedLinks.links[0].documentation,'Merged');
+assert.equal(mergedLinks.links[1].source,'first');
+assert.equal(copies.links.length,3);
+console.log('Verified connected ArchiMate layer ordering and semantic relationship merging.');
+
+const detached={...additional,externalId:'archi-sirius:inventory',name:'Model catalog',nodes:[{...functionNode,parent:null}],links:[]};
+const portable=await upload(context,'model','Detached.archisirius',JSON.stringify({
+    format:'archi-sirius',version:1,sheets:[{...additional,nodes:[],links:[],appearance:{...additional.appearance,gridStep:12,layout:'layers-connected'}}],catalogs:[detached]}));
+const reopened=portable.sheets.find(s=>s.id===portable.active);
+assert.deepEqual(reopened.nodes,[]);
+assert.equal(reopened.appearance.gridStep,12);
+assert(portable.sheets.some(s=>s.modelId===reopened.modelId && s.externalId===detached.externalId && s.nodes.length===1));
+
+const {smartRoute,routePath}=await import('../resources/static/archistudio/routing.js');
+const detour=smartRoute({x:0,y:0},{x:160,y:0},[],false,44,[[{x:80,y:-8},{x:80,y:8}]]);
+assert(detour.some(p=>p.y < -8 || p.y > 8));
+assert.match(routePath(detour,true),/Q/);

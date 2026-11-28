@@ -38,12 +38,30 @@ In **Appearance**, the font selector, size and four emphasis buttons share a row
 
 **Arrange → Match sizes** copies the dimensions of the first selected node. **Match appearance** copies formatting in selection order and preserves sizes, names and labels. To resize proportionally, Shift-click the reference node last and drag one of its handles. Nodes can shrink to one grid interval, or one diagram pixel with Option or Alt. A container clips child drawings at its border. ArchiMate layer layouts have their own toolbar menu.
 
-**Paste** creates independent concepts. **Edit → Place copied elements as references** reuses the copied concepts in another view of the same model. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Show model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types.
+**Paste** creates independent concepts. **Edit → Place copied elements as references** reuses the copied concepts in another view of the same model. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types.
 
-**Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships accessible in a **Model inventory** view. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **File → Close all models** lets you save or discard drafts together.
+**Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships in the model catalog. Other drawings keep their existing contents. Drag a concept from the tree to show it again. Old inventory views are read as catalog data. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **File → Close all models** lets you save or discard drafts together.
 
 Drag the body of a straight connector to move both attachment points together. Individual endpoint and bend handles still edit their respective points. Relationships involving primitives and cross-notation elements offer the fundamental ArchiMate relationship types. Cross-notation types are workbench extensions.
 
 **Edit → Find and replace…** supports literal replacement in names, descriptions, display labels and custom property keys and values. Choose a model or all open models, enter a replacement, then review the affected field and view counts before confirming. Undo restores the batch.
 
 Archi import reads horizontal alignment, vertical position and occurrence-level connection labels. Draw.io import recognizes common BPMN task, swimlane, event and gateway stencils and imports supported fill, outline, line width, dash and font styles. Embedded images use placeholders. An unconnected edge end can use the final waypoint when the source file omits its target coordinates.
+
+## Fit and arrange
+
+**Arrange → Fit to contents** measures the displayed label in its current font. On a container it fits children first, then gives each column a common width and each row a common height. Child order follows their previous top-to-bottom and left-to-right positions. A centered top caption wraps around the icon while keeping its center aligned with the shape.
+
+**ArchiMate → Connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
+
+**View settings → Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps; changing it updates the last automatic layout. Choose **Arrange on grid** in the dialog to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+
+## Organize a model
+
+Folders appear before their contents. In the tree, click the first concept, then Shift-click the last visible concept to select a range. Use Command-click or Ctrl-click to toggle individual entries. Drag the selection onto a folder in the same notation onto the canvas, or onto a view in the tree. When the canvas is closed, selecting a concept keeps the canvas closed.
+
+The **Relationships** branch mirrors the folder path of each relationship's source, including its notation. Moving the source updates that path. Select relationships of the same type and with the same ordered semantic endpoints and choose **Merge duplicates…**. The first selected relationship survives. Descriptions, custom properties and references from other relationships are retained across views. **Delete from model…** in the tree removes selected concepts or relationships everywhere after confirmation.
+
+## Appearance and panels
+
+Select several figures or connectors to apply an appearance change to all compatible selections. Label, font and direction work across both. Symbol and fill apply to figures; connector width, dash, color and label position apply to relationships. Each color control remembers nine recent custom colors. Nesting offers icon buttons for compatible relationship types and remembers the last confirmed type during the session. Floating panels retain their relative positions as the window expands or contracts.

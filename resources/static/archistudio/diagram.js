@@ -1,5 +1,6 @@
 import { glyph, isBpmn, notation, svg, title, tone } from './notation.js';
 import { linkGeometry, midpoint, message, participant, snap } from './geometry.js';
+import { gridStep, gridCeil } from './lattice.js';
 import { routePath } from './routing.js';
 import { bpmnActivityMarker, bpmnContainer, eventSpec } from './bpmn.js';
 import { drawFreeShape, drawioAttributes } from './free-shapes.js';
@@ -15,6 +16,11 @@ export function bounds(nodes) {
     height: Math.max(...nodes.map(node => node.y + node.height + GAP)) - y };
 }
 export function measure(family, kind) {
+  const base = baseSize(family, kind);
+  const even = size => Math.max(2, Math.round(size / (2 * gridStep)) * 2) * gridStep;
+  return {width:even(base.width),height:even(base.height)};
+}
+function baseSize(family, kind) {
   if (kind === 'Lifeline' || kind === 'SequenceActor') return { width: 132, height: 330 };
   if (kind === 'Activation') return { width: 22, height: 110 };
   if (kind === 'InteractionFrame') return { width: 286, height: 176 };
@@ -178,25 +184,19 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
       if (appearance.captions) labelNode(group, node, { x, y, width, height }, 0);
       return group;
     }
-    const imported=drawioAttributes(node), topHeader=imported.horizontal==='1';
-    const header=Math.min(Number(imported.startSize)||44,(topHeader?height:width)*.4);
-    const inside = fill;
-    group.append(svg('rect', { ...outline, x, y, width, height, fill: inside }),
-      svg('rect', { x, y, width: topHeader?width:header, height:topHeader?header:height, fill: stroke, 'fill-opacity': '.15', stroke }));
-    if (appearance.captions) {
-      const center = { x: x + (topHeader?width:header)/2, y: y + (topHeader?header:height)/2 };
-      const fmt={...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
-      const text = svg('text', { 'text-decoration':decoration(fmt), 'font-style':fmt.italic?'italic':'normal','font-weight':fmt.bold?'bold':'normal','font-family':fontFamily(fmt.font), x: center.x, y: center.y, 'dominant-baseline': 'central',
-        'text-anchor': 'middle', 'font-size': fmt.size || 12, fill: fmt.ink || '#213047',
-        transform: 'rotate('+(fmt.orientation==='horizontal'?0:-90)+' ' + center.x + ' ' + center.y + ')', 'pointer-events': 'none' });
-      text.textContent = caption(node).replace(/\s+/g, ' ');
-      textBackground(group,text,fmt.background,node.id);group.append(text);
-    }
+    const imported=drawioAttributes(node),topHeader=imported.horizontal==='1';
+    const fmt=textStyle(node);
+    const orientation=fmt.orientation??(topHeader?'horizontal':'vertical');
+    const label={...node,details:{...node.details,text:{...node.details?.text,orientation}}};
+    const header=Math.min(swimlaneHeader(node,width,height),(topHeader?height:width));
+    group.append(svg('rect',{...outline,x,y,width,height}),
+      svg('rect',{x,y,width:topHeader?width:header,height:topHeader?header:height,fill:stroke,'fill-opacity':'.15',stroke}));
+    if(appearance.captions)labelNode(group,label,{x,y,width:topHeader?width:header,height:topHeader?header:height},0);
     return group;
   }
   if (kind === 'Group') {
     group.append(svg('rect', { ...outline, x, y, width, height, rx: 10, fill: 'transparent', 'stroke-dasharray': '9 4 2 4' }));
-    if (appearance.captions) labelNode(group, node, { x, y, width, height: 30 }, 0);
+    if (appearance.captions) labelNode(group,node,{x,y,width,height},0);
     return group;
   }
   if (kind === 'TextAnnotation') {
@@ -252,7 +252,10 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   if (appearance.captions && !activation) {
     if (event || family === 'gateway') {
       const above = event?.phase === 'BoundaryEvent' && parent && y + height / 2 <= parent.y + parent.height / 2;
-      labelNode(group, node, { x: x - 48, y: above ? y - 39 : y + height + 1, width: width + 96, height: 40 }, 0);
+      const style=textStyle(node),size=style.size??13;
+      const lines=wrapText(caption(node),metrics(style),()=>Math.max(8,width+82));
+      const labelHeight=Math.max(40,lines.length*size*1.22+14);
+      labelNode(group,node,{x:x-48,y:above?y-labelHeight:y+height+1,width:width+96,height:labelHeight},0);
     } else labelNode(group, node, { x, y, width, height }, Math.min(size + 11, width / 3));
   }
   return group;
@@ -267,10 +270,46 @@ function textBackground(group,text,color,id){
   filter.append(svg('feFlood',{'flood-color':color}),svg('feComposite',{in:'SourceGraphic',operator:'over'}));
   group.append(filter);text.setAttribute('filter','url(#text-bg-'+id+')');
 }
+let measureContext;
+function metrics(style) {
+  measureContext ??= document.createElement('canvas').getContext('2d');
+  measureContext.font = (style.italic?'italic ':'')+(style.bold?'700 ':'500 ')+(style.size??13)+'px '+fontFamily(style.font);
+  return text => measureContext.measureText(text).width;
+}
+function wrapText(value, measure, available) {
+  const lines=[];
+  for(const paragraph of value.split(/\r?\n/)){
+    let line='';
+    for(const word of paragraph.trim().split(/\s+/u)){
+      const next=line?line+' '+word:word;
+      if(measure(next)<=available(lines.length)){line=next;continue}
+      if(line){lines.push(line);line=''}
+      for(const ch of word){
+        if(line && measure(line+ch)>available(lines.length)){lines.push(line);line=''}
+        line+=ch;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function textStyle(node) {
+  return {...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
+}
+function swimlaneHeader(node,width,height) {
+  const style=textStyle(node),size=style.size??13,imported=drawioAttributes(node);
+  const top=imported.horizontal==='1',vertical=(style.orientation??(top?'horizontal':'vertical'))==='vertical';
+  const measure=metrics(style);
+  const along=Math.max(8,(top?width:height)-14);
+  const lines=wrapText(caption(node),measure,()=>along);
+  const extent=top!==vertical ? lines.length*size*1.22+14 :
+    Math.max(1,...caption(node).split(/\r?\n/).map(measure))+14;
+  return Math.max(Number(imported.startSize)||44,extent);
+}
 function labelNode(group, node, frame, iconSpace) {
   const value = caption(node);
   if (!value) return;
-  const style = {...node.style,...Object.fromEntries(Object.entries(node.details?.text??{}).filter(([,v])=>v!=null))};
+  const style=textStyle(node);
   if(style.orientation==='vertical') {
     const cx=frame.x+frame.width/2,cy=frame.y+frame.height/2;
     const rotated=svg('g',{transform:'rotate(-90 '+cx+' '+cy+')'});
@@ -282,26 +321,22 @@ function labelNode(group, node, frame, iconSpace) {
   const size = style.size ?? 13;
   const lineHeight = size * 1.22;
   const padding = 7;
-  const width = Math.max(12, frame.width - padding * 2 - (vertical === 'top' ? iconSpace : 0));
-  const maxChars = Math.max(2, Math.floor(width / (size * .59)));
-  const maxLines = Math.max(1, Math.floor((frame.height - 8) / lineHeight));
-  const lines = [];
-  for (const paragraph of value.split(/\r?\n/)) {
-    let line = '';
-    for (const word of paragraph.trim().split(/\s+/)) {
-      if (line && line.length + 1 + word.length > maxChars) { lines.push(line); line = ''; }
-      const parts = word.match(new RegExp('.{1,' + maxChars + '}', 'gu')) ?? [];
-      for (const part of parts.slice(0, -1)) lines.push(part);
-      if (parts.length) line = line ? line + ' ' + parts.at(-1) : parts.at(-1);
-    }
-    lines.push(line);
+  const measure=metrics(style);
+  const inset=i=>vertical==='top' && i*lineHeight<iconSpace ? iconSpace : 0;
+  const available=i=>Math.max(1,frame.width-2*padding-inset(i)*(horizontal==='center'?2:1));
+  const maxLines=Math.max(1,Math.floor((frame.height-8)/lineHeight));
+  const lines=wrapText(value,measure,available);
+  const displayed=lines.slice(0,maxLines);
+  if(lines.length>displayed.length){
+    let last=displayed.at(-1);
+    while(last && measure(last+'…')>available(maxLines-1))last=last.slice(0,-1);
+    displayed[maxLines-1]=last+'…';
   }
-  const displayed = lines.slice(0, maxLines);
-  if (lines.length > displayed.length) displayed[displayed.length - 1] = displayed.at(-1).slice(0, maxChars - 1) + '…';
   const block = displayed.length * lineHeight;
   const y = vertical === 'top' ? frame.y + padding : vertical === 'bottom'
     ? frame.y + frame.height - block - padding : frame.y + (frame.height - block) / 2;
-  const x = frame.x + padding + (horizontal === 'left' ? 0 : horizontal === 'right' ? width : width / 2);
+  const lineX=i=>horizontal==='center'?frame.x+frame.width/2:horizontal==='left'?frame.x+padding:frame.x+frame.width-padding-inset(i);
+  const x=lineX(0);
   const fonts = { system: 'system-ui, sans-serif', sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
   const text = svg('text', { x, y: y + size * .94, 'text-anchor': horizontal === 'left' ? 'start' : horizontal === 'right' ? 'end' : 'middle',
     fill: style.ink ?? '#19324f', 'font-family': fonts[style.font] ?? fonts.system,
@@ -311,7 +346,7 @@ function labelNode(group, node, frame, iconSpace) {
   }));
   text.setAttribute('clip-path', 'url(#node-label-' + node.id + ')');
   for (const [index, string] of displayed.entries()) {
-    const part = svg('tspan', { x, dy: index ? lineHeight : 0 });
+    const part = svg('tspan', { x:lineX(index), dy: index ? lineHeight : 0 });
     part.textContent = string;
     text.append(part);
   }
@@ -353,7 +388,7 @@ export function edgeLayouts(sheet) {
     const point = midpoint(edge.points);
     return { id, x: point.x - 1, y: point.y - 1, width: 2, height: 2, name: edges.get(id).name };
   };
-  const pending = new Map(edges);
+  const pending = new Map(edges), segments=[];
   while (pending.size) {
     let progress = false;
     for (const [id, link] of pending) {
@@ -361,7 +396,8 @@ export function edgeLayouts(sheet) {
       const to = nodes.get(link.target) ?? (positions.has(link.target) ? pointNode(link.target, positions.get(link.target)) : null);
       if (!from || !to) continue;
       const { sequenceIndex, offset } = offsets.get(link.id);
-      const geometry = linkGeometry(link, from, to, routing(sheet.appearance), offset, sequenceIndex, sheet.nodes);
+      const geometry = linkGeometry(link, from, to, routing(sheet.appearance), offset, sequenceIndex, sheet.nodes,sheet.appearance.spacing,segments);
+      if(routing(sheet.appearance)==='smooth')for(let i=1;i<geometry.points.length;i++)segments.push([geometry.points[i-1],geometry.points[i]]);
       positions.set(id, { ...geometry, from, to, sequenceIndex, offset });
       pending.delete(id);
       progress = true;
@@ -494,8 +530,137 @@ function flowGroups(sheet, nodes) {
   return [...levels].sort(([a], [b]) => a - b);
 }
 
+function fitContents(sheet, roots) {
+  const children=new Map();
+  for(const n of sheet.nodes){
+    if(!children.has(n.parent))children.set(n.parent,[]);
+    children.get(n.parent).push(n);
+  }
+  const gap=gridCeil(sheet.appearance.spacing??44), pad=gridCeil(12);
+  function resize(node) {
+    const style=textStyle(node);
+    const text=caption(node), measureText=metrics(style);
+    const size=style.size??13, items=children.get(node.id)??[];
+    const reserve=items.length || style.vertical==='top'?68:20;
+    const ideal=Math.max(1,...text.split(/\r?\n/).map(measureText));
+    let width=gridCeil(Math.min(Math.max(300,size*18),Math.max(64,ideal+reserve+14)));
+    const lines=wrapText(text,measureText,()=>Math.max(8,width-reserve-14));
+    let height=gridCeil(Math.max(32,16+lines.length*size*1.22));
+    const swimlane=bpmnContainer(node.kind) && node.kind!=='BlackBoxPool';
+    const sideHeader=swimlane && drawioAttributes(node).horizontal!=='1';
+    if((style.orientation??(sideHeader?'vertical':'horizontal'))==='vertical')[width,height]=[height,width];
+    if(node.family==='event'||node.family==='gateway'||node.kind.endsWith('Junction'))width=height=Math.max(width,height,48);
+    if(['Lifeline','SequenceActor','Activation'].includes(node.kind))height=Math.max(height,node.height);
+    if(items.length){
+      const ordered=[...items].sort((a,b)=>a.y-b.y||a.x-b.x);
+      ordered.forEach(resize);
+      const columns=Math.ceil(Math.sqrt(items.length));
+      const widths=Array(columns).fill(0),heights=[];
+      ordered.forEach((n,i)=>{
+        const col=i%columns,row=Math.floor(i/columns);
+        widths[col]=Math.max(widths[col],n.width);heights[row]=Math.max(heights[row]??0,n.height);
+      });
+      const header=swimlane?gridCeil(swimlaneHeader(node,width,height)):height;
+      const left=sideHeader?header+pad:pad,top=sideHeader?pad:header+pad;
+      let y=node.y+top;
+      for(let r=0;r<heights.length;r++){
+        let x=node.x+left;
+        for(let c=0;c<columns;c++){
+          const n=ordered[r*columns+c];if(!n)break;
+          moveBranch(sheet,n.id,x-n.x,y-n.y);n.width=widths[c];n.height=heights[r];
+          x+=widths[c]+gap;
+        }
+        y+=heights[r]+gap;
+      }
+      width=Math.max(width,left+pad+widths.reduce((a,b)=>a+b,0)+(columns-1)*gap);
+      height=Math.max(height,y-node.y-gap+pad);
+      if(!sideHeader)node.style={...node.style,vertical:'top'};
+    }
+    node.width=gridCeil(width);node.height=gridCeil(height);
+  }
+  roots.forEach(resize);
+  for(const n of roots)expandContainers(sheet,n.id);
+  return roots.length>0;
+}
+
+function architectureByConnections(sheet,nodes,place,spacing,layerOrder) {
+  const order=[...new Set(['strategy','business','application','technology',...layerOrder])];
+  const ranks=new Map(order.map((name,i)=>[name,i]));
+  const selected=new Map(nodes.filter(n=>notation(n.family)==='archimate').map(n=>[n.id,n]));
+  if(selected.size<2)return false;
+  const graph=new Map([...selected.keys()].map(id=>[id,new Map()]));
+  const all=new Map(sheet.nodes.map(n=>[n.id,n]));
+  const owner=id=>{let n=all.get(id);while(n && !selected.has(n.id))n=all.get(n.parent);return n};
+  for(const link of sheet.links){
+    const a=owner(link.source),b=owner(link.target);if(!a||!b||a===b)continue;
+    const weight=({Realization:5,Serving:5,Assignment:4,Composition:3,Aggregation:3,Flow:2,Triggering:2})[link.kind]??1;
+    for(const [from,to] of [[a,b],[b,a]])graph.get(from.id).set(to.id,(graph.get(from.id).get(to.id)??0)+weight);
+  }
+  const rows=[],origin=bounds([...selected.values()]);
+  for(const layer of order){
+    const members=[...selected.values()].filter(n=>n.family===layer);
+    if(!members.length)continue;
+    const distance=new Map(), queue=[];
+    const cross=n=>[...graph.get(n.id)].filter(([id])=>selected.get(id).family!==layer);
+    // The interface to a higher layer starts a band. On the top layer the interface faces downward.
+    const higher=members.some(n=>cross(n).some(([id])=>ranks.get(selected.get(id).family)<ranks.get(layer)));
+    for(const n of members)if(cross(n).some(([id])=>!higher||ranks.get(selected.get(id).family)<ranks.get(layer))){
+      queue.push(n.id);distance.set(n.id,0);
+    }
+    for(const id of queue)for(const next of graph.get(id).keys())if(selected.get(next).family===layer&&!distance.has(next)){
+      distance.set(next,distance.get(id)+1);queue.push(next);
+    }
+    const last=distance.size?Math.max(...distance.values())+1:0,bands=new Map();
+    for(const n of members){
+      const depth=distance.get(n.id)??last;
+      if(!bands.has(depth))bands.set(depth,[]);
+      bands.get(depth).push(n);
+    }
+    const strength=n=>cross(n).reduce((sum,[,w])=>sum+w,0);
+    for(const [,band] of [...bands].sort(([a],[b])=>higher?a-b:b-a)){
+      band.sort((a,b)=>strength(b)-strength(a)||a.x-b.x||a.id.localeCompare(b.id));
+      rows.push(band);
+    }
+  }
+  const column=new Map(),pending=new Set(rows);
+  const externalWeight=n=>[...graph.get(n.id)].reduce((sum,[id,w])=>sum+(selected.get(id).family!==n.family?w:0),0);
+  // Fix the business interface first. Place connected bands in its column system so
+  // even a single service can sit below the second or third business process.
+  const business=rows.filter(row=>row[0].family==='business');
+  const anchor=[...(business.length?business:rows)].sort((a,b)=>b.reduce((s,n)=>s+externalWeight(n),0)-a.reduce((s,n)=>s+externalWeight(n),0))[0];
+  anchor.forEach((n,i)=>column.set(n.id,i));pending.delete(anchor);
+  const affinity=n=>[...graph.get(n.id)].filter(([id])=>column.has(id)).reduce((acc,[id,w])=>{
+    const weight=w*(selected.get(id).family===n.family?1:3);
+    return {sum:acc.sum+column.get(id)*weight,total:acc.total+weight};
+  },{sum:0,total:0});
+  while(pending.size){
+    const row=[...pending].map(row=>({row,weights:row.map(affinity)}))
+      .sort((a,b)=>b.weights.reduce((s,v)=>s+v.total,0)-a.weights.reduce((s,v)=>s+v.total,0))[0];
+    const occupied=new Set();
+    const ordered=row.row.map((n,i)=>({n,score:row.weights[i]})).sort((a,b)=>b.score.total-a.score.total);
+    for(const {n,score} of ordered){
+      const ideal=score.total?score.sum/score.total:0;
+      let slot=Math.round(ideal);
+      for(let d=1;occupied.has(slot);d++){
+        const low=Math.floor(ideal)-d+1,high=Math.ceil(ideal)+d-1;
+        if(low>=0 && !occupied.has(low)){slot=low;break}
+        if(!occupied.has(high)){slot=high;break}
+      }
+      occupied.add(slot);column.set(n.id,slot);
+    }
+    pending.delete(row.row);
+  }
+  const pitch=Math.max(...[...selected.values()].map(n=>n.width))+spacing;
+  let y=origin.y;
+  for(const row of rows){
+    row.forEach(n=>place(n,origin.x+column.get(n.id)*pitch,y));
+    y+=Math.max(...row.map(n=>n.height))+spacing;
+  }
+  return true;
+}
+
 export function arrange(sheet, selection, command, layerOrder) {
-  const mode = ['grid', 'layers', 'layers-compact', 'layers-aligned', 'layers-columns', 'flow', 'sequence'].includes(command);
+  const mode = ['layers-connected','grid', 'layers', 'layers-compact', 'layers-aligned', 'layers-columns', 'flow', 'sequence'].includes(command);
   const ids = new Set(selection.size ? selection : mode ? sheet.nodes.filter(node => !node.parent).map(node => node.id) : []);
   if(command==='size') {
     const index=new Map(sheet.nodes.map(n=>[n.id,n]));
@@ -511,10 +676,12 @@ export function arrange(sheet, selection, command, layerOrder) {
     }
     return true;
   });
+  if(command==='fit-content')return fitContents(sheet,nodes);
   if (nodes.length < 2) return false;
   const place = (node, x, y) => moveBranch(sheet, node.id, snap(x, false) - node.x, snap(y, false) - node.y);
   const frame = bounds(nodes);
   const spacing = sheet.appearance.spacing;
+  if(command==='layers-connected')return architectureByConnections(sheet,nodes,place,spacing,layerOrder);
   if (command === 'grid') {
     const columns = Math.ceil(Math.sqrt(nodes.length));
     const width = Math.max(...nodes.map(node => node.width)) + spacing;
@@ -536,7 +703,7 @@ export function arrange(sheet, selection, command, layerOrder) {
       }
     } else {
       for (const [, row] of rows) row.sort((a, b) => a.x - b.x);
-      groupPositions(nodes, rows, command === 'layers-columns', command === 'layers-compact' ? 18 : spacing, place);
+      groupPositions(nodes, rows, command === 'layers-columns', command === 'layers-compact' ? Math.max(gridStep,spacing*.5) : spacing, place);
     }
   } else if (command === 'sequence') {
     const participants = nodes.filter(node => ['Lifeline', 'SequenceActor'].includes(node.kind)).sort((a, b) => a.x - b.x);

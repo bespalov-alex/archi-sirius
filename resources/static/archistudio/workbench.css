@@ -218,3 +218,23 @@ section.visual {container-type:inline-size}
 .typography {min-width:0;border:1px solid var(--stroke);border-radius:6px;padding:7px;display:grid;gap:8px}
 .typography legend {font-size:12px;font-weight:650}
 .typography .font-row > label > span {display:none}
+
+.form-field input:not([type=checkbox]):not([type=color]):not([type=range]), .form-field select,
+dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog select, .font-row input, .font-row select,
+.property-list input, #tree-search, #palette-search, #navigator-search, select {height:30px;box-sizing:border-box}
+.align-controls,.align-controls .format-buttons,.relationship-types,.symbol-toggle,.recent-colors {display:flex;align-items:center}
+.align-controls {gap:3px;overflow-x:auto}
+.align-controls .format-buttons {gap:0}
+.align-controls .format-buttons + .format-buttons {border-left:1px solid var(--stroke);padding-left:3px}
+.align-controls .icon-control,.relationship-types button {width:30px;height:30px;padding:4px;display:grid;place-items:center}
+.align-controls .icon-control svg {width:18px;height:18px}
+.symbol-toggle button {flex:1}
+.symbol-toggle button:first-child {border-radius:6px 0 0 6px}
+.symbol-toggle button:last-child {border-radius:0 6px 6px 0}
+.relationship-types {gap:4px;flex-wrap:wrap}
+.symbol-toggle [aria-pressed=true],.relationship-types [aria-pressed=true]{background:#dce8ff;border-color:#7594c9}
+.color-field {gap:4px}
+.recent-colors {flex:1;gap:2px}
+.recent-colors button {height:19px;flex:1;min-width:0;padding:0}
+.tree-icon {width:16px;height:16px;vertical-align:middle;margin-right:4px;color:#537197;flex:none}
+.delete-scope {display:grid;gap:8px;border:1px solid var(--stroke);border-radius:6px}

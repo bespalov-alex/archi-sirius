@@ -29,8 +29,8 @@ public class Workbench implements IEditingContextEventHandler {
         }
     }
     record Result(UUID id, List<Sheet> sheets, String active, List<String> report) implements IPayload {}
-    record Appearance(String mode, boolean captions, boolean grid, boolean orthogonal, int spacing, String routing) {
-        static Appearance defaults() { return new Appearance("classic", true, true, true, 44, "smart"); }
+    record Appearance(String mode, boolean captions, boolean grid, boolean orthogonal, int spacing, String routing, Integer gridStep, String layout) {
+        static Appearance defaults() { return new Appearance("classic", true, true, true, 44, "smart", 8, null); }
     }
     record Node(String id, String name, String documentation, String externalId, String kind, String family,
                 String parent, Double x, Double y, Double width, Double height, String presentation, Style style, String concept, Details details) {}
@@ -55,7 +55,9 @@ public class Workbench implements IEditingContextEventHandler {
     }
     record Folder(String section, List<String> path) {}
     record Update(String revision, Sheet sheet, boolean deleted, Map<String,String> expectedViews) {}
-    record ModelFile(String format, int version, List<Sheet> sheets) {}
+    record ModelFile(String format, int version, List<Sheet> sheets, List<Sheet> catalogs) {
+        ModelFile(String format, int version, List<Sheet> sheets) { this(format, version, sheets, List.of()); }
+    }
     private record Save(EObject root, Sheet before, Sheet next) {}
     private record Bounds(double x, double y, double width, double height) {}
 
@@ -155,13 +157,18 @@ public class Workbench implements IEditingContextEventHandler {
 
     private String openModel(IEMFEditingContext emf, ModelFile file, String defaultName) {
         require(file != null && "archi-sirius".equals(file.format()) && file.version() == 1
-            && file.sheets() != null && !file.sheets().isEmpty() && file.sheets().size() <= 100,
+            && file.sheets() != null && file.sheets().size() <= 100 && (!file.sheets().isEmpty() || file.catalogs() != null && !file.catalogs().isEmpty()),
             "Choose an Archi Sirius model file (version 1).");
         var models = new LinkedHashMap<String, List<EObject>>();
         var names = new HashMap<String, String>();
-        for (var incoming : file.sheets()) {
+        var graphs = new ArrayList<>(file.sheets());
+        if (file.catalogs() != null) {
+            require(file.catalogs().size() <= 100 && file.catalogs().stream().allMatch(s -> s != null && Model.CATALOG_ID.equals(s.externalId())), "Invalid model catalog.");
+            graphs.addAll(file.catalogs());
+        }
+        for (var incoming : graphs) {
             validate(incoming);
-            var sheet = Model.create(Model.SHEET, incoming.name());
+            var sheet = createGraph(incoming);
             apply(sheet, incoming, true);
             var key = Objects.toString(incoming.modelId(), "");
             models.computeIfAbsent(key, ignored -> new ArrayList<>()).add(sheet);
@@ -211,7 +218,7 @@ public class Workbench implements IEditingContextEventHandler {
                 require(owner != null || next.modelId() != null && next.modelId().startsWith("draft:")
                         && validUuid(next.modelId().substring(6)), "Model was not found.");
                 require(owner == null || !readOnly(owner), "This model is read-only.");
-                root = Model.create(Model.SHEET, next.name());
+                root = createGraph(next);
                 root.eAdapters().add(new IDAdapter(UUID.fromString(next.id())));
                 if (owner == null) {
                     newModels.computeIfAbsent(next.modelId(), key -> new ArrayList<>()).add(root);
@@ -242,9 +249,13 @@ public class Workbench implements IEditingContextEventHandler {
         for (var root : removals) root.eResource().getContents().remove(root);
     }
 
+    private EObject createGraph(Sheet graph) {
+        return Model.create(Model.CATALOG_ID.equals(graph.externalId()) ? Model.CATALOG : Model.SHEET, graph.name());
+    }
+
     private List<EObject> sheets(IEMFEditingContext context) {
         return context.getDomain().getResourceSet().getResources().stream().map(Resource::getContents)
-            .flatMap(Collection::stream).filter(object -> object.eClass() == Model.SHEET).toList();
+            .flatMap(Collection::stream).filter(object -> object.eClass() == Model.SHEET || object.eClass() == Model.CATALOG).toList();
     }
 
     private void addResource(IEMFEditingContext context, String name, List<EObject> sheets) {
@@ -327,7 +338,7 @@ public class Workbench implements IEditingContextEventHandler {
         }
         if (updates.isEmpty()) return;
         for (var root : sheet.eResource().getContents()) {
-            if (root.eClass() != Model.SHEET) continue;
+            if (root.eClass() != Model.SHEET && root.eClass() != Model.CATALOG) continue;
             for (var node : Model.children(root, "elements")) {
                 var updated = updates.get(concept(node));
                 if (updated != null) {
@@ -404,6 +415,8 @@ public class Workbench implements IEditingContextEventHandler {
         }
         var style = sheet.appearance();
         require(style != null && style.mode() != null && Set.of("classic", "symbol").contains(style.mode())
+            && (style.layout() == null || Set.of("grid", "flow", "sequence", "layers", "layers-compact", "layers-aligned", "layers-columns", "layers-connected").contains(style.layout()))
+            && (style.gridStep() == null || style.gridStep() >= 1 && style.gridStep() <= 64)
             && style.spacing() >= 16 && style.spacing() <= 160
             && (style.routing() == null || Set.of("straight", "orthogonal", "smart", "smooth").contains(style.routing())), "Invalid diagram appearance.");
         require(sheet.nodes() != null && sheet.links() != null && sheet.nodes().size() <= 5000 && sheet.links().size() <= 20000,
@@ -590,7 +603,7 @@ public class Workbench implements IEditingContextEventHandler {
         for (var link : sheet.links()) {
             var object = resolve(oldLinks, Model.LINK, link.id(), remap);
             links.put(link.id(), object);
-            fields(object, link.name(), link.documentation(), link.externalId());
+            fields(object, link.name(), link.documentation(), remap && (link.externalId() == null || link.externalId().isBlank()) ? link.id() : link.externalId());
             Model.set(object, "kind", link.kind());
             Model.set(object, "source", nodes.get(link.source()));
             Model.set(object, "target", nodes.get(link.target()));
