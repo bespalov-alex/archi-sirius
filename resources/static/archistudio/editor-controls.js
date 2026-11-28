@@ -1,7 +1,7 @@
 import { svg } from './notation.js';
 import { gridPorts, midpoint, sideNormal, sidePoint } from './geometry.js';
 
-export function controls(sheet, selection, zoom, drag, layouts) {
+export function controls(sheet, selection, zoom, drag, layouts, connecting = false) {
   const overlay = svg('g', { 'data-editor-controls': '' });
   if (!sheet) return overlay;
   const scale = 1 / zoom;
@@ -32,7 +32,8 @@ export function controls(sheet, selection, zoom, drag, layouts) {
     for (const [dx, dy, direction] of [[0, 0, 'nw'], [1, 0, 'ne'], [1, 1, 'se'], [0, 1, 'sw'], [.5, 0, 'n'], [1, .5, 'e'], [.5, 1, 's'], [0, .5, 'w']]) {
       const x = node.x + dx * node.width, y = node.y + dy * node.height;
       overlay.append(svg('rect', { ...outline, x: x - radius, y: y - radius, width: radius * 2, height: radius * 2,
-        rx: scale, 'data-resize': direction, 'data-control-node': node.id, 'aria-label': 'Resize ' + direction }));
+        rx: scale, 'data-resize': direction, 'data-control-node': node.id, 'aria-label': connecting ? 'Drag to connect' : 'Resize ' + direction },
+        Object.assign(svg('title'), {textContent: connecting ? 'Drag to connect' : 'Resize ' + direction})));
     }
 
     for (const side of Object.keys(sideNormal)) {

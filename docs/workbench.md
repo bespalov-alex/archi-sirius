@@ -13,6 +13,8 @@ A **project** is the workspace that stores models. A **model** groups concepts, 
 
 Use **View** to open or close an individual panel. **Element data** edits identity, type, description and custom properties. **Appearance** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
+Right-click a model under **Project Tree → Models** to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
+
 **Open views** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Use **File → Close model views** to close its tabs together.
 
 The toolbar groups history, clipboard and deletion, diagram editing and arrangement, and view controls. Hover over controls and canvas handles for their action. The **Primitives** palette contains generic shapes for diagrams and Draw.io interchange.
@@ -34,6 +36,8 @@ The toolbar groups history, clipboard and deletion, diagram editing and arrangem
 The first element keeps its identity, name, folder and external ID. Unique descriptions and distinct custom key/value pairs are combined. Other external IDs become custom properties. A view containing only the duplicate retains its drawing and position, linked to the surviving concept. Where both elements appear in a view, connectors and nested children move to the surviving drawing. If a remap would violate relationship rules (for example a BPMN pool boundary), the view keeps the separate drawings of the same surviving concept. Existing relationship IDs, including relationships used as endpoints, are preserved. The model file is the most complete exchange format for these links.
 
 ## Text, color and exchange
+
+In the macOS app, **Appearance → Font → Choose Font…** opens the system font panel. Click **Choose** to apply the family, size and style to the selected occurrences. Relationship labels support left, center and right alignment, including multiline labels.
 
 In **Appearance**, the font selector, size and four emphasis buttons share a row. Choose the **Vertical text** icon for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
 

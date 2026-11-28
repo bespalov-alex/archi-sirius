@@ -1,4 +1,6 @@
-# Requested improvements
+# Project tree and editor changes
+
+Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
 
 1. Allow users to rename any model, including the only model in a project. Preserve its identity and references from views and documents.
 2. When creating a model, create exactly one empty view named **Empty** and open it immediately.

@@ -40,7 +40,7 @@ const project = await json('/api/graphql', 'POST', {
 });
 const context = '/api/archistudio/' + project.data.createProject.project.currentEditingContext.id;
 const created = await json(context + '/sheets', 'POST', { name: 'New workbench sheet' });
-assert(created.sheets.some(sheet => sheet.id === created.active && sheet.name === 'New workbench sheet'));
+assert(created.sheets.some(sheet => sheet.id === created.active && sheet.name === 'Empty' && sheet.modelName === 'New workbench sheet'));
 
 const imported = await upload(context, 'xml', 'order.xml', await readFile(fixture));
 const sheet = imported.sheets.find(item => item.id === imported.active);

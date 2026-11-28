@@ -344,7 +344,6 @@ function labelNode(group, node, frame, iconSpace) {
     ? frame.y + frame.height - block - padding : frame.y + (frame.height - block) / 2;
   const lineX=i=>horizontal==='center'?frame.x+frame.width/2:horizontal==='left'?frame.x+padding:frame.x+frame.width-padding-inset(i);
   const x=lineX(0);
-  const fonts = { system: 'system-ui, sans-serif', sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: 'monospace' };
   const text = svg('text', { x, y: y + size * .94, 'text-anchor': horizontal === 'left' ? 'start' : horizontal === 'right' ? 'end' : 'middle',
     fill: style.ink ?? '#19324f', 'font-family': fontFamily(style.font),
     'text-decoration':decoration(style), 'font-style':style.italic?'italic':'normal', 'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });

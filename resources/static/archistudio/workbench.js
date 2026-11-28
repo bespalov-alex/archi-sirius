@@ -106,11 +106,11 @@ $('dialog-form').onsubmit = run(async event => {
     $('dialog-confirm').disabled = false;
   }
 });
-function namedDialog(label, defaultName, onSubmit) {
+function namedDialog(label, defaultName, onSubmit, confirmLabel = 'Create') {
   const name = input('name', defaultName);
   name.maxLength = 250;
   name.required = true;
-  showDialog(label, [field('Name', name)], values => onSubmit(String(values.get('name')).trim()), 'Create');
+  showDialog(label, [field('Name', name)], values => onSubmit(String(values.get('name')).trim()), confirmLabel);
   name.select();
 }
 
@@ -291,7 +291,7 @@ function historyAfterSave(previous, saved, pending) {
         else frame.delete(id);
         continue;
       }
-      const sheet = { ...snapshot, revision: base.revision, modelId: base.modelId, modelName: base.modelName };
+      const sheet = { ...snapshot, revision: base.revision, modelId: base.modelId };
       if (compare(sheet) === savedContents.get(id)) frame.delete(id);
       else frame.set(id, { project: state.project.id, sheet });
     }
@@ -320,7 +320,7 @@ async function flushSave() {
     state.sheets = result.sheets;
     for (const { sheet } of pending) drafts.delete(sheet.id);
     const next = state.sheets.find(sheet => sheet.id === active);
-    if (next) state.sheet = editableSheet(next);
+    if (next) {state.sheet = editableSheet(next); inspectedModel=next.modelId;}
     notice('Changes saved.');
   } finally {
     saving = null;
@@ -340,8 +340,8 @@ function renameModel(id) {
   const views=modelViews(id);
   if(!views.length || views.some(s=>s.readOnly))return;
   namedDialog('Rename model',views[0].modelName,name=>{
-    commitModelEdit(id,modelViews(id).map(s=>({...draftTarget(s),modelName:name})));
-  });
+    if(name)commitModelEdit(id,modelViews(id).map(s=>({...draftTarget(s),modelName:name})));
+  },'Rename');
 }
 function deleteModel(id) {
   const views=modelViews(id);
@@ -1251,7 +1251,7 @@ function renderInspector() {
   const form = html('form');
   form.onsubmit = event => event.preventDefault();
   const name = input('name', object.name);
-  name.maxLength = 250;
+  name.maxLength = node || link ? 100000 : 250;
   if (link) name.placeholder = 'Enter the relationship label';
   const notes = html('textarea', object.documentation, { name: 'documentation', maxlength: '100000' });
   const update = (key = null) => {
@@ -1470,7 +1470,7 @@ function renderCanvas() {
   state.layouts = state.sheet ? edgeLayouts(state.sheet) : new Map();
   const scene = drawing(state.sheet, selection, state.hover, state.layouts);
   layers.push(scene);
-  if (canEdit()) layers.push(controls(state.sheet, selection, zoom, state.drag, state.layouts));
+  if (canEdit()) layers.push(controls(state.sheet, selection, zoom, state.drag, state.layouts, state.tool==='link'));
   canvas.replaceChildren(...layers);
 }
 function clearCanvasWidth() {
@@ -1507,7 +1507,7 @@ new ResizeObserver(renderCanvas).observe(canvas);
 canvas.addEventListener('wheel', event => {
   event.preventDefault();
   const rect = canvas.getBoundingClientRect();
-  if(pinchZoom)return;
+  if(pinchZoom!=null)return;
   if (event.ctrlKey || event.metaKey) zoomBy(Math.exp(-event.deltaY * .003), event.clientX - rect.left, event.clientY - rect.top);
   else {
     state.camera.x += event.deltaX / state.camera.zoom;
@@ -1517,7 +1517,13 @@ canvas.addEventListener('wheel', event => {
 }, { passive: false });
 let pinchZoom;
 canvas.addEventListener('gesturestart',e=>{e.preventDefault();pinchZoom=state.camera.zoom},{passive:false});
-canvas.addEventListener('gesturechange',e=>{e.preventDefault();if(pinchZoom){const box=canvas.getBoundingClientRect();zoomBy(pinchZoom*e.scale/state.camera.zoom,e.clientX-box.left,e.clientY-box.top)}},{passive:false});
+canvas.addEventListener('gesturechange',e=>{
+  e.preventDefault();
+  if(pinchZoom==null || !(e.scale>0))return;
+  const box=canvas.getBoundingClientRect();
+  // A logarithmic response preserves fine control at both ends of a pinch.
+  zoomBy(pinchZoom*Math.pow(e.scale,.65)/state.camera.zoom,e.clientX-box.left,e.clientY-box.top);
+},{passive:false});
 canvas.addEventListener('gestureend',e=>{e.preventDefault();pinchZoom=null},{passive:false});
 function modelPoint(event) {
   const box = canvas.getBoundingClientRect();
@@ -1624,7 +1630,11 @@ function relationshipPicker(parent,nodes,nesting){
     for(const [k,label] of common){const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});const col=columns.findIndex(pair=>pair.includes(k));
       if(!k){b.style.gridColumn='1 / -1';b.style.gridRow='1'}
       else if(col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
-      else b.classList.add('other-relationship');
+      else if(common.some(([key])=>columns.some(pair=>pair.includes(key)))){
+        const others=common.filter(([key])=>key && !columns.some(pair=>pair.includes(key)));
+        const i=others.findIndex(([key])=>key===k);
+        b.style.gridRow=String((nesting?4:3)+Math.floor(i/4));b.style.gridColumn=String(i%4+1);
+      }
       b.append(relationshipIcon(k),html('span',label));types.append(b)}
     for(const b of buttons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.direction===direction.value));
     const wanted=nesting?lastNestType:kind.value;selectKind(common.some(([k])=>k===wanted)?wanted:common[0]?.[0]??'');
@@ -1893,7 +1903,7 @@ canvas.onpointermove = event => {
       drag.pointerPosition = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
       drag.free = event.altKey;
       const hovered=connectionTarget(event);
-      drag.invalid=hovered && hovered.id===drag.node.id;
+      drag.invalid=hovered && !relationshipChoices(drag.node,hovered,state.catalog,state.sheet.nodes).length;
       state.hover=hovered && !drag.invalid ? hovered.id : null;
       if(state.hover && hovered.family)drag.pointerPosition=sidePoint(hovered,nearestSide(hovered,point,event.altKey));
       canvas.classList.toggle('invalid-target',!!drag.invalid);
@@ -1956,7 +1966,7 @@ function finishPointer(event, cancelled) {
   else if (drag.type === 'connect') {
     canvas.classList.remove('invalid-target');
     const target=connectionTarget(event);
-    if(drag.moved && !cancelled && target && target.id!==drag.node.id){
+    if(drag.moved && !cancelled && target && relationshipChoices(drag.node,target,state.catalog,state.sheet.nodes).length){
       cancelTool();
       connectNodes(drag.node,target,drag.anchor,modelPoint(event),event.altKey);
     }
@@ -2004,7 +2014,7 @@ $('connect').onclick = () => {
     state.tool = 'link';
     state.linkFrom = selection.size === 1 ? entity(selection.values().next().value) : null;
   }
-  updateToolbar();
+  updateToolbar();renderCanvas();
 };
 function commitModelEdit(model,plan){
   const expected=Object.fromEntries(state.sheets.filter(s=>s.modelId===model).map(s=>[s.id,s.revision]));

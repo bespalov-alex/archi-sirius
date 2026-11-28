@@ -96,6 +96,7 @@ public class Workbench implements IEditingContextEventHandler {
                     require(!name.isEmpty(), "Enter a diagram name.");
                     var sheet = Model.create(Model.SHEET, name);
                     if (request.sheet() == null || request.sheet().isBlank()) {
+                        Model.set(sheet, "name", "Empty");
                         addResource(emf, name, List.of(sheet));
                     } else {
                         var model = roots.stream().filter(root -> modelId(root).equals(request.sheet())).findFirst()
@@ -430,7 +431,7 @@ public class Workbench implements IEditingContextEventHandler {
         var nodes = new HashMap<String, Node>();
         for (var node : sheet.nodes()) {
             require(node != null && validId(node.id()) && nodes.putIfAbsent(node.id(), node) == null, "Duplicate or invalid element identifier.");
-            checked(node.name(), 250, "element name");
+            checked(node.name(), 100000, "element name");
             checked(node.documentation(), 100000, "element description");
             checked(node.externalId(), 500, "element identifier");
             require(Notation.GROUPS.stream().anyMatch(group -> group.key().equals(node.family()))
@@ -453,7 +454,7 @@ public class Workbench implements IEditingContextEventHandler {
         for (var link : sheet.links()) {
             require(link != null && validId(link.id()) && !nodes.containsKey(link.id()) && links.putIfAbsent(link.id(), link) == null, "Duplicate or invalid relationship identifier.");
             require(link.source() != null && link.target() != null, "Relationship endpoints are required.");
-            checked(link.name(), 250, "relationship label");
+            checked(link.name(), 100000, "relationship label");
             checked(link.documentation(), 100000, "relationship description");
             checked(link.externalId(), 500, "relationship identifier");
             require(!checked(link.kind(), 120, "relationship type").isBlank(), "Invalid relationship type.");

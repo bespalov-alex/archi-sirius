@@ -257,7 +257,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
             panel.accessoryView = nil
         }
         guard NSApp.runModal(for: panel) == .OK else { return nil }
-        let font = panel.panelConvert(base)
+        let font = panel.convert(base)
         let chosenTraits = manager.traits(of: font)
         return ["font":font.familyName ?? font.fontName, "size":min(64,max(8,Int(font.pointSize.rounded()))),
                 "bold":chosenTraits.contains(.boldFontMask), "italic":chosenTraits.contains(.italicFontMask)]
