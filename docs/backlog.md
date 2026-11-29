@@ -16,6 +16,10 @@
 
 4. **Use the arrow cursor for selection and the hand cursor for panning.** By default, show the standard arrow over the canvas and object bodies. Click to select, drag an object to move it, or drag on empty canvas to select a region. While Space is held, show an open hand immediately, even over an object. During a drag, show a closed hand and move only the viewport, preserving the selection and object positions. Releasing Space restores selection mode. Verify the cursor changes with the pointer stationary, that losing window focus clears pan mode, and that typing a space in a label still inserts a space.
 
+5. **Preserve note content in native Archi files.** When importing a `.archimate` diagram, read the `<content>` child of each `archimate:Note` into the note's editable body. On native Archi export, write the current body back to `<content>`. Preserve line breaks, significant whitespace and Unicode, including when a note has a separate name. An empty body must round-trip as empty.
+
+   Verify with the supplied model containing 11 notes. Compare each imported body with its source XML text. Edit one note to include multiple lines and XML special characters, clear another, then save and reopen the project, export to `.archimate` and reimport. Check the edited, cleared and untouched notes at each step.
+
 ## Released in 0.12.0
 
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
