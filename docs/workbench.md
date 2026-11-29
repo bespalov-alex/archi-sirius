@@ -27,7 +27,9 @@ Select a project or model in **Project Tree** to edit **Name** and **File name**
 
 Right-click a model under the project’s **Models** branch to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
 
-**Open views** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Right-click a model and choose **Close model views** to close its tabs together. **File → Close project** closes the entire project. From the empty workspace you can open a stored project or a project file.
+Project Tree and Palette use bold text for expanded branches and selected items.
+
+**Open Items** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Right-click a model and choose **Close model views** to close its tabs together. **File → Close project** closes the entire project. From the empty workspace you can open a stored project or a project file.
 
 The toolbar groups history, clipboard and deletion, diagram editing and arrangement, and view controls. Hover over controls and canvas handles for their action. The **Primitives** palette contains generic shapes for diagrams and Draw.io interchange.
 
@@ -98,7 +100,7 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **Arrange → ArchiMate · connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
-Select a view in **Project Tree** or **Open views** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+Select a view in **Project Tree** or **Open Items** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
 ## Organize a model
 

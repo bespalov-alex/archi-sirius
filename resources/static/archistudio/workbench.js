@@ -805,6 +805,7 @@ function folderBranch(model, section, item, depth = 0) {
   details.open = !!$('tree-search').value || (expandedModels.get(lookup) ?? (depth === 0 && section === 'views' || item.active));
   details.ontoggle = () => { if (!$('tree-search').value && details.isConnected) expandedModels.set(lookup, details.open); };
   const summary = html('summary', depth ? item.path.at(-1) : sectionNames[section]??'Relationships');
+  summary.dataset.treeKey=lookup;
   summary.prepend(treeIcon(depth?'folder':section));
   summary.title='Expand or collapse '+summary.textContent+(depth?'. Drag to move this folder.':'');
   details.append(summary);
@@ -812,7 +813,7 @@ function folderBranch(model, section, item, depth = 0) {
     const real=depth && section!=='relationships' && modelViews(model).some(s=>
       s.folders?.some(f=>f.section===section && prefix(f.path,item.path)) ||
       (section==='views'?prefix(s.details?.folder??[],item.path):s.nodes.some(n=>notation(n.family)===section && prefix(n.details?.folder??[],item.path))));
-    inspectTree(real?{kind:'folder',model,section,path:item.path}:{kind:'section',name:summary.textContent});
+    inspectTree(real?{kind:'folder',model,section,path:item.path}:{kind:'section',name:summary.textContent,key:lookup});
   };
   summary.oncontextmenu=event=>folderMenu(event,model,section,item.path);
   if(depth) {
@@ -832,7 +833,7 @@ function folderBranch(model, section, item, depth = 0) {
       const key=lookup+'/domain/'+domain;
       group.open=!!$('tree-search').value || (expandedModels.get(key)??false);
       group.ontoggle=()=>{if(group.isConnected && !$('tree-search').value)expandedModels.set(key,group.open)};
-      const heading=html('summary',domain);heading.prepend(treeIcon('folder'));heading.onclick=()=>inspectTree({kind:'section',name:domain});
+      const heading=html('summary',domain);heading.prepend(treeIcon('folder'));heading.dataset.treeKey=key;heading.onclick=()=>inspectTree({kind:'section',name:domain,key});
       heading.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[folderCleanup(model,section,item.path,domain)])};
       group.append(heading);domains.set(domain,group);details.append(group);
     }
@@ -893,6 +894,7 @@ function renderDiagramList() {
     model.open = !!query || (expandedModels.get(modelId) ?? active);
     model.ontoggle = () => { if (!query && model.isConnected) expandedModels.set(modelId, model.open); };
     const label = html('summary', null, { class: 'model-title' });
+    label.dataset.treeKey=modelId;
     label.title='Model properties and folders for '+first.modelName;
     label.append(treeIcon('model'),html('span',first.modelName));
     label.onclick=()=>inspectTree({kind:'model',model:modelId});
@@ -938,7 +940,7 @@ function renderDiagramList() {
     const selectedConcepts=new Set(active ? state.sheet.nodes.filter(n=>selection.has(n.id)).map(n=>n.concept) : []);
     for (const node of concepts.values()) {
       if(query && !node.name.toLocaleLowerCase().includes(query))continue;
-      const selected=treePicks ? treePicks.model===modelId && treePicks.ids.includes(node.concept) : trackSelection && selectedConcepts.has(node.concept);
+      const selected=treePicks ? !treePicks.links && treePicks.model===modelId && treePicks.ids.includes(node.concept) : trackSelection && selectedConcepts.has(node.concept);
       const row=paletteItem(node.kind,node.family,node.name||title(node.kind),event=>{
         if(state.busy)return;
         pickTreeItem(event,modelId,node.concept,false);
@@ -968,7 +970,8 @@ function renderDiagramList() {
       if(query && !name.toLocaleLowerCase().includes(query))continue;
       const row=button(name,e=>pickTreeItem(e,modelId,key,true),{class:'palette-item','data-relationship':key});
       row.prepend(relationshipIcon(link.kind));
-      const picked=treePicks?.model===modelId && treePicks.links?treePicks.ids:active?state.sheet.links.filter(l=>selection.has(l.id)).map(linkKey):[];
+      const picked=treePicks ? (treePicks.model===modelId && treePicks.links ? treePicks.ids : [])
+        : trackSelection && active ? state.sheet.links.filter(l=>selection.has(l.id)).map(linkKey) : [];
       row.setAttribute('aria-pressed',String(picked.includes(key)));
       row.oncontextmenu=e=>{
         e.preventDefault();const ids=picked.includes(key)?picked:[key];
@@ -987,7 +990,8 @@ function renderDiagramList() {
     const key=state.project.id+'/'+name;
     branch.open=!!query || (expandedModels.get(key)??true);
     branch.ontoggle=()=>{if(branch.isConnected&&!query)expandedModels.set(key,branch.open)};
-    heading.onclick=()=>inspectTree({kind:'section',name});
+    heading.dataset.treeKey=key;
+    heading.onclick=()=>inspectTree({kind:'section',name,key});
     branch.append(heading,...children);
     return branch;
   }
@@ -999,6 +1003,7 @@ function renderDiagramList() {
       const rows=(documentsByProject.get(state.project.id)??[]).filter(d=>d.section===section&&(!query||d.title.toLowerCase().includes(query))).map(d=>{
         const open=run(()=>openDocuments(libraryApi,section,d.id));
         const row=button(d.title,event=>{if(event.detail===0)open();else inspectTree({kind:'document',id:d.id})});
+        row.dataset.treeKey='document/'+d.id;
         row.ondblclick=open;row.title='Select document properties. Double-click to open.';
         row.prepend(treeIcon('view'));
         return row;
@@ -1015,6 +1020,7 @@ function renderDiagramList() {
     const root=html('details',null,{'data-project':id});
     const heading=html('summary',project.name,{'aria-current':String(active)});
     heading.prepend(treeIcon('model'));
+    heading.dataset.treeKey='project/'+id;
     heading.title=active?'Expand or collapse '+project.name:'Activate '+project.name;
     heading.oncontextmenu=e=>{
       e.preventDefault();openTreeMenu(e,[contextAction('Rename project…',()=>renameProject(project))]);
@@ -1032,6 +1038,7 @@ function renderDiagramList() {
     roots.push(root);
   }
   container.replaceChildren(...roots);
+  markTreeSelection();
   if(trackSelection || treePicks)for(const row of container.querySelectorAll('[data-concept][aria-pressed="true"],[data-relationship][aria-pressed="true"]')) {
     for(let parent=row.parentElement;parent!==container;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
     if(selection.size===1)row.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -1194,11 +1201,25 @@ function treeMenu(event,id,path=[]){
     contextAction('Model properties',()=>inspectTree({kind:'model',model:id})),contextAction('Rename model…',()=>renameModel(id)),contextAction('Close model views',()=>closeModelViews(id)),
     cleanupAction(id,'Entire model',()=>true),contextAction('Delete model…',()=>deleteModel(id))]);
 }
+function markTreeSelection() {
+  const tree=$('diagrams'), target=inspectedTree;
+  tree.querySelector('[data-selected]')?.removeAttribute('data-selected');
+  let key=target?.key;
+  if(target?.kind==='project')key='project/'+target.project.id;
+  if(target?.kind==='model')key=target.model;
+  if(target?.kind==='document')key='document/'+target.id;
+  if(target?.kind==='folder')key=target.model+'/'+target.section+'/'+JSON.stringify(target.path);
+  const row=key ? tree.querySelector('[data-tree-key="'+CSS.escape(key)+'"]')
+    : !target && !selection.size && !treePicks?.ids.length ? tree.querySelector('[data-view][aria-current=true]') : null;
+  row?.toggleAttribute('data-selected',true);
+}
 function inspectTree(target) {
   inspectedTree=target;
   treePicks=null;
   selection.clear();
   if(target.model)inspectedModel=target.model;
+  for(const row of $('diagrams').querySelectorAll('[aria-pressed=true]'))row.setAttribute('aria-pressed','false');
+  markTreeSelection();
   renderInspector();renderCanvas();updateToolbar();
 }
 
@@ -1383,6 +1404,9 @@ function renderPalette() {
   if(!state.catalog)return;
   renderTypeList($('palette-list'),state.palette,$('palette-search').value.toLowerCase().trim(),expandedEventPhases,(kind,family)=>{
     const item = paletteItem(kind, family, title(kind), () => chooseTool(kind,family), 'palette-item');
+    item.dataset.kind=kind;
+    item.dataset.family=family;
+    item.setAttribute('aria-pressed',String(state.tool?.kind===kind && state.tool?.family===family));
     item.disabled = !canEdit();
     item.draggable = canEdit();
     item.ondragstart = event => {
@@ -1837,6 +1861,12 @@ function updateToolbar() {
   $('projects').disabled = state.busy || !state.projects.length;
   $('new-project').disabled = state.busy;
   $('examples').disabled = $('xml-file').disabled = $('model-file').disabled = state.busy;
+  const palette=$('palette-list'), previous=palette.querySelector('[aria-pressed=true]');
+  const current=state.tool?.kind ? palette.querySelector('[data-kind="'+CSS.escape(state.tool.kind)+'"][data-family="'+CSS.escape(state.tool.family)+'"]') : null;
+  if(previous!==current){
+    previous?.setAttribute('aria-pressed','false');
+    current?.setAttribute('aria-pressed','true');
+  }
   $('connect').setAttribute('aria-pressed', String(state.tool === 'link'));
   $('canvas-instruction').textContent = state.tool === 'link'
     ? state.linkFrom ? 'Select the target element' : 'Select the source element'

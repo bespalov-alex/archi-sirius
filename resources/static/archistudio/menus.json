@@ -48,7 +48,7 @@
     ["Project Tree", "panel-diagrams"],
     ["System catalog toolbox", "panel-systems"],
     ["Palette", "panel-palette"],
-    ["Open views", "panel-openviews"],
+    ["Open Items", "panel-openviews"],
     ["Element", "panel-inspector"],
     ["Visual", "panel-visual"],
     ["Navigator", "panel-navigator"],

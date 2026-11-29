@@ -20,7 +20,7 @@ Projects and logs (`server.log` and `postgres.log`) live in `~/Library/Applicati
 
 Right-click the model or a folder for **New folder…**. Right-click a folder to rename it or delete it and its contents after confirmation. Drag folders onto a parent folder or the notation heading to move them within that section. Dropping an element on a folder updates its model location across views. Selecting an element on the canvas reveals its folder in the tree. Selecting an element in the tree focuses an occurrence, opening its view when necessary.
 
-The project tree, palette, open views, Element, Visual and navigator panels float above the canvas. Drag their headers to move, drag their lower-right corners to resize, and use the header buttons to collapse or close them. Placement, size and visibility are remembered. Use **View** to reopen a panel or **Window → Reset window layout** to restore defaults. On macOS these commands are in the system menu bar.
+The project tree, palette, Open Items, Element, Visual and navigator panels float above the canvas. Drag their headers to move, drag their lower-right corners to resize, and use the header buttons to collapse or close them. Placement, size and visibility are remembered. Use **View** to reopen a panel or **Window → Reset window layout** to restore defaults. On macOS these commands are in the system menu bar.
 
 See the [editing guide](docs/workbench.md) for view navigation, search, merging duplicates and text orientation.
 
