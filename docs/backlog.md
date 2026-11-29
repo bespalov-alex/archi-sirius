@@ -10,6 +10,10 @@
    - Import a model with a partial view and additional unplaced elements. Only the source view appears, showing exactly its original contents.
    - Edit, save, synchronize, close and reopen each project from file and database. Check both Views and Open views for an unexpected overview, and verify that unplaced objects remain in the model.
 
+2. **Round-trip notes in Open Group ArchiMate XML.** Export a `Note` as a diagram node with `xsi:type="Label"` and its text in `<label>`. Import a free-standing note of this form as `Note`. Keep genuine ArchiMate `Grouping` elements distinct. Verify with a view containing both a multiline note and a grouping. Validate the exported XML against the exchange schema, then reimport and check each object's type, text and bounds.
+
+3. **Keep the size of each occurrence when changing an ArchiMate or primitive type.** Apply the new type's symbol and preserve each occurrence's existing width and height, including conversions between ArchiMate and Primitives. Verify with a manually resized element shown at different sizes in two views. Change its type from Element and check both sizes after saving and reopening.
+
 ## Released in 0.12.0
 
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
