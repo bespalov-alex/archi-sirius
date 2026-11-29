@@ -3,7 +3,7 @@ import {projectDirectory,readDirectory,validateManifest,writeDirectory,readDirec
 import {remapDocuments,digest,sheetContent} from './project-file.js';
 import {openCatalog} from './catalogs.js';
 import {openDocuments,sections,draftEditors} from './documents.js';
-import {library} from './library-ui.js';
+import {library as serverLibrary, surface, action} from './library-ui.js';
 import {systemRef} from './inventories.js';
 import {setGridStep, defaultGridStep} from './lattice.js';
 import {isAnnotation,semanticItems,diagramOnlyIds,addModelRelationships,isInventory as isCatalog,preserveInInventory,removalSet,unusedModelObjects} from './model-operations.js';
@@ -33,6 +33,7 @@ const expandedModels = new Map();
 const layoutSelections=new Map();
 const documentsByProject=new Map();
 const projectLocations=new Map();
+const sessions=new Map();
 const openedViews = new Map();
 const openProjects = new Set();
 let trackSelection=recall('track-selection')!=='false';
@@ -172,12 +173,6 @@ async function request(path, options = {}) {
   if (!response.ok) throw new Error(result.error || result.message || 'Request failed (' + response.status + ').');
   return result;
 }
-async function graphql(query, variables = {}) {
-  const result = await request('/api/graphql', { method: 'POST', body: JSON.stringify({ query, variables }) });
-  if (result.errors?.length) throw new Error(result.errors[0].message);
-  return result.data;
-}
-function endpoint(suffix = '/sheets') { return '/api/archistudio/' + state.project.currentEditingContext.id + suffix; }
 function canEdit() { return !!state.sheet && !state.sheet.readOnly && !state.busy; }
 function remember(name, value) {
   try { const key='archi-sirius.'+name;
@@ -188,59 +183,119 @@ function remember(name, value) {
 function recall(name) {
   try { return localStorage.getItem('archi-sirius.' + name); } catch { return null; }
 }
+// A workspace session owns the last saved snapshot and the local document working copy.
+function sessionFor(project,sheets=[],documents={revision:0,data:{}}){
+  const session={project,sheets,docs:structuredClone(documents),savedDocuments:documents.data,docRevision:documents.revision,
+    savedName:project.name,savedDescription:project.description,docsDirty:false,newFile:false};
+  sessions.set(project.id,session);
+  return session;
+}
+async function library(path,entry){
+  if(!path.startsWith('documents/'))return serverLibrary(path,entry);
+  const session=sessions.get(path.slice('documents/'.length));
+  if(!session)throw new Error('Open the project first.');
+  if(entry){
+    if(entry.revision!==session.docs.revision)throw new Error('The document collection changed. Reopen the editor to use the latest working copy.');
+    session.docs={revision:entry.revision+1,data:structuredClone(entry.data)};
+    session.docsDirty=true;
+    documentsByProject.set(session.project.id,session.docs.data.documents??[]);
+    saveIndicator();
+  }
+  return structuredClone(session.docs);
+}
 async function refreshProjects() {
-  const projects=new Map();
-  let after=null;
-  do {
-    const data=await graphql('query Projects($after:String){viewer{projects(first:100,after:$after){edges{node{id name currentEditingContext{id}}} pageInfo{hasNextPage endCursor}}}}',{after});
-    const page=data.viewer.projects;
-    for(const {node} of page.edges)if(node.currentEditingContext)projects.set(node.id,node);
-    after=page.pageInfo.hasNextPage?page.pageInfo.endCursor:null;
-  } while(after);
+  const stored=await request('/api/archistudio/vault');
+  const projects=new Map(stored.map(p=>[p.id,p]));
+  for(const [id,s] of sessions)projects.set(id,s.project);
   state.projects=[...projects.values()];
   renderProjects();
+  return stored;
+}
+function projectFields(project){
+  const name=input('name',project.name),description=html('textarea',project.description??'',{name:'description',rows:3,maxlength:100000});
+  name.required=true;name.maxLength=250;
+  return [field('Name',name),field('Description',description)];
+}
+function editProjectProperties(project){
+  showDialog('Project properties',projectFields(project),values=>{
+    setProjectProperties(project,values.get('name'),values.get('description'));
+  },'Apply to working copy');
+}
+function newVaultProject(){
+  showDialog('New Vault project',projectFields({name:''}),async values=>{
+    const {id}=await request('/api/archistudio/vault',{method:'POST',body:JSON.stringify({name:values.get('name'),description:values.get('description')})});
+    await refreshProjects();await openProject({id},true);
+  },'Save to Vault');
 }
 async function chooseStoredProject() {
-  await refreshProjects();
-  const options=state.projects.map(p=>[p.id,p.name]);
-  pick('Open project from database',options,state.project?.id,id=>openProject(state.projects.find(p=>p.id===id)));
+  const entries=await refreshProjects();
+  const panel=surface('Projects in Vault'), table=html('table',null,{class:'vault-projects'});
+  const header=table.createTHead().insertRow();
+  for(const title of ['Project','Description','Models','Documents','Last modified','Actions'])header.append(html('th',title,{scope:'col'}));
+  const body=table.createTBody();
+  for(const project of entries){
+    const row=body.insertRow();
+    for(const value of [project.name,project.description||'—',project.models,project.documents])row.insertCell().textContent=value;
+    row.insertCell().append(html('time',new Date(project.modified).toLocaleString(),{datetime:project.modified,title:project.modified}));
+    const actions=row.insertCell();
+    actions.append(action('Open',async()=>{await openProject(project);panel.dialog.close()}),
+      action('Edit properties…',async()=>{await openProject(project);panel.dialog.close();editProjectProperties(state.project)}),
+      action('Delete…',()=>confirmVaultDeletion(project,panel)));
+  }
+  panel.body.append(entries.length?table:html('p','There are no projects in the Vault.'));
 }
-
-function renameProject(project) {
+function confirmVaultDeletion(project,panel){
+  const modal=surface('Delete Vault project permanently?');
+  modal.body.append(html('p','Delete “'+project.name+'”, its models, views and documents from the database? Any unsaved changes to this project will also be discarded. This cannot be undone.'),
+    action('Cancel',()=>modal.dialog.close()),action('Delete permanently',async()=>{
+      await request('/api/archistudio/vault/'+project.id+'?expected='+encodeURIComponent(project.modified),{method:'DELETE'});
+      modal.dialog.close();panel.dialog.close();
+      await forgetProject(project.id,true);
+      await chooseStoredProject();
+    }));
+  modal.body.lastChild.classList.add('danger');
+  modal.body.querySelector('button').focus();
+}
+async function renameProject(project) {
+  if(!sessions.has(project.id))await openProject(project);
+  project=sessions.get(project.id).project;
   namedDialog('Rename project',project.name,name=>setProjectName(project,name),'Rename');
 }
-async function setProjectName(project,name) {
-  if(!name)throw new Error('Enter a project name.');
-  const {renameProject:result}=await graphql(
-    'mutation Rename($input:RenameProjectInput!){renameProject(input:$input){__typename ... on ErrorPayload{messages{body}}}}',
-    {input:{id:crypto.randomUUID(),projectId:project.id,newName:name}});
-  if(result.__typename!=='RenameProjectSuccessPayload')throw new Error(result.messages?.[0]?.body??'Could not rename project.');
-  project.name=name;
-  if(state.project?.id===project.id)state.project.name=name;
-  renderProjects();renderDiagramList();
+function setProjectProperties(project,name,description){
+  if(!name.trim())throw new Error('Enter a project name.');
+  project.name=name.trim();project.description=description;
+  renderProjects();renderDiagramList();saveIndicator();
 }
-
-async function createProject(name, withSheet = true) {
-  const { createProject: result } = await graphql(
-    'mutation New($input: CreateProjectInput!) { createProject(input:$input) { ... on CreateProjectSuccessPayload { project { id name currentEditingContext { id } } } ... on ErrorPayload { messages { body } } } }',
-    { input: { id: crypto.randomUUID(), name, templateId: withSheet ? 'archi-sirius' : 'blank-project', libraryIds: [] } }
-  );
-  if (!result.project) throw new Error(result.messages?.[0]?.body ?? 'Could not create the project.');
-  await refreshProjects();
-  await openProject(result.project, true);
+function setProjectName(project,name){setProjectProperties(project,name,project.description??'')}
+async function createProject(name,withSheet=true) {
+  const project={id:crypto.randomUUID(),name,description:'',file:true};
+  const session=sessionFor(project);session.newFile=true;
+  state.projects.push(project);
+  await openProject(project,true);
+  if(withSheet)await newDiagram('Architecture');
 }
-async function openProject(project, focusFirst = false) {
+async function openProject(project, focusFirst = false, reload=false) {
   state.busy = true;
   try {
-    const result = await request('/api/archistudio/' + project.currentEditingContext.id + '/sheets');
-    const docs=await library('documents/'+project.id);
+    let session=sessions.get(project.id);
+    if(!session||reload){
+      const snapshot=await request('/api/archistudio/vault/'+project.id);
+      if(reload){
+        for(const [key,draft] of drafts)if(draft.project===project.id)drafts.delete(key);
+        histories.delete(project.id);
+      }
+      session=sessionFor(snapshot.project,snapshot.sheets,snapshot.documents);
+    }
+    project=session.project;
+    state.projects=state.projects.map(p=>p.id===project.id?project:p);
+    const docs=session.docs;
     documentsByProject.set(project.id,docs.data.documents??[]);
     if(state.project?.id!==project.id){inspectedModel=null;treeAnchor=null;$('tree-search').value=''}
     state.project = project;
     openProjects.add(project.id);
     remember('open-projects',JSON.stringify([...openProjects]));
     remember('project', project.id);
-    state.sheets = result.sheets;
+    state.sheets = session.sheets;
     const preferred = !focusFirst && recall('sheet.' + project.id);
     const stored=recall('views.'+project.id);
     if(!openedViews.has(project.id))openedViews.set(project.id,new Set(JSON.parse(stored??'[]')));
@@ -304,10 +359,21 @@ function editableSheet(value) {
   sheet.folders ??= [];
   return sheet;
 }
+let lastMenuSource;
+function updateProjectMenus(){
+  const source=state.project?(state.project.file?'file':'vault'):'none';
+  if(source===lastMenuSource)return;
+  lastMenuSource=source;
+  window.webkit?.messageHandlers?.projectMenu?.postMessage({source}).catch(()=>{});
+  for(const button of document.querySelectorAll('[data-project-command]')){
+    button.disabled=source==='none'||(button.dataset.projectCommand.startsWith('vault-')&&source!=='vault');
+  }
+}
 function saveIndicator() {
+  updateProjectMenus();
   $('save-status').textContent = state.busy ? 'Loading…' : state.sheet?.readOnly ? 'Read-only'
-    : projectDrafts().length ? 'Unsaved changes' : state.sheet ? 'Saved' : '';
-  $('save-changes').disabled = state.busy || (!projectDrafts().length && !projectLocations.has(state.project?.id));
+    : isDirty() ? 'Unsaved changes' : state.sheet ? 'Saved' : '';
+  $('save-changes').disabled = state.busy || (!isDirty() && !projectLocations.has(state.project?.id));
   const history = journal();
   $('undo').disabled = !history.past.length || state.busy;
   $('redo').disabled = !history.future.length || state.busy;
@@ -331,7 +397,12 @@ function captureDrafts(sheets, key = null, expectedViews = null) {
   }
   saveIndicator();
 }
-function isDirty() { return projectDrafts().length > 0; }
+function projectDirty(id){
+  const s=sessions.get(id);
+  return !!s && (s.newFile||s.docsDirty||s.savedName!==s.project.name||s.savedDescription!==s.project.description||
+    [...drafts.values()].some(d=>d.project===id));
+}
+function isDirty(){return projectDirty(state.project?.id)}
 function changed(key = null) { if (state.sheet) captureDrafts([state.sheet], key); }
 function undoRedo(redo) {
   if (state.busy || state.drag) return;
@@ -394,16 +465,35 @@ function historyAfterSave(previous, saved, pending) {
   history.key = null;
 }
 
+function savingDialog(){
+  const progress=html('dialog',null,{'aria-label':'Saving project'});
+  progress.append(html('p','Saving project…'));
+  progress.oncancel=event=>event.preventDefault();
+  document.body.append(progress);progress.showModal();
+  return ()=>{progress.close();progress.remove()};
+}
 async function flushSave() {
   if (saving || !isDirty() || state.drag) return saving;
   state.busy = true;
   saveIndicator();
   const pending = projectDrafts();
   const active = state.sheet?.id;
-  saving = request(endpoint('/commit'), { method: 'POST', body: JSON.stringify({ active,
-    updates: pending.map(({ sheet: {deleted,...sheet}, expectedViews }) => ({ revision: sheet.revision, sheet, deleted:!!deleted, expectedViews })) }) });
+  const owner=state.project,session=sessions.get(owner.id);
+  const unlock=savingDialog();
+  saving = request('/api/archistudio/vault/'+owner.id,{method:'PUT',body:JSON.stringify({
+    expected:owner.modified,properties:{name:owner.name,description:owner.description},
+    documents:session.docsDirty?{revision:session.docRevision,data:session.docs.data}:null,
+    updates:pending.map(({sheet:{deleted,...sheet},expectedViews})=>({sheet,revision:sheet.revision,deleted:!!deleted,expectedViews}))
+  })});
   try {
-    const result = await saving;
+    const result=await saving;
+    Object.assign(owner,result.project);
+    session.savedName=owner.name;session.savedDescription=owner.description;session.docsDirty=false;
+    session.docRevision=result.documents.revision;session.savedDocuments=result.documents.data;
+    const resetEditors=JSON.stringify(session.docs.data)!==JSON.stringify(result.documents.data);
+    if(resetEditors)session.docs.revision++;
+    session.docs.data=result.documents.data;session.sheets=result.sheets;
+    documentsByProject.set(owner.id,session.docs.data.documents??[]);
     historyAfterSave(state.sheets, result.sheets, pending);
     state.sheets = result.sheets;
     for(const {sheet} of pending){
@@ -420,9 +510,10 @@ async function flushSave() {
     for (const { sheet } of pending) drafts.delete(draftKey(sheet.id));
     const next = state.sheets.find(sheet => sheet.id === active);
     if (next) {state.sheet = editableSheet(next); inspectedModel=next.modelId;}
+    if(resetEditors)for(const [panel,editor] of [...draftEditors])if(panel.dataset.documentProject===owner.id)await editor.refresh?.(session.docs);
     notice('Changes saved.');
   } finally {
-    saving = null;
+    unlock();saving = null;
     state.busy = false;
     render();
   }
@@ -435,42 +526,36 @@ function closeModelViews(id) {
   else render();
 }
 
+async function forgetProject(id,deleted=false){
+  const closed=sessions.get(id);
+  const active=state.project?.id===id;
+  for(const [key,draft] of drafts)if(draft.project===id)drafts.delete(key);
+  histories.delete(id);documentsByProject.delete(id);openedViews.delete(id);openProjects.delete(id);
+  sessions.delete(id);projectLocations.delete(id);
+  remember('open-projects',JSON.stringify([...openProjects]));
+  if(active){
+    state.project=null;state.sheets=[];inspectedModel=null;treeAnchor=null;
+    $('tree-search').value='';$('navigator-search').value='';remember('project','');chooseSheet(null);
+  }
+  if(deleted||closed?.project.file)state.projects=state.projects.filter(p=>p.id!==id);
+  else if(closed)state.projects=state.projects.map(p=>p.id===id?{...p,name:closed.savedName,description:closed.savedDescription}:p);
+  const next=active&&state.projects.find(p=>openProjects.has(p.id));
+  if(next)await openProject(next);else render();
+}
 function closeProject() {
   const project=state.project;
   if(!project || state.busy || state.drag)return;
   const windows=[...document.querySelectorAll('dialog[open]')];
   if(windows.some(w=>w.dataset.documentProject!==project.id))return;
   const editors=windows.map(w=>draftEditors.get(w)).filter(Boolean);
-  const finish=async()=>{
-    for(const w of windows)w.close();
-    for(const entry of projectDrafts())drafts.delete(draftKey(entry.sheet.id));
-    histories.delete(project.id);
-    documentsByProject.delete(project.id);
-    openIds().clear();
-    saveOpenViews();
-    openedViews.delete(project.id);
-    openProjects.delete(project.id);
-    remember('open-projects',JSON.stringify([...openProjects]));
-    state.project=null;
-    state.sheets=[];
-    inspectedModel=null;
-    treeAnchor=null;
-    $('context-menu').hidden=true;
-    $('tree-search').value='';
-    $('navigator-search').value='';
-    remember('project','');
-    chooseSheet(null);
-    const next=state.projects.find(p=>openProjects.has(p.id));
-    if(next)await openProject(next);
-  };
+  const finish=async()=>{for(const w of windows)w.close();await forgetProject(project.id)};
   if(!isDirty() && !editors.some(e=>e.dirty()))return finish();
   const discard=button('Discard changes and close',run(async()=>{dialog.close();await finish()}));
   showDialog('Close project?', [html('p','Save changes to “'+project.name+'” before closing?'),discard],async()=>{
     discard.disabled=true;
     try {
       for(const editor of editors)if(editor.dirty())await editor.save();
-      await saveChanges();
-      await finish();
+      if(await saveChanges()!==false)await finish();
     } finally {discard.disabled=false}
   },'Save changes and close');
 }
@@ -498,7 +583,7 @@ function deleteModel(id) {
 window.addEventListener('beforeunload', event => {
   if (window.archiSiriusHasUnsaved()) { event.preventDefault(); event.returnValue = ''; }
 });
-window.archiSiriusHasUnsaved = () => drafts.size > 0 || [...draftEditors.values()].some(editor=>editor.dirty());
+window.archiSiriusHasUnsaved = () => [...sessions.keys()].some(projectDirty) || [...draftEditors.values()].some(editor=>editor.dirty());
 window.archiSiriusUndo = redo => {
   if (editingText(document.activeElement)) document.execCommand(redo ? 'redo' : 'undo');
   else undoRedo(redo);
@@ -508,17 +593,16 @@ window.archiSiriusSave = async () => {
   for(const editor of draftEditors.values())if(editor.dirty())await editor.save();
   const original = state.project;
   for (const project of state.projects) {
-    if (![...drafts.values()].some(entry => entry.project === project.id)) continue;
+    if (!projectDirty(project.id)) continue;
     if (state.project?.id !== project.id) await openProject(project);
     await saveChanges();
   }
   if (original && state.project?.id !== original.id) await openProject(original);
-  return drafts.size === 0;
+  return !window.archiSiriusHasUnsaved();
 };
 async function saveChanges(){
   for(const editor of draftEditors.values())if(editor.dirty())await editor.save();
-  const location=projectLocations.get(state.project?.id);
-  if(location)return saveProjectFile(location.mode,location.dir,location.token);
+  if(state.project?.file)return saveFileProject();
   return flushSave();
 }
 $('save-changes').onclick = run(saveChanges);
@@ -531,7 +615,7 @@ async function openFile(control, format) {
   if (/\.drawio$/i.test(file.name)) format = 'drawio';
   else if (/\.(archimate|xml)$/i.test(file.name)) format = 'xml';
   await importModel(file, format);
-  if(format==='model' && /\.archisirius$/i.test(file.name))remember(fileNameKey(state.project.id,state.sheet.modelId),file.name);
+  if(format==='model' && state.sheet && /\.archisirius$/i.test(file.name))remember(fileNameKey(state.project.id,state.sheet.modelId),file.name);
   for(const s of modelSheets())remember('path.'+s.id,path);
 }
 
@@ -543,9 +627,10 @@ async function importModel(file, format) {
     const body = new FormData();
     body.append('file', file);
     body.append('format', format);
-    const result = await request(endpoint('/import'), { method: 'POST', body });
-    state.sheets = result.sheets;
-    chooseSheet(state.sheets.find(sheet => sheet.id === result.active));
+    const result = await request('/api/archistudio/archive/preview', { method: 'POST', body });
+    const views=result.sheets.map(sheet=>({...sheet,modelId:'draft:'+sheet.modelId,revision:''}));
+    captureDrafts(views);
+    chooseSheet(views.find(sheet=>sheet.id===result.active));
     if (format === 'model') notice('Model opened in the current project.');
     else {
       const warnings = result.report.slice(1).filter(line => !line.startsWith('Sirius Web arranges'));
@@ -616,7 +701,7 @@ async function saveBundle(blob,project,model=null){
   return result;
 }
 function filename(label) { return (label || 'archi-sirius').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100); }
-$('new-project').onclick = () => namedDialog('New project', '', createProject);
+$('new-project').onclick = () => namedDialog('New project file', '', createProject);
 $('new-diagram').onclick = () => namedDialog('New model', '', newDiagram);
 $('projects').onchange = run(event => openProject(state.projects.find(item => item.id === event.target.value)));
 $('xml-file').onchange = run(() => openFile($('xml-file'), 'xml'));
@@ -1021,7 +1106,7 @@ function renderDiagramList() {
     const heading=html('summary',project.name,{'aria-current':String(active)});
     heading.prepend(treeIcon('model'));
     heading.dataset.treeKey='project/'+id;
-    heading.title=active?'Expand or collapse '+project.name:'Activate '+project.name;
+    heading.title=(project.file?'File project':'Vault project')+' · '+(active?'Expand or collapse ':'Activate ')+project.name;
     heading.oncontextmenu=e=>{
       e.preventDefault();openTreeMenu(e,[contextAction('Rename project…',()=>renameProject(project))]);
     };
@@ -1270,7 +1355,9 @@ function renderTreeData(target,area) {
   let nameField,action;
   if(kind==='project'){
     nameField=treeNameField(target.project.name,name=>setProjectName(target.project,name));
-    action=fileNameField(target.project.id);
+    const p=target.project,description=html('textarea',p.description??'',{rows:3,maxlength:100000});
+    description.oninput=()=>setProjectProperties(p,p.name,description.value);
+    action=html('div',null,{class:'project-fields'});action.append(field('Description',description),fileNameField(p.id));
   }else if(kind==='document'){
     const projectId=state.project.id;
     const doc=documentsByProject.get(projectId)?.find(d=>d.id===id);
@@ -1880,8 +1967,8 @@ function renderBlank() {
   if (empty.hidden) return;
   if (!state.sheet) {
     if(!state.project && !state.busy){
-      const actions=[button('New project…',()=>$('new-project').click()),button('Open project file…',run(pickProject))];
-      actions.push(button('Open project from database…',run(chooseStoredProject)));
+      const actions=[button('New project file…',()=>$('new-project').click()),button('Open project file…',run(pickProject))];
+      actions.push(button('Browse Vault…',run(chooseStoredProject)));
       empty.replaceChildren(html('h1','No project open'),...actions);return;
     }
     if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1','No view open'),html('p','Choose a view in the project tree to continue editing.'));return}
@@ -3136,11 +3223,16 @@ document.addEventListener('cut',event=>{
   if(clipboard){event.clipboardData.setData('text/plain',JSON.stringify(clipboard));event.preventDefault()}
 });
 window.studioCommand=run(async command=>{
+  if(state.busy)return;
   if(['copy','cut','paste','all'].includes(command)&&editingText(document.activeElement)){
     document.execCommand(command==='all'?'selectAll':command);return;
   }
   if(command==='close-project')return closeProject();
-  if(command==='save-changes'&&draftEditors.size)return saveChanges();
+  if(['save-changes','vault-save','file-save'].includes(command)&&draftEditors.size){
+    if(command==='file-save')return saveFileProject();
+    if(command==='vault-save'&&state.project?.file)throw new Error('Open a Vault project first.');
+    return saveChanges();
+  }
   if(document.querySelector('dialog[open]') || state.busy)return;
   if(command==='save-changes')return saveChanges();
   if(command==='settings')return openSettings();
@@ -3154,6 +3246,10 @@ window.studioCommand=run(async command=>{
   if(command.startsWith('documents-'))return openDocuments(libraryApi,sections[Number(command.slice(10))]);
   if(command==='project-file')return pickProject();
   if(command==='save-project')return chooseProjectDestination();
+  if(command==='file-save')return saveFileProject();
+  if(command==='vault-new')return newVaultProject();
+  if(command==='vault-properties'){if(!state.project||state.project.file)throw new Error('Open a Vault project first.');return editProjectProperties(state.project)}
+  if(command==='vault-save'){if(!state.project||state.project.file)throw new Error('Open a Vault project first.');return saveChanges()}
   if(command==='panel-systems'&&document.querySelector('section.systems').hidden)await systemPanel();
   if(command.startsWith('panel-')) return togglePanel(command.slice(6));
   if(command.endsWith('-export')) return exportView(command.split('-')[0]);
@@ -3162,7 +3258,7 @@ window.studioCommand=run(async command=>{
     case 'reset-layout':return resetPanels();
     case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModelViews(id);return}
     case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog('New view','',name=>newDiagram(name,model));return}
-    case 'reload-project':if(isDirty())throw new Error('Save or discard edits before reloading.');if(state.project)await openProject(state.project);return;
+    case 'reload-project':if(!state.project||state.project.file)throw new Error('Open a Vault project first.');if(isDirty()&&!confirm('Discard unsaved project changes and reload the saved Vault project?'))return;await openProject(state.project,false,true);return;
     case 'paste-clone':{const data=clipboard??parseClipboard(await navigator.clipboard?.readText().catch(()=>''));if(data)pasteNodes(data,false);return}
     case 'clone':if(copyNodes())pasteNodes(clipboard,false);return;
     case 'close-all':return closeModelViews(null);
@@ -3179,6 +3275,7 @@ function allProjectViews(){
   return [...map.values()].filter(s=>!s.deleted);
 }
 const libraryApi={
+  documents:library,
   project:()=>state.project,allViews:allProjectViews,views:()=>allProjectViews().filter(s=>!isCatalog(s)),saveFile,filename,refreshTree:docs=>{documentsByProject.set(state.project.id,docs);renderDiagramList()},
   refreshCatalog:systemPanel,
   place(record,position){
@@ -3218,14 +3315,27 @@ canvas.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes(
 function archive(operation,data){
   return request('/api/archistudio/archive/'+operation,{method:'POST',body:JSON.stringify(data)});
 }
+function saveFileProject(){
+  if(!state.project)throw new Error('Open a project first.');
+  const location=projectLocations.get(state.project.id);
+  return location?saveProjectFile(location.mode,location.dir,location.token):chooseProjectDestination();
+}
 function chooseProjectDestination(){
   if(!state.project)throw new Error('Open a project first.');
   if(window.webkit?.messageHandlers?.projectDirectory)return saveProjectFile();
   if(!window.showDirectoryPicker)return saveProjectFile('zip');
-  showDialog('Save project',[field('Destination',select([['folder','Project folder'],['zip','Download project folder as ZIP']],'folder','destination'))],async values=>{
-    const mode=values.get('destination');
-    const dir=mode==='folder'?await window.showDirectoryPicker({mode:'readwrite'}):null;
-    await saveProjectFile(mode,dir);
+  const panel=surface('Save project file');
+  const destination=select([['folder','Project folder'],['zip','Download project folder as ZIP']],'folder','destination');
+  return new Promise(resolve=>{
+    panel.dialog.addEventListener('close',()=>resolve(false),{once:true});
+    panel.body.append(field('Destination',destination),action('Save',async()=>{
+      const mode=destination.value;
+      let dir;
+      try{if(mode==='folder')dir=await window.showDirectoryPicker({mode:'readwrite'})}
+      catch(error){if(error.name==='AbortError')return;throw error}
+      const saved=await saveProjectFile(mode,dir);
+      resolve(saved);panel.dialog.close();
+    }));
   });
 }
 function pickProject(){
@@ -3251,30 +3361,42 @@ async function saveProjectFile(mode,dir,token){
   if(dir?.requestPermission && await dir.requestPermission({mode:'readwrite'})!=='granted')throw new Error('Write access to the project folder is required. Choose Save project file as… to save a copy.');
   if(!state.project)throw new Error('Open a project first.');
   const owner=state.project;
-  await flushSave();
+  for(const editor of draftEditors.values())if(editor.dirty())await editor.save();
   if(state.project?.id!==owner.id)throw new Error('The active project changed during save.');
-  const views=structuredClone(allProjectViews());
-  const entry=await library('documents/'+owner.id);
-  const transport=entry.data.transport,project=transport?.project??owner.id;
-  const models=transport?.models??{};
-  const documents=remapDocuments(entry.data,owner.id,project,models);
-  const modelFiles=Object.fromEntries(views.map(s=>[models[s.modelId]??s.modelId,bundleFilename(owner.id,s.modelId)]));
-  const sheets=views.map(s=>({...s,modelId:models[s.modelId]??s.modelId}));
-  const base=transport?.base??{sheets:Object.fromEntries(await Promise.all(sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:await digest(documents)};
-  const bundle=projectDirectory({project,name:owner.name,models:await archive('pack',sheets),documents:{revision:entry.revision,data:documents},base},transport?.missing,modelFiles);
-  const name=bundleFilename(owner.id);
-  if(mode==='folder'){await writeDirectory(dir,name,bundle.manifest,bundle.files);projectLocations.set(owner.id,{mode,dir})}
-  else if(mode==='zip'){
-    const {zipProject}=await import('./vendor/project-zip.js');
-    await saveFile(new Blob([zipProject(name,bundle.manifest,bundle.files)],{type:'application/zip'}),name+'.zip');
-  }else{
-    const result=await window.webkit.messageHandlers.projectDirectory.postMessage({action:'save',name,token:token??'',
-      manifest:JSON.stringify(bundle.manifest,null,2),files:JSON.stringify(Object.fromEntries(bundle.files))});
-    if(!result)return;
-    remember(fileNameKey(owner.id),result.name);
-    projectLocations.set(owner.id,{mode:'native',token:result.token});
-  }
-  saveIndicator();notice('Project folder saved.');
+  state.busy=true;render();
+  const unlock=savingDialog();
+  try {
+    const session=sessions.get(owner.id),views=structuredClone(allProjectViews());
+    const entry=await library('documents/'+owner.id);
+    const transport=entry.data.transport,project=transport?.project??owner.id;
+    const models=transport?.models??{};
+    const documents=remapDocuments(entry.data,owner.id,project,models);
+    const modelFiles=Object.fromEntries(views.map(s=>[models[s.modelId]??s.modelId,bundleFilename(owner.id,s.modelId)]));
+    const sheets=views.map(s=>({...s,modelId:models[s.modelId]??s.modelId}));
+    const base=transport?.base??await projectBase(session.sheets,session.savedDocuments,{name:session.savedName,description:session.savedDescription});
+    const modified=isDirty()||!owner.modified?new Date().toISOString():owner.modified;
+    const bundle=projectDirectory({project,name:owner.name,description:owner.description,modified,models:await archive('pack',sheets),documents:{revision:entry.revision,data:documents},base},transport?.missing,modelFiles);
+    const name=bundleFilename(owner.id);
+    if(mode==='folder'){await writeDirectory(dir,name,bundle.manifest,bundle.files);projectLocations.set(owner.id,{mode,dir})}
+    else if(mode==='zip'){
+      const {zipProject}=await import('./vendor/project-zip.js');
+      await saveFile(new Blob([zipProject(name,bundle.manifest,bundle.files)],{type:'application/zip'}),name+'.zip');
+    }else{
+      const result=await window.webkit.messageHandlers.projectDirectory.postMessage({action:'save',name,token:token??'',
+        manifest:JSON.stringify(bundle.manifest,null,2),files:JSON.stringify(Object.fromEntries(bundle.files))});
+      if(!result)return false;
+      remember(fileNameKey(owner.id),result.name);
+      projectLocations.set(owner.id,{mode:'native',token:result.token});
+    }
+    if(owner.file){
+      historyAfterSave(state.sheets,views,projectDrafts());
+      state.sheets=session.sheets=views;
+      for(const {sheet} of projectDrafts())drafts.delete(draftKey(sheet.id));
+      owner.modified=modified;
+      session.savedDocuments=structuredClone(entry.data);session.docsDirty=false;session.newFile=false;session.savedName=owner.name;session.savedDescription=owner.description;
+    }
+    notice('Project file saved.');return true;
+  }finally{unlock();state.busy=false;render()}
 }
 $('project-folder').onchange=run(async event=>{
   const files=new Map([...event.target.files].map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
@@ -3296,58 +3418,79 @@ $('project-file').onchange=run(async e=>{
   if(manifest.version===3)throw new Error('Choose Open project → Project folder to grant access to the files listed in this manifest.');
   await restoreProject(manifest,file.name);
 });
+async function projectBase(sheets,documents,properties){
+  const hashes=await Promise.all(sheets.map(async s=>[s.id,await digest(sheetContent(s))]));
+  return {sheets:Object.fromEntries(hashes),documents:await digest(documents),properties};
+}
 async function restoreProject(b,name,location){
   if(b.format==='archi-sirius-project' && b.version===2 && Array.isArray(b.models))b.sheets=await archive('unpack',b.models);
   if(b.format!=='archi-sirius-project'||![1,2].includes(b.version)||!Array.isArray(b.sheets)||!b.documents?.data)throw new Error('Choose an Archi Sirius project file.');
-  const existing=state.projects.find(p=>p.id===b.project);
+  const existing=state.projects.find(p=>!p.file&&p.id===b.project);
   let sync=false;
-  if(existing && !b.missing?.length){
+  if(existing&&!b.missing?.length){
     const choice=await new Promise(resolve=>{
-      const mode=select([['copy','Open as a separate project'],['sync','Synchronize with '+existing.name]],'copy','mode');
+      const mode=select([['copy','Open as a file project'],['sync','Stage changes for '+existing.name+' in Vault']],'copy','mode');
       showDialog('Open project file',[field('Action',mode)],values=>resolve(values.get('mode')),'Open');
       dialog.addEventListener('close',()=>resolve(null),{once:true});
     });
-    if(!choice)return;sync=choice==='sync';
+    if(!choice)return;
+    sync=choice==='sync';
   }
-  notice('Opening project…');
-  if(sync){await openProject(existing);if(isDirty())throw new Error('Save or discard pending diagram edits before synchronization.')}
-  else await createProject(b.name||'Imported project',false);
+  const properties={name:b.name||'Imported project',description:b.description??''};
+  if(sync){
+    await openProject(existing);
+    if(isDirty())throw new Error('Save or discard pending project changes before synchronization.');
+  }else await createProject(properties.name,false);
   state.busy=true;render();
-  try {
-  const path='documents/'+state.project.id,current=await library(path),models=new Map(),updates=[];
-  const incomingDoc=await digest(b.documents.data),currentDoc=await digest(current.data);
-  const applyDocs=!sync||currentDoc!==incomingDoc&&incomingDoc!==b.base?.documents;
-  if(sync&&applyDocs&&(b.base?.documents?currentDoc!==b.base.documents:current.revision!==b.documents.revision))throw new Error('Project documents have diverged. Open a separate copy to review the changes.');
-  for(const s of b.sheets){
-    const before=state.sheets.find(v=>v.id===s.id);
+  try{
+    const project=state.project,session=sessions.get(project.id),path='documents/'+project.id;
+    const modelIds={};
     if(sync){
-      const original=b.base?.sheets?.[s.id],incoming=await digest(sheetContent(s)),remote=before?await digest(sheetContent(before)):null;
-      if(remote===incoming||incoming===original)continue;
-      if(original!==undefined?remote!==original:before&&s.revision!==before.revision)throw new Error('View “'+s.name+'” has diverged. Open a project copy to review.');
+      const byId=new Map(state.sheets.map(s=>[s.id,s])),knownModels=new Set(state.sheets.map(s=>s.modelId));
+      const updates=[],incomingIds=new Set();
+      for(const sheet of b.sheets){
+        incomingIds.add(sheet.id);
+        const before=byId.get(sheet.id),original=b.base?.sheets?.[sheet.id];
+        const incoming=await digest(sheetContent(sheet)),remote=before?await digest(sheetContent(before)):null;
+        modelIds[sheet.modelId]??=before?.modelId??(knownModels.has(sheet.modelId)?sheet.modelId:'draft:'+crypto.randomUUID());
+        if(remote===incoming||incoming===original)continue;
+        if(original!==undefined?remote!==original:before&&sheet.revision!==before.revision)throw new Error('View “'+sheet.name+'” has diverged. Open a file copy to review.');
+        updates.push({...sheet,modelId:modelIds[sheet.modelId],revision:before?.revision??''});
+      }
+      for(const before of state.sheets)if(b.base?.sheets?.[before.id]&&!incomingIds.has(before.id)){
+        if(await digest(sheetContent(before))!==b.base.sheets[before.id])throw new Error('Cannot remove concurrently edited view “'+before.name+'”.');
+        updates.push({...before,deleted:true});
+      }
+      const incomingDoc=await digest(b.documents.data),currentDoc=await digest(session.docs.data);
+      const applyDocs=incomingDoc!==currentDoc&&incomingDoc!==b.base?.documents;
+      if(applyDocs&&(b.base?.documents?currentDoc!==b.base.documents:session.docRevision!==b.documents.revision))throw new Error('Project documents have diverged. Open a file copy to review.');
+      const next={name:project.name,description:project.description};
+      for(const key of Object.keys(next)){
+        const base=b.base?.properties?.[key];
+        if(base===undefined||properties[key]===base||properties[key]===next[key])continue;
+        if(next[key]!==base)throw new Error('The project '+key+' has diverged. Open a file copy to review.');
+        next[key]=properties[key];
+      }
+      if(applyDocs)await library(path,{revision:session.docs.revision,data:remapDocuments(b.documents.data,b.project,project.id,modelIds)});
+      if(updates.length)captureDrafts(updates);
+      setProjectProperties(project,next.name,next.description);
+    }else{
+      project.modified=b.modified;
+      session.sheets=state.sheets=b.sheets;
+      session.savedDescription=project.description=properties.description;
+      session.newFile=false;
+      const data=remapDocuments(b.documents.data,b.project,project.id,{});
+      data.transport={project:b.project,missing:b.missing??[],base:b.base??await projectBase(b.sheets,b.documents.data,properties)};
+      session.docs={revision:b.documents.revision??0,data};
+      session.savedDocuments=structuredClone(data);
+      documentsByProject.set(project.id,data.documents??[]);
+      remember(fileNameKey(project.id),name);
+      if(location&&!b.missing?.length)projectLocations.set(project.id,location);
     }
-    if(!before&&!models.has(s.modelId))models.set(s.modelId,'draft:'+crypto.randomUUID());
-    updates.push({revision:before?.revision??'',sheet:{...s,modelId:before?.modelId??(sync&&state.sheets.some(v=>v.modelId===s.modelId)?s.modelId:models.get(s.modelId))}});
-  }
-  if(sync)for(const before of state.sheets)if(b.base?.sheets?.[before.id]&&!b.sheets.some(s=>s.id===before.id)){
-    if(await digest(sheetContent(before))!==b.base.sheets[before.id])throw new Error('Cannot remove concurrently edited view “'+before.name+'”.');
-    updates.push({sheet:before,revision:before.revision,deleted:true});
-  }
-  if(updates.length){
-    const result=await request(endpoint('/commit'),{method:'POST',body:JSON.stringify({updates,active:null})});state.sheets=result.sheets;
-  }
-  let data=current.data;
-  const modelIds=Object.fromEntries(b.sheets.map(s=>[s.modelId,state.sheets.find(v=>v.id===s.id)?.modelId]));
-  for(const [id,filename] of Object.entries(b.modelFiles??{}))if(modelIds[id])remember(fileNameKey(state.project.id,modelIds[id]),filename);
-  if(applyDocs){
-    data=remapDocuments(b.documents.data,b.project,state.project.id,modelIds);
-    if(!sync)data.transport={project:b.project,missing:b.missing??[],models:Object.fromEntries(Object.entries(modelIds).map(([a,b])=>[b,a])),base:b.base??{sheets:Object.fromEntries(await Promise.all(b.sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:incomingDoc}};
-    await library(path,{revision:current.revision,data});
-  }
-  remember(fileNameKey(state.project.id),name);
-  if(location && (!existing || sync) && !b.missing?.length)projectLocations.set(state.project.id,location);
-  documentsByProject.set(state.project.id,data.documents??[]);chooseSheet(state.sheets.find(s=>!isCatalog(s)));if(b.missing?.length){
-    showDialog('Project opened with missing files',[html('p','The available content is open as a separate project. Missing entries are retained when saving.'),html('pre',b.missing.map(ref=>ref.path).join('\n'))],()=>{},'OK');
-  }else notice('Project opened.');
+    for(const [id,file] of Object.entries(b.modelFiles??{}))remember(fileNameKey(project.id,modelIds[id]??id),file);
+    chooseSheet(visibleSheets().find(s=>!isCatalog(s)));
+    if(b.missing?.length)showDialog('Project opened with missing files',[html('p','Available content is open as a file project. Missing entries are retained when saving.'),html('pre',b.missing.map(ref=>ref.path).join('\n'))],()=>{},'OK');
+    else notice(sync?'Changes staged. Choose Vault → Save changes to Vault.':'Project file opened.');
   }finally{state.busy=false;render()}
 }
 
@@ -3378,10 +3521,16 @@ async function setupMenus(){
     const root=html('details'), menu=html('div',null,{class:'menu'});
     root.append(html('summary',name),menu);
     root.ontoggle=()=>{if(root.open)for(const other of $('app-menus').children)if(other!==root)other.open=false};
-    for(const [label,id] of entries)menu.append(id?button(label,()=>{root.open=false;window.studioCommand(id)}):html('hr'));
+    for(const [label,id] of entries){
+      if(!id){menu.append(html('hr'));continue}
+      const item=button(label,()=>{root.open=false;window.studioCommand(id)});
+      if(['file-save','save-project','close-project','vault-save','vault-properties','reload-project'].includes(id))
+        item.dataset.projectCommand=id==='reload-project'?'vault-reload':id;
+      menu.append(item);
+    }
     $('app-menus').append(root);
   }
-  setupPanels();
+  lastMenuSource=null;updateProjectMenus();setupPanels();
 }
 function chooseTool(kind, family) {
   if (!canEdit() || !activeProfile().groups.some(g=>g.key===family && g.types.includes(kind))) return;

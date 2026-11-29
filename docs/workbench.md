@@ -5,7 +5,7 @@
 1. Click **+** in the **Project Tree** header. Enter a name to create the model and its first view. For a second diagram of the same model, right-click the model in **Project Tree** and choose **New view…**.
 2. Open **View → Palette**, choose **ArchiMate** and expand a domain such as **Business**. Drag **Business Process** onto the canvas. Double-click the figure to rename it.
 3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type and direction. If the model already contains a matching relationship between the same source and target, the picker defaults to reusing it. Choose **Create independent relationship** for a separate model identity. Reusing a relationship already placed between those occurrences selects the existing connector.
-4. Choose **File → Save changes** to commit edits to the Sirius project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
+4. Choose **File → Save project file** for a file project or **Vault → Save changes to Vault** for a server project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
 
 An architecture project contains related models and documents. You can open several projects in your workspace.
 
@@ -19,7 +19,9 @@ Right-click a model, notation folder, relationship folder or selected objects in
 
 Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Visual** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
-Each open project has a root in **Project Tree**. Choose **File → New project…** to create a project in the database, or **File → Open project from database…** to select an existing one. Click a project root to activate it. Right-click its name and choose **Rename project…** to update its stored name. **File → Close project** closes the active project and keeps the other projects open.
+Each open project has a root in **Project Tree**. **File → New project file…** starts a local project. **Vault → New project…** creates a server project when you confirm **Save to Vault**. **Vault → Browse projects…** lists the saved name, description, model count, document count and last modification for each project. Open a row to edit its contents. **Edit properties…** stages changes to its name and description. **Delete… → Delete permanently** removes the server project and its contents from the database. **File → Close project** closes the active working copy and keeps the other projects open.
+
+Use **Vault → Save changes to Vault** to commit the project's metadata, models, diagrams and documents together. Other sessions see the new modification time and counts after the save. If another session saved first, you can save a file copy of your work before using **Vault → Reload from Vault**. For a file project use **File → Save project file**. Saving a file copy of a Vault project leaves the server working copy available for an explicit Vault save.
 
 Select a project, model, stored folder, view, model element, relationship or document in the tree to edit its name in **Element**. Press Enter or leave the name field to finish editing. Generated sections such as **Models** and **Documents** have fixed names.
 
@@ -47,7 +49,7 @@ Select an element and choose **Element → Change element type…**. The dialog 
 
 1. In the tree or on the canvas, click the element that should survive. On the canvas, Shift-click the other elements. In the tree, use Command-click or Ctrl-click to pick individual concepts from the same model. Shift-click selects a contiguous range in tree order.
 2. Right-click a selected element and choose **Merge duplicates…**. The confirmation identifies the survivor. Different types are rejected before anything changes.
-3. Confirm to update every affected view in one undoable operation. Choose **File → Save changes** to commit. A conflicting model revision requires reloading before a merge can be saved.
+3. Confirm to update every affected view in one undoable operation. Save the active file or Vault project to commit. A conflicting model revision requires reloading before a merge can be saved.
 
 The first element keeps its identity, name, folder and external ID. Unique descriptions and distinct custom key/value pairs are combined. Other external IDs become custom properties. A view containing only the duplicate retains its drawing and position, linked to the surviving concept. Where both elements appear in a view, connectors and nested children move to the surviving drawing. If a remap would violate relationship rules (for example a BPMN pool boundary), the view keeps the separate drawings of the same surviving concept. Existing relationship IDs, including relationships used as endpoints, are preserved. The model file is the most complete exchange format for these links.
 

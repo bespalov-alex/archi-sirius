@@ -8,3 +8,4 @@ for attempt in {1..50}; do
 done
 node "$root/scripts/smoke.mjs" "$origin" "$root/examples/order.xml"
 node "$root/scripts/workbench-smoke.mjs" "$origin" "$root/examples/order.xml"
+node "$root/scripts/vault-smoke.mjs" "$origin"

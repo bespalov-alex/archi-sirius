@@ -3,15 +3,11 @@
     ["Settings…", "settings", ","]
   ],
   "File": [
-    ["New project…", "new-project"],
-    ["Open project from database…", "open-stored-project"],
-    ["Reload project", "reload-project"],
+    ["New project file…", "new-project"],
     ["Open project file…", "project-file", "o"],
-    ["Save changes", "save-changes", "s"],
+    ["Save project file", "file-save"],
     ["Save project file as…", "save-project", "S"],
     ["Close project", "close-project", "w"],
-    [],
-    ["Examples…", "examples"],
     [],
     ["Export model file…", "save-model"],
     ["Export ArchiMate…", "archimate-export"],
@@ -23,6 +19,14 @@
     ["Import SequenceDiagram.org…", "sequence-file"],
     [],
     ["Export view as PNG…", "export-png"]
+  ],
+  "Vault": [
+    ["Browse projects…", "open-stored-project"],
+    ["New project…", "vault-new"],
+    ["Project properties…", "vault-properties"],
+    [],
+    ["Save changes to Vault", "vault-save"],
+    ["Reload from Vault", "reload-project"]
   ],
   "Edit": [
     ["Undo", "undo", "z"],
@@ -38,6 +42,8 @@
     ["Find and replace…", "find-element", "f"]
   ],
   "Project": [
+    ["Examples…", "examples"],
+    [],
     ["Solutions…", "documents-0"],
     ["ADR…", "documents-1"],
     ["Standards & Guidelines…", "documents-2"],

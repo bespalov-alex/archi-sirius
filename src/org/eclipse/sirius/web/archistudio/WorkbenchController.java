@@ -22,8 +22,11 @@ public class WorkbenchController {
     private final JsonMapper json;
 
     private final RelationshipRules rules;
+    private final Workbench workbench;
+    private final org.eclipse.sirius.web.application.editingcontext.services.api.IEditingDomainFactory domains;
 
-    public WorkbenchController(IEditingContextDispatcher dispatcher, JsonMapper json, RelationshipRules rules) {
+    public WorkbenchController(IEditingContextDispatcher dispatcher, JsonMapper json, RelationshipRules rules, Workbench workbench, org.eclipse.sirius.web.application.editingcontext.services.api.IEditingDomainFactory domains) {
+        this.workbench=workbench;this.domains=domains;
         this.dispatcher = dispatcher;
         this.json = json;
         this.rules = rules;
@@ -90,13 +93,22 @@ public class WorkbenchController {
     @ResponseBody
     public ResponseEntity<?> upload(@PathVariable("context") UUID context, @RequestParam("file") MultipartFile file,
                                     @RequestParam("format") String format) throws IOException {
+        return importFile(context,file,format);
+    }
+
+    @PostMapping("/api/archistudio/archive/preview") @ResponseBody
+    public ResponseEntity<?> preview(@RequestParam("file") MultipartFile file,@RequestParam("format") String format) throws IOException {
+        return importFile(null,file,format);
+    }
+
+    private ResponseEntity<?> importFile(UUID context,MultipartFile file,String format) throws IOException {
         if (file.isEmpty() || file.getSize() > 30 * 1024 * 1024) {
             return ResponseEntity.badRequest().body(Map.of("error", "Choose a non-empty file no larger than 30 MB."));
         }
         var name = file.getOriginalFilename();
         if (name == null || name.isBlank()) name = "Imported model";
         if ("xml".equals(format) || "drawio".equals(format)) {
-            return dispatch(context, new Workbench.Input(UUID.randomUUID(), format, null, null, null, file.getBytes(), name), true);
+            return parsed(context,new Workbench.Input(UUID.randomUUID(),format,null,null,null,file.getBytes(),name));
         }
         if ("model".equals(format)) {
             Workbench.ModelFile model;
@@ -109,9 +121,20 @@ public class WorkbenchController {
             } catch (tools.jackson.core.JacksonException | IllegalArgumentException exception) {
                 return ResponseEntity.badRequest().body(Map.of("error", "The selected file is not a valid Archi Sirius model."));
             }
-            return dispatch(context, new Workbench.Input(UUID.randomUUID(), "open", null, null, model, null, name), true);
+            return parsed(context,new Workbench.Input(UUID.randomUUID(),"open",null,null,model,null,name));
         }
         return ResponseEntity.badRequest().body(Map.of("error", "Unknown file format."));
+    }
+
+    private ResponseEntity<?> parsed(UUID context, Workbench.Input input) throws IOException {
+        if(context!=null)return dispatch(context,input,true);
+        var id=UUID.randomUUID().toString();
+        var temporary=new org.eclipse.sirius.web.application.editingcontext.EditingContext(id,domains.createEditingDomain(id),new java.util.HashMap<>(),new java.util.ArrayList<>());
+        temporary.getDomain().getResourceSet().getPackageRegistry().put(Model.URI,Model.PACKAGE);
+        try{return ResponseEntity.ok(workbench.preview(temporary,input));}
+        catch(IllegalArgumentException | org.xml.sax.SAXException | javax.xml.parsers.ParserConfigurationException e){
+            return ResponseEntity.badRequest().body(Map.of("error","Could not import model: "+e.getMessage()));
+        }
     }
 
     private ResponseEntity<?> dispatch(UUID context, Workbench.Input input, boolean mutation) {

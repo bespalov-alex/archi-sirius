@@ -367,3 +367,9 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .connector-metrics input[type=number],input[name=outline-width] {width:44px;box-sizing:border-box;padding:4px}
 .connector-metrics input[type=range],.opacity-row input {width:100%;min-width:0}
 .opacity-row {grid-template-columns:minmax(0,1fr) 4ch}
+
+.vault-projects { width:100%; border-collapse:collapse; }
+.vault-projects :is(th,td) { padding:6px 8px; text-align:left; vertical-align:top; border-bottom:1px solid var(--stroke); }
+.vault-projects td:nth-child(2) { white-space:pre-wrap; overflow-wrap:anywhere; }
+.vault-projects td button { margin:0 4px 4px 0; }
+.library-dialog button.danger { color:#fff; background:#ad2839; border-color:#ad2839; }

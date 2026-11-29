@@ -26,7 +26,7 @@ See the [editing guide](docs/workbench.md) for view navigation, search, merging 
 
 ## Save and exchange
 
-**File → Save changes** (⌘S) writes drafts to the Sirius project. **File → Close project** clears the workspace. With pending edits you can save, discard or cancel. **Edit → Undo / Redo** (⌘Z / ⇧⌘Z) operates on the current session. Undoing a committed edit creates an unsaved change. **File → Save project file as…** writes a project folder with an `.archiproject` manifest, individual model files, documents and figure assets. Transfer the entire folder or download it as a ZIP in the browser. Use **Open project file…** to restore it. **Export model file…** and **Import model file…** exchange a single `.archisirius` model.
+Use **File** to create, open and save a project folder, exchange individual models and export images. Use **Vault → Browse projects…** to open a project stored on the connected server. **Vault → Save changes to Vault** commits the project's name, description, models and documents together. **File → Close project** offers to save or discard pending edits. **Edit → Undo / Redo** (⌘Z / ⇧⌘Z) operates on diagram edits in the current session. Transfer a file project as a complete folder with its `.archiproject` manifest or as a ZIP.
 
 - **ArchiMate** imports The Open Group Exchange XML and Archi 5.x XML, including folders, positions, nesting, connectors, supported styles and bends. Exchange XML folders come from the organizations tree. Export a selected view as Open Group XML. Embedded images and some specialized Archi objects have limited support. [Archi 5.0.0 example](examples/order.archimate)
 - **Draw.io** imports each page as a view. The importer recognizes common ArchiMate and sequence stencils, free shapes, labels, nesting, explicit bends and edges. Unknown stencils use a basic shape and embedded images use placeholders. The original cell style is available as `drawio.style`. Export a selected view from **File**. [Draw.io example](examples/architecture.drawio)
@@ -41,7 +41,7 @@ Use **Project → Systems catalog** to create an organization catalog or load a 
 
 ## Examples
 
-Choose **File → Examples…** to add an editable example to the current project.
+Choose **Project → Examples…** to add an editable example to the current project.
 
 | Example | What to explore |
 |---|---|

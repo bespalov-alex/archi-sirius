@@ -11,8 +11,8 @@ function validPath(path,role) {
   return typeof path==='string' && path.startsWith(roles[role]) && path.split('/').length>=3 && path.split('/').every(s=>s && s!=='.' && s!=='..' && !/[\\:\u0000-\u001f]/.test(s)) &&
     (role==='model'?path.endsWith('.archisirius'):path.endsWith('.json'));
 }
-export function projectDirectory({project,name,models,documents,base},missing=[],modelFiles={}) {
-  const manifest={format:'archi-sirius-project',version:3,project,name,base,revision:documents.revision,files:[]};
+export function projectDirectory({project,name,description="",modified,models,documents,base},missing=[],modelFiles={}) {
+  const manifest={format:'archi-sirius-project',version:3,project,name,description,modified,base,revision:documents.revision,files:[]};
   const {documents:docs=[],assets={},...metadata}=documents.data;
   manifest.library=metadata;
   manifest.libraryKeys=Object.keys(documents.data);
@@ -69,7 +69,7 @@ export async function readDirectory(m,read){
   if(Object.keys(assets).length||m.hasAssets)data.assets=assets;
   const order=new Set([...(m.libraryKeys??[]),...Object.keys(data)]);
   const ordered=Object.fromEntries([...order].filter(key=>Object.hasOwn(data,key)).map(key=>[key,data[key]]));
-  return {format:m.format,version:2,name:m.name,project:m.project,models,base:m.base,missing,modelFiles:Object.fromEntries(m.files.filter(f=>f.role==='model').map(f=>[f.id,f.path.split('/').at(-1)])),documents:{revision:m.revision,data:ordered}};
+  return {format:m.format,version:2,name:m.name,description:m.description??"",modified:m.modified,project:m.project,models,base:m.base,missing,modelFiles:Object.fromEntries(m.files.filter(f=>f.role==='model').map(f=>[f.id,f.path.split('/').at(-1)])),documents:{revision:m.revision,data:ordered}};
 }
 export async function directoryFile(directory,path,create=false){
   const parts=path.split('/');

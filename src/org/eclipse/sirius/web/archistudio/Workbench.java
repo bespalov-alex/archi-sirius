@@ -131,21 +131,11 @@ public class Workbench implements IEditingContextEventHandler {
                     }
                     active = identity.getId(sheet);
                 }
-                case "xml", "drawio" -> {
-                    var importer = new ExchangeImport();
-                    var root = importer.readRoot(new ByteArrayInputStream(request.xml()));
-                    if (request.command().equals("drawio") || Set.of("mxfile", "mxGraphModel").contains(root.getTagName())) {
-                        var imported = new DrawioImport().read(root);
-                        active = openModel(emf, imported.model());
-                        report = imported.report();
-                    } else {
-                        var imported = importer.read(root);
-                        addResource(emf, imported.name(), imported.sheets());
-                        active = identity.getId(imported.sheets().getLast());
-                        report = imported.report();
-                    }
+                case "xml", "drawio", "open" -> {
+                    var imported = importInto(emf, request);
+                    active = imported.active();
+                    report = imported.report();
                 }
-                case "open" -> active = openModel(emf, request.file());
                 case "commit" -> {
                     commit(context, emf, roots, request.batch());
                     active = request.sheet();
@@ -180,6 +170,35 @@ public class Workbench implements IEditingContextEventHandler {
         } catch (IOException | SAXException | ParserConfigurationException exception) {
             payload.tryEmitValue(new ErrorPayload(input.id(), "Could not read the XML model file."));
         }
+    }
+
+    private record ImportResult(String active, List<String> report) {}
+
+    private ImportResult importInto(IEMFEditingContext emf, Input request) throws IOException, SAXException, ParserConfigurationException {
+        if (request.command().equals("open")) return new ImportResult(openModel(emf, request.file()), List.of());
+        var importer = new ExchangeImport();
+        var root = importer.readRoot(new ByteArrayInputStream(request.xml()));
+        if (request.command().equals("drawio") || Set.of("mxfile", "mxGraphModel").contains(root.getTagName())) {
+            var imported = new DrawioImport().read(root);
+            return new ImportResult(openModel(emf, imported.model()), imported.report());
+        }
+        var imported = importer.read(root);
+        addResource(emf, imported.name(), imported.sheets());
+        return new ImportResult(identity.getId(imported.sheets().getLast()), imported.report());
+    }
+
+    Result preview(IEMFEditingContext temporary, Input input) throws IOException, SAXException, ParserConfigurationException {
+        var imported = importInto(temporary, input);
+        var views = sheets(temporary).stream().map(root -> snapshot(null, root)).toList();
+        return new Result(input.id(), views, imported.active(), imported.report());
+    }
+
+    List<Sheet> snapshotProject(IEMFEditingContext context) {
+        return sheets(context).stream().map(root -> snapshot(context,root)).toList();
+    }
+
+    void applyProjectUpdates(IEMFEditingContext context,List<Update> updates) {
+        commit(context, context, sheets(context), updates);
     }
 
     private String openModel(IEMFEditingContext emf, ModelFile file) {
@@ -357,7 +376,7 @@ public class Workbench implements IEditingContextEventHandler {
     private Sheet snapshot(IEditingContext context, EObject root) {
         var id = identity.getId(root);
         var children = Model.children(root, "elements");
-        var legacy = children.stream().anyMatch(node -> Model.text(node, "x").isEmpty())
+        var legacy = context != null && children.stream().anyMatch(node -> Model.text(node, "x").isEmpty())
             ? legacyBounds(context, id) : Map.<String, Bounds>of();
         var nodes = children.stream().map(node -> {
             var nodeId = identity.getId(node);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {projectDirectory,readDirectory,validateManifest} from '../resources/static/archistudio/project-directory.js';
 import {archimateXML,drawioXML} from '../resources/static/archistudio/interchange.js';
 
-const project={project:'example',name:'Architecture',base:{},models:[{id:'one',name:'Orders'},{id:'two',name:'ORDERS'}],
+const project={project:'example',name:'Architecture',description:'Scope',modified:'2026-05-30T12:00:00.000Z',base:{},models:[{id:'one',name:'Orders'},{id:'two',name:'ORDERS'}],
   documents:{revision:3,data:{assets:{fig:{data:'data:image/png;base64,AAAA'}},documents:[{id:'adr',title:'An ADR',section:'ADR',body:'# Context'}]}}};
 
 test('project files follow model and document hierarchy and restore solely from the manifest',async()=>{
@@ -12,6 +12,8 @@ test('project files follow model and document hierarchy and restore solely from 
   files.set('models/Stray/Model.archisirius','broken JSON');
   const loaded=await readDirectory(manifest,path=>files.get(path));
   assert.deepEqual(loaded.models,project.models);
+  assert.equal(loaded.description,project.description);
+  assert.equal(loaded.modified,project.modified);
   assert.equal(JSON.stringify(loaded.documents),JSON.stringify(project.documents));
   const absent=manifest.files[0];
   files.delete(absent.path);

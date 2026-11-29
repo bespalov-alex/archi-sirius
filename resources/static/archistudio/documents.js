@@ -18,18 +18,23 @@ export async function openDocuments(api,section,selected){
   const project=api.project();
   if(!project)throw new Error('Create or open a project first.');
   const path='documents/'+project.id;
-  let entry=await library(path);
+  let entry=await api.documents(path);
   const {editMarkdown,exportDocument}=await import('./vendor/editor.js');
   if(api.project()?.id!==project.id)return;
   const {dialog,body,heading}=surface(section);
   dialog.dataset.documentProject=project.id;
   api.refreshTree(entry.data.documents??[]);
   let editor,dirty=false,doc;
+  const previews=new Map();
+  function releasePreviews(){
+    for(const url of previews.values())URL.revokeObjectURL(url);
+    previews.clear();
+  }
   dialog.permitClose=()=>!dirty||confirm('Discard unsaved document changes?');
-  dialog.addEventListener('close',()=>{editor?.destroy();draftEditors.delete(dialog)});
-  const clean=()=>{editor?.destroy();editor=null;body.replaceChildren();dirty=false};
+  dialog.addEventListener('close',()=>{editor?.destroy();releasePreviews();draftEditors.delete(dialog)});
+  const clean=()=>{editor?.destroy();releasePreviews();editor=null;body.replaceChildren();dirty=false};
   async function save(data){
-    entry=await library(path,{revision:entry.revision,data});
+    entry=await api.documents(path,{revision:entry.revision,data});
     api.refreshTree(entry.data.documents??[]);
   }
   function list(){
@@ -65,16 +70,31 @@ export async function openDocuments(api,section,selected){
     }
     const host=el('div'),tools=bar(),footer=bar(),history=el('div');
     body.append(meta,tools,host,footer,history);
-    editor=editMarkdown(host,doc.body);
+    const figurePrefix='/api/archistudio/library/'+path+'/figures/';
+    function figureText(markdown,forDisplay){
+      for(const view of doc.views??[]){
+        if(!view.url?.startsWith(figurePrefix))continue;
+        const key=view.url.slice(figurePrefix.length,-4),data=assets[key]?.data;
+        if(!data)continue;
+        if(!previews.has(key)){
+          if(!data.startsWith('data:image/png;base64,'))continue;
+          const bytes=Uint8Array.from(atob(data.slice(22)),char=>char.charCodeAt(0));
+          previews.set(key,URL.createObjectURL(new Blob([bytes],{type:'image/png'})));
+        }
+        const preview=previews.get(key);
+        markdown=forDisplay?markdown.replaceAll(view.url,preview):markdown.replaceAll(preview,view.url);
+      }
+      return markdown;
+    }
+    editor=editMarkdown(host,figureText(doc.body,true));
     meta.oninput=()=>dirty=true;editor.on('change',()=>dirty=true);
-    let pendingFigure=null;
-    const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error('Enter a document title.');doc.body=editor.getMarkdown();if(pendingFigure)doc.body=doc.body.replaceAll(pendingFigure.data,pendingFigure.url)};
+    const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error('Enter a document title.');doc.body=figureText(editor.getMarkdown(),false)};
     async function persist(){
       read();
       if(index===2&&doc.status==='Active'&&doc.revisions.length){doc.status='Draft';status.value='Draft'}
       const saved=structuredClone(doc);
       await save({...entry.data,assets,documents:[...(entry.data.documents??[]).filter(d=>d.id!==doc.id),saved]});
-      dirty=editor.getMarkdown()!==saved.body||Object.entries(inputs).some(([key,c])=>c.value.trim()!==saved[key]);
+      dirty=figureText(editor.getMarkdown(),false)!==saved.body||Object.entries(inputs).some(([key,c])=>c.value.trim()!==saved[key]);
     }
     const insert=text=>{
       const visual=editor.isWysiwygMode();if(visual)editor.changeMode('markdown');
@@ -103,11 +123,8 @@ export async function openDocuments(api,section,selected){
       sub.body.append(field('View',pick),field('Stage',role),field('Caption',caption),action('Insert',async()=>{
         const sheet=sheets.find(s=>s.id===pick.value),url=await figure(sheet);
         doc.views.push({id:sheet.id,role:role.value,url,caption:caption.value});
-        const data=assets[url.split('/').pop().split('.')[0]].data;
-        pendingFigure={url,data};insert('!['+caption.value.replace(/[\[\]]/g,'')+']('+data+')');
-        try{
-          await persist();editor.setMarkdown(editor.getMarkdown().replaceAll(data,url));dirty=false;sub.dialog.close();
-        }finally{pendingFigure=null}
+        insert(figureText('!['+caption.value.replace(/[\[\]]/g,'')+']('+url+')',true));
+        sub.dialog.close();
       }));
     }
     async function generate(){
@@ -202,7 +219,11 @@ export async function openDocuments(api,section,selected){
       if(source.rules?.length)source.body+='\n\n## Rules\n\n'+source.rules.map(r=>'- **'+r.id+'** ('+r.strength+') '+r.text).join('\n');
       await api.saveFile(await exportDocument(format,source,assets),api.filename(source.title)+(revision?'-v'+revision.number:'')+'.'+format.toLowerCase());
     }
-    draftEditors.set(dialog,{dirty:()=>dirty,save:persist});
+    draftEditors.set(dialog,{dirty:()=>dirty,save:persist,refresh:async snapshot=>{
+      entry=structuredClone(snapshot);
+      const saved=entry.data.documents?.find(d=>d.id===doc.id);
+      if(saved)await edit(saved);
+    }});
     if(index===2){
       const rules=el('div');body.insertBefore(rules,tools);
       doc.rules??=[];
@@ -217,7 +238,7 @@ export async function openDocuments(api,section,selected){
       };renderRules();
     }
     tools.append(action('Insert diagram',insertView),action('Generate scope',generate),action('Cite document',cite));
-    footer.append(action('Save draft',persist),action('Issue revision',async()=>{
+    footer.append(action('Apply draft to project',persist),action('Issue revision',async()=>{
       read();
       if(doc.citations.some(c=>c.relation==='Requests exception')&&doc.status==='Accepted'&&(!doc.owner||!doc.review))throw new Error('An accepted exception needs an owner and review date.');
       await refreshFigures();

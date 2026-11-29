@@ -13,7 +13,8 @@ private struct InterfaceProfile: Decodable {
     }
 }
 
-final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
+final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
+    private var projectSource = "none"
     private var projectLocations = [String:URL]()
     private let backend = Process()
     private let output = Pipe()
@@ -31,6 +32,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectDirectory")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectMenu")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "chooseFont")
         let preferences = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
         let dark = InterfaceProfile.read(preferences[InterfaceProfile.key])?.theme == "dark"
@@ -87,7 +89,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         if let resource = Bundle.main.resourceURL?.appendingPathComponent("server/BOOT-INF/classes/static/archistudio/menus.json"),
            let data = try? Data(contentsOf: resource),
            let groups = try? JSONDecoder().decode([String: [[String]]].self, from: data) {
-            for title in ["File", "Edit", "Project", "View", "Window"] {
+            for title in ["File", "Vault", "Edit", "Project", "View", "Window"] {
                 let root = NSMenuItem()
                 let submenu = NSMenu(title: title)
                 menu.addItem(root)
@@ -130,6 +132,14 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.representedObject as? String {
+        case "vault-properties", "vault-save", "reload-project": return projectSource == "vault"
+        case "file-save", "save-project", "close-project": return projectSource != "none"
+        default: return true
+        }
+    }
 
     @objc private func command(_ item: NSMenuItem) {
         guard let command = item.representedObject as? String else { return }
@@ -384,6 +394,19 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
               url.scheme == "http", url.host == "127.0.0.1", url.port == serverPort,
               let payload = message.body as? [String: String] else {
             replyHandler(nil, "Invalid request.")
+            return
+        }
+        if message.name == "projectMenu", let source = payload["source"], ["none", "file", "vault"].contains(source) {
+            projectSource = source
+            for menu in NSApp.mainMenu?.items ?? [] {
+                for item in menu.submenu?.items ?? [] {
+                    if let command = item.representedObject as? String, ["file-save", "vault-save"].contains(command) {
+                        let active = (source == "file" && command == "file-save") || (source == "vault" && command == "vault-save")
+                        item.keyEquivalent = active ? "s" : ""
+                    }
+                }
+            }
+            replyHandler(true, nil)
             return
         }
         if message.name == "projectDirectory" { projectDirectory(payload, reply: replyHandler); return }
