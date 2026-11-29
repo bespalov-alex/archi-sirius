@@ -72,7 +72,7 @@ The view canvas cursor is also part of this review. Verify the selection arrow, 
 
     | Project | Notation and content |
     |---|---|
-    | Колос и печь | ArchiMate 4.0. Bring together all diagrams and model elements from the recent ChatGPT tasks for this case. Preserve shared elements, relationships and view membership. Collect the source material and check the imported views and elements against it. |
+    | Колос и печь | ArchiMate 4.0. Use the supplied `kolos-i-pech.drawio` as the source. Carry over all 15 named pages in order, from «01 От поля до прилавка» to «15 Переход к прослеживаемой отгрузке». The source has 163 typed element occurrences with 140 distinct `modelId` values. Reuse each shared element across its views and verify the relationships and layout page by page. |
     | Mining operations | Include dedicated ArchiMate 4.0, BPMN and Sequence views, plus mixed views with explicit cross-notation relationships. For example, trace ore sampling from the architectural laboratory service through the BPMN quality check to the sample registration and assay-result messages. |
     | Yoga school | BPMN only. Include at least five distinct processes covering marketing and lead capture, enrolment, training, certification, student re-engagement and trainer records. Show the participating information systems and the handoffs between staff and systems. |
     | Clay cup marketplace | Sequence diagrams only. Show catalog publication on the shop’s own site, sales through an external marketplace, and the Stripe checkout, payment confirmation and order fulfilment interactions. |
