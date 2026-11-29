@@ -311,3 +311,6 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 
 .reuse-relationships {display:grid;gap:8px}
 .reuse-relationships:empty {display:none}
+
+.type-picker-list {height:min(45vh,24rem);overflow-y:auto}
+.type-picker-list .palette-item[aria-pressed=true] {background:var(--soft-blue);color:var(--blue);font-weight:650}

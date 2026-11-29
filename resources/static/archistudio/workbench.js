@@ -93,6 +93,7 @@ function showDialog(label, children, action, confirmation = 'Save') {
   $('dialog-title').textContent = label;
   $('dialog-body').replaceChildren(...children);
   $('dialog-confirm').textContent = confirmation;
+  $('dialog-confirm').disabled = false;
   submitDialog = action;
   dialog.showModal();
 }
@@ -1203,6 +1204,10 @@ function renderTreeData(target,area) {
     },readonly);
   }else{
     const owner=views.find(s=>treeOccurrences(s,target).length);
+    if(owner && kind==='element'){
+      action=changeTypeButton(treeOccurrences(owner,target)[0],model);
+      action.disabled=readonly;
+    }
     if(owner)nameField=treeNameField(treeOccurrences(owner,target)[0].name,name=>{
       renameTreeOccurrences(target,name);
       renderSelection();
@@ -1240,10 +1245,8 @@ const eventPhases = {
   EndEvent: 'End'
 };
 
-function renderPalette() {
-  if (!state.catalog) return;
-  const query = $('palette-search').value.toLowerCase().trim();
-  const groups = state.catalog.groups.filter(group => notation(group.key) === state.palette);
+function renderTypeList(list,mode,query,expandedPhases,createItem) {
+  const groups=state.catalog.groups.filter(group=>notation(group.key)===mode);
   const visible = [];
   for (const group of groups) {
     const matches = group.types.filter(kind => title(kind).toLowerCase().includes(query) || kind.toLowerCase().includes(query));
@@ -1257,34 +1260,42 @@ function renderPalette() {
       if (phase) {
         if (!phaseSections.has(phase)) {
           const wrapper = html('details', null, { class: 'event-phase' });
-          wrapper.open = !!query || expandedEventPhases.has(phase);
+          wrapper.open = !!query || expandedPhases.has(phase);
           const heading = html('summary', eventPhases[phase]);
-          heading.onclick = () => wrapper.open ? expandedEventPhases.delete(phase) : expandedEventPhases.add(phase);
+          heading.onclick = () => wrapper.open ? expandedPhases.delete(phase) : expandedPhases.add(phase);
           wrapper.append(heading);
           details.append(wrapper);
           phaseSections.set(phase, wrapper);
         }
         section = phaseSections.get(phase);
       }
-      const item = paletteItem(kind, group.key, title(kind), () => {
-        if (!canEdit()) return;
-        state.tool = { kind, family: group.key };
-        rememberTool(state.tool);changed('recent-types');
-        state.linkFrom = null;
-        updateToolbar();
-      }, 'palette-item');
-      item.disabled = !canEdit();
-      item.draggable = canEdit();
-      item.ondragstart = event => {
-        event.dataTransfer.setData('application/x-archisirius-element', JSON.stringify({ kind, family: group.key }));
-        event.dataTransfer.effectAllowed = 'copy';
-      };
-      section.append(item);
+      section.append(createItem(kind,group.key));
     }
     visible.push(details);
   }
-  $('palette-list').replaceChildren(...(visible.length ? visible : [html('p', 'No matches.', { class: 'quiet' })]));
+  list.replaceChildren(...(visible.length ? visible : [html('p', 'No matches.', {class:'quiet'})]));
 }
+
+function renderPalette() {
+  if(!state.catalog)return;
+  renderTypeList($('palette-list'),state.palette,$('palette-search').value.toLowerCase().trim(),expandedEventPhases,(kind,family)=>{
+    const item = paletteItem(kind, family, title(kind), () => {
+      if (!canEdit()) return;
+      state.tool = { kind, family };
+      rememberTool(state.tool);changed('recent-types');
+      state.linkFrom = null;
+      updateToolbar();
+    }, 'palette-item');
+    item.disabled = !canEdit();
+    item.draggable = canEdit();
+    item.ondragstart = event => {
+      event.dataTransfer.setData('application/x-archisirius-element', JSON.stringify({ kind, family }));
+      event.dataTransfer.effectAllowed = 'copy';
+    };
+    return item;
+  });
+}
+
 $('palette-search').oninput = renderPalette;
 $('palette-tabs').onclick = event => {
   if (!event.target.dataset.mode) return;
@@ -1435,24 +1446,69 @@ function propertiesEditor(object, update) {
   return root;
 }
 
-function changeEntityType(node, kind) {
-  const group = state.catalog.groups.find(item => notation(item.key) === notation(node.family) && item.types.includes(kind));
-  if (!group || kind === node.kind) return;
+function changeTypeButton(node,model){
+  return button('Change element type…',()=>{
+    let mode=notation(node.family),choice=null;
+    const tabs=$('palette-tabs').cloneNode(true);
+    tabs.removeAttribute('id');
+    const search=input('type-search','','search');
+    search.placeholder='Find element type';
+    search.setAttribute('aria-label','Find element type');
+    const list=html('div',null,{class:'palette-list type-picker-list'});
+    const phases=new Set(expandedEventPhases);
+    const currentPhase=eventSpec(node.kind)?.phase;
+    if(currentPhase)phases.add(currentPhase);
+
+    function refresh(){
+      choice=null;
+      $('dialog-confirm').disabled=true;
+      for(const tab of tabs.querySelectorAll('button')){
+        tab.type='button';
+        tab.setAttribute('aria-pressed',String(tab.dataset.mode===mode));
+      }
+      renderTypeList(list,mode,search.value.trim().toLowerCase(),phases,(kind,family)=>{
+        const current=kind===node.kind && family===node.family;
+        const item=paletteItem(kind,family,title(kind),()=>{
+          list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+          item.setAttribute('aria-pressed','true');
+          choice={kind,family};
+          $('dialog-confirm').disabled=current;
+        },'palette-item');
+        item.setAttribute('aria-pressed',String(current));
+        return item;
+      });
+    }
+    tabs.onclick=e=>{
+      if(!e.target.dataset.mode || e.target.dataset.mode===mode)return;
+      mode=e.target.dataset.mode;list.scrollTop=0;refresh();
+    };
+    search.oninput=refresh;
+    showDialog('Change element type',[tabs,search,list],()=>{
+      if(choice)changeEntityType(model,node,choice);
+    },'Change type');
+    refresh();
+    list.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
+  },{title:'Change element type ('+title(node.kind)+')'});
+}
+
+function changeEntityType(model,node,{kind,family}) {
+  if(kind===node.kind && family===node.family)return;
   const changes = [];
   let converted = 0;
-  for (const source of visibleSheets().filter(sheet => sheet.modelId === state.sheet.modelId && !sheet.readOnly)) {
+  const owners=modelViews(model).filter(s=>s.nodes.some(n=>n.concept===node.concept));
+  if(owners.some(s=>s.readOnly))throw new Error('This model is read-only.');
+  for (const source of owners) {
     const sheet = draftTarget(source);
     const affected = new Set(sheet.nodes.filter(item => item.concept === node.concept).map(item => item.id));
-    if (!affected.size) continue;
     for (const current of sheet.nodes.filter(item => affected.has(item.id))) {
       current.kind = kind;
-      current.family = group.key;
+      current.family = family;
       current.presentation = '';
       current.style = {...current.style,fill:null};
       if(current.details?.properties?.some(p=>p.key==='drawio.style')) {
         current.details.properties=current.details.properties.map(p=>p.key==='drawio.style'?{...p,key:'drawio.originalStyle'}:p);
       }
-      if(!sheet.nodes.some(child=>child.parent===current.id))Object.assign(current,measure(group.key,kind));
+      if(!sheet.nodes.some(child=>child.parent===current.id))Object.assign(current,measure(family,kind));
       expandContainers(sheet,current.id);
     }
     const endpoints = new Map(sheet.nodes.map(item => [item.id, item]));
@@ -1528,12 +1584,7 @@ function renderInspector() {
   form.append(description);
   if (node || link) form.prepend(html('div', title(object.kind), { class: 'quiet' }));
   if (node) {
-    const types = state.catalog.groups.filter(group => notation(group.key) === notation(node.family))
-      .flatMap(group => group.types).map(kind => [kind, title(kind)]);
-    if (!types.some(([kind]) => kind === node.kind)) types.unshift([node.kind, title(node.kind)]);
-    const type = select(types, node.kind, 'element-kind');
-    type.onchange = () => changeEntityType(node, type.value);
-    form.append(field('Element type', type));
+    form.append(changeTypeButton(node,state.sheet.modelId));
     const archimate=selected.filter(n=>n.family && notation(n.family)==='archimate');
     if(archimate.length) {
       const modes=html('div',null,{class:'symbol-toggle',role:'group','aria-label':'Symbol'});

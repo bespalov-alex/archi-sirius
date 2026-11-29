@@ -33,6 +33,8 @@ The toolbar groups history, clipboard and deletion, diagram editing and arrangem
 
 **Edit → Find and replace…** supports literal replacement in names, descriptions, display labels and custom property keys and values. Choose a model or all open models, enter a replacement, then review the affected field and view counts before confirming. Undo restores the batch.
 
+Select an element and choose **Element → Change element type…**. The dialog opens on its current notation. Switch notation tabs or search by type name, select the new type and choose **Change type**. The change applies to occurrences throughout the model and converts incompatible relationships. **Cancel** leaves the selection unchanged.
+
 ## Merge duplicate model elements
 
 1. In the tree or on the canvas, click the element that should survive. On the canvas, Shift-click the other elements. In the tree, use Command-click or Ctrl-click to pick individual concepts from the same model. Shift-click selects a contiguous range in tree order.
