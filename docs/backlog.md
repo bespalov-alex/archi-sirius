@@ -64,6 +64,22 @@
 
 The view canvas cursor is also part of this review. Verify the selection arrow, Space-to-pan hand and return to the selection arrow against item 4 above.
 
+### Project example library and system catalog removal
+
+24. **Replace the Workspace menu with Library.** Use **Library → Examples** (Russian **Библиотека → Примеры**) in both the desktop and web menus. Examples is the sole entry. Project documents (Solutions, ADR and Standards & Guidelines) remain accessible from the project tree.
+
+25. **Open examples as independent projects on disk.** Replace all current bundled examples with the five native Archi Sirius projects below. Each template includes a project manifest and its referenced model and document files. On opening an example, choose a destination, create a complete local project copy with its own project identity, and open that copy for editing. Verify that editing, saving, closing and reopening the copy preserves its views and relationships, and that opening the same example again creates a fresh copy. In browsers without directory write access, offer the complete project archive for download.
+
+    | Project | Notation and content |
+    |---|---|
+    | Колос и печь | ArchiMate 4.0. Bring together all diagrams and model elements from the recent ChatGPT tasks for this case. Preserve shared elements, relationships and view membership. Collect the source material and check the imported views and elements against it. |
+    | Mining operations | Include dedicated ArchiMate 4.0, BPMN and Sequence views, plus mixed views with explicit cross-notation relationships. For example, trace ore sampling from the architectural laboratory service through the BPMN quality check to the sample registration and assay-result messages. |
+    | Yoga school | BPMN only. Include at least five distinct processes covering marketing and lead capture, enrolment, training, certification, student re-engagement and trainer records. Show the participating information systems and the handoffs between staff and systems. |
+    | Clay cup marketplace | Sequence diagrams only. Show catalog publication on the shop’s own site, sales through an external marketplace, and the Stripe checkout, payment confirmation and order fulfilment interactions. |
+    | School summer weather diary | Primitives only. Show several processes from preparing the diary and observation schedule through collecting precipitation, cloud cover and temperature readings, analysing results and preparing the school presentation. |
+
+26. **Retire the system catalog throughout the application.** Remove its toolbox and management UI, example catalogs, server endpoints, persistence code, catalog-specific database schema and migrations for active installations, and dependencies in documents, imports, exports, tests and documentation. Check clean installation and upgrade separately. Existing projects must still open with their models, views, relationships and documents, including projects that previously referenced catalog entries. Scope the database change to system-catalog storage; project storage and the notation type registry serve independent purposes.
+
 ## Released in 0.12.0
 
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
