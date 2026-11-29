@@ -20,6 +20,26 @@
 
    Verify with the supplied model containing 11 notes. Compare each imported body with its source XML text. Edit one note to include multiple lines and XML special characters, clear another, then save and reopen the project, export to `.archimate` and reimport. Check the edited, cleared and untouched notes at each step.
 
+### Open Group ArchiMate Model Exchange
+
+6. **Keep graphical objects in their diagram.** Extend item 2 to visual containers and lines. Import and export a diagram containing a `Label`, a `Container` with a nested node, and a `Line`. Verify their graphical types, nesting and endpoints. The semantic element and relationship counts must stay the same.
+
+7. **Preserve relationship meaning and endpoints.** Retain `Access@accessType` (including Read, Write and ReadWrite), `Influence@modifier` and `Association@isDirected`. Resolve a relationship used as the source or target of another relationship, and a diagram connection used as the endpoint of another connection. Verify an association from a data object to an access relationship, including both connections on the diagram.
+
+8. **Preserve connector geometry.** Import and export `sourceAttachment`, every `bendpoint` in sequence, and `targetAttachment`. Verify a connector with off-centre attachments and multiple bends. Compare coordinates in XML and check the rendered endpoints after reopening.
+
+9. **Preserve labels and styles per occurrence.** Keep each node’s and connection’s local `label`, `documentation` and `style`, including fill and line colours, opacity, line width and font. Verify with two occurrences of the same concept carrying different captions and styles. Editing one occurrence must preserve the other occurrence and the underlying concept’s name.
+
+10. **Round-trip multilingual text and typed properties.** Preserve all `name`, `label`, `documentation` and property `value` entries with their `xml:lang`. Resolve each `propertyDefinitionRef` and retain its definition’s identifier, name and declared type. Verify with bilingual text, multiple language values on one property and a typed property. Check both displayed names and exported definitions and values.
+
+11. **Support whole-model export and stable exchange identifiers.** Offer whole-model and selected-view export. A whole-model export must include every authored view and all elements and relationships, including unplaced ones. Preserve imported identifiers for the model, concepts, views and graphical occurrences. Verify with two views depicting the same relationship. Both connections must refer to one relationship definition, and repeated exports must keep IDs and references stable.
+
+12. **Preserve organization trees.** Read and write every `organizations` block, folder hierarchy, empty folder and `item` reference. Verify a model with two organization trees, the same concept filed in multiple places, and folders containing references to relationships and views. Compare paths, membership and sibling order after reimport.
+
+13. **Preserve view references, viewpoints and model metadata.** Retain `viewRef` drill-down links, `viewpoint` and `viewpointRef` on views, viewpoint definitions, and labels bound through `conceptRef` and `xpathPart`. Preserve model `metadata` and the model’s `version` attribute. Verify with a drill-down to a second diagram, a referenced custom viewpoint and a bound label. Check that the references still resolve after whole-model export and reimport.
+
+**Acceptance checks for Open Group exchange.** Use schema-valid fixtures for items 2 and 6–13. Import, save and reopen the project, export, validate the output against the Open Group XSD and reimport into a fresh project. Compare model and diagram contents with the source, including identifiers, relationship semantics, text, properties and geometry. For selected-view export, compare the selected view and its referenced concepts. Include a read-only access relationship in the comparison because dropping `accessType="Read"` still produces schema-valid XML. [Open Group exchange specification and schemas](https://www.opengroup.org/open-group-archimate-model-exchange-file-format)
+
 ## Released in 0.12.0
 
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
