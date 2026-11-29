@@ -40,6 +40,22 @@
 
 **Acceptance checks for Open Group exchange.** Use schema-valid fixtures for items 2 and 6–13. Import, save and reopen the project, export, validate the output against the Open Group XSD and reimport into a fresh project. Compare model and diagram contents with the source, including identifiers, relationship semantics, text, properties and geometry. For selected-view export, compare the selected view and its referenced concepts. Include a read-only access relationship in the comparison because dropping `accessType="Read"` still produces schema-valid XML. [Open Group exchange specification and schemas](https://www.opengroup.org/open-group-archimate-model-exchange-file-format)
 
+### Planned interface refinements
+
+14. **Size the relationship buttons for Russian labels.** In both **Nest Elements** and **Connect Elements**, give each button enough width and height to show its full label below its icon. Check long labels such as «Инициирование» and «Обслуживание» with both enabled and disabled buttons. Text must stay within its own button.
+
+15. **Arrange relationships in semantic pairs.** Use the same two-column grid in both dialogs. Each block has two rows. Read each pair down its column, then continue with the next block below. Place Composition above Aggregation and Triggering above Flow in the first block. In the next block place Realization above Serving and Association above Specialization. Continue with additional relationship types in vertical pairs by meaning or use. Keep **Visual nesting only** on its own full-width row above the grid in **Nest Elements**. Preserve the picker’s existing availability and multi-selection rules.
+
+16. **Use an icon switcher in the Palette.** Replace the text tabs with one four-segment, single-selection control using the [proposed notation icons](notation-icons.svg) for ArchiMate, BPMN, Sequence Diagram and Primitives. Identify each segment by its localized tooltip and accessible name. Reserve the C4 icon for future support.
+
+17. **Join the text alignment and rotation buttons.** In **Appearance**, use three segmented controls in one row: vertical alignment (three buttons), horizontal alignment (three) and text orientation (two). Within each group, segments share borders and have no internal gaps. Use the same selected state and rounded outer corners as **Block / Symbol**.
+
+18. **Rename the Visual toolbox.** Use **Appearance** in English and **Оформление** in Russian wherever the toolbox is named, including its title and the menu used to reopen it.
+
+19. **Indent Palette children like the Projects tree.** Use a consistent additional left indent at each level. Check elements under the ArchiMate Application group («Приложения») and the deeper BPMN event subgroups in both expanded and collapsed states.
+
+The view canvas cursor is also part of this review. Verify the selection arrow, Space-to-pan hand and return to the selection arrow against item 4 above.
+
 ## Released in 0.12.0
 
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
