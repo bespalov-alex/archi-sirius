@@ -30,7 +30,7 @@ Use **Project → Local storage** for folders and **Project → Database** for s
 
 - **ArchiMate** imports The Open Group Exchange XML and Archi 5.x XML, including folders, positions, nesting, connectors, supported styles and bends. Exchange XML folders come from the organizations tree. Export a whole model or selected view as Open Group XML, or a model as native Archi XML. Embedded images and some specialized Archi objects have limited support. [Archi 5.0.0 example](examples/order.archimate)
 - **Draw.io** imports each page as a view. The importer recognizes common ArchiMate and sequence stencils, free shapes, labels, nesting, explicit bends and edges. Unknown stencils use a basic shape and embedded images use placeholders. The original cell style is available as `drawio.style`. Export a selected view from **Project**. [Draw.io example](examples/architecture.drawio)
-- **SequenceDiagram.org** imports and exports participants, actors, messages, activations, notes and basic fragments as text. Use the native model file to preserve view-specific formatting and cross-notation relationships. [Sequence compatibility](docs/sequence-compatibility.md)
+- **SequenceDiagram.org** imports, edits and exports sequence scripts with source bindings, specialized participants, fragments, branches, notes, message timing and styling. Use the native model file to preserve view-specific formatting and cross-notation relationships. [Sequence compatibility](docs/sequence-compatibility.md)
 - **PNG** exports the active view from **Project → Export view as PNG…**.
 
 ## Project documents

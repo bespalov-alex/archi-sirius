@@ -1,3 +1,5 @@
+import {decorateSequence,loadSequenceIcons,sequenceGlyph} from './sequence-graphics.js';
+import {lifeline} from './geometry.js';
 import {t} from './i18n.js';
 import { glyph, imagePlaceholder, isBpmn, notation, svg, title, tone } from './notation.js';
 import { linkGeometry, midpoint, message, participant, snap } from './geometry.js';
@@ -22,7 +24,7 @@ export function measure(family, kind) {
   return {width:even(base.width),height:even(base.height)};
 }
 function baseSize(family, kind) {
-  if (kind === 'Lifeline' || kind === 'SequenceActor') return { width: 132, height: 330 };
+  if (lifeline({kind})) return { width: 132, height: 330 };
   if (kind === 'Activation') return { width: 22, height: 110 };
   if (kind === 'InteractionFrame') return { width: 286, height: 176 };
   if (kind === 'Pool') return { width: 660, height: 308 };
@@ -129,6 +131,18 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
         transform: 'rotate(45 ' + c.x + ' ' + c.y + ')' })
       : svg('path', { d: 'M' + (c.x - 4) + ' ' + (c.y + 5) + 'l8 -10', stroke: color }));
   }
+  const sequence=link.details?.sequence;
+  if(sequence?.op){
+    const op=sequence.op.replace(/\[[^\]]*\]|#[\w]+(?::[\d.]+)?|:[\d.]+/g,'');
+    if(op.includes('--') && !line.pattern)path.setAttribute('stroke-dasharray','6 4');
+    const head=points.at(-1);
+    if(/[x]/i.test(op)){
+      path.removeAttribute('marker-end');
+      group.append(svg('path',{d:'M'+(head.x-5)+' '+(head.y-5)+'l10 10m0 -10l-10 10',stroke:color,'stroke-width':2}));
+    }else if(op.includes('<')&&op.includes('>')){
+      group.append(marker(shapeId+'-reverse',color,{d:'M9 1 0 5 9 9',fill:'none'}));path.setAttribute('marker-start','url(#'+shapeId+'-reverse)');
+    }
+  }
   const hint = svg('title');
   hint.textContent = message(link.kind) ? t('drag.to.move.the.message.in.time') : t('control.drag.to.move.this.segment');
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }, hint));
@@ -139,12 +153,13 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
     if(format.orientation==='vertical')label.setAttribute('transform','rotate(-90 '+mid.x+' '+(mid.y-6)+')');
     caption(link).split(/\r?\n/).forEach((line, i) => {
       const span = svg('tspan', { x: mid.x, dy: i ? (format.size??12)*1.2 : 0 });
-      span.textContent = line;
+      span.textContent = (i===0 && sequence?.number ? sequence.number+'. ':'')+line;
       label.append(span);
     });
     textBackground(group,label,format.background,link.id);
     group.append(label);
   }
+  if(sequence)decorateSequence(group,link);
   return group;
 }
 
@@ -156,17 +171,38 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const fill = node.style?.fill || defaultFill;
   const stroke = node.details?.line?.color ?? border;
   const group = svg('g', { 'data-node': node.id, opacity:node.details?.line?.opacity ?? 1, 'aria-label': node.name + ' (' + title(kind) + ')' });
-  if (kind === 'Lifeline' || kind === 'SequenceActor') {
+  if (lifeline({kind})) {
     const cx = x + width / 2;
     group.append(svg('rect', { x: cx - 7, y: y + 43, width: 14, height: Math.max(1, height - 43), fill: 'transparent' }),
       svg('path', { d: 'M' + cx + ' ' + (y + 43) + 'V' + (y + height), stroke, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
       svg('rect', { x, y, width, height: Math.min(height, 44), rx: 5, fill, stroke, 'stroke-width': node.details?.line?.width ?? (selected ? 2.6 : 1.45) }));
-    const icon = glyph(kind, family);
+    const data=node.details?.sequence??{},line=group.querySelector('path');
+    if(data.lifelineStyle){
+      const color=data.lifelineStyle.match(/#([\w]+)/)?.[1];if(color)line.setAttribute('stroke',/^[a-f\d]{6}$/i.test(color)?'#'+color:color);
+      const width=data.lifelineStyle.match(/;([\d.]+)/)?.[1];if(width)line.setAttribute('stroke-width',width);
+      if(data.lifelineStyle.includes('solid'))line.removeAttribute('stroke-dasharray');
+    }
+    if(data.bottom==='true'){group.append(svg('rect',{x,y:y+height-40,width,height:40,rx:4,fill,stroke}));labelNode(group,node,{x,y:y+height-40,width,height:40},0)}
+    if(kind==='SequenceGate'){group.replaceChildren(svg('circle',{cx,cy:y+height/2,r:5,fill:stroke}));return group}
+    const icon=kind==='SequenceIcon'?sequenceGlyph(node,glyph(kind,family)):glyph(kind,family);
     const size=Math.max(1,Math.min(15,width-10,height-12));
     for (const [key, value] of Object.entries({ x: x + width - size - 5, y: y + 6, width: size, height: size })) icon.setAttribute(key, value);
     group.append(icon);
     if (appearance.captions) labelNode(group, node, { x, y, width, height: Math.min(height,44) }, icon);
     return group;
+  }
+  if(['SequenceDivider','SequenceBranch','SequenceBox','SequenceReference','SequenceGroup','SequenceLifetime'].includes(kind)){
+    const data=node.details?.sequence??{};
+    if(kind==='SequenceLifetime'){
+      if(data.statement!=='destroysilent' && data.statement!=='create')group.append(svg('path',{d:'M'+x+' '+y+'l'+width+' '+height+'m0 -'+height+'l-'+width+' '+height,stroke,'stroke-width':2}));
+      group.append(svg('rect',{x,y,width,height,fill:'transparent'}));return group;
+    }
+    if(kind==='SequenceDivider'||kind==='SequenceBranch'){
+      group.append(svg('line',{x1:x,x2:x+width,y1:y+1,y2:y+1,stroke,'stroke-dasharray':kind==='SequenceBranch'?'5 3':'none'}));
+      if(kind==='SequenceDivider')group.append(svg('line',{x1:x,x2:x+width,y1:y+4,y2:y+4,stroke}));
+    }else group.append(svg('rect',{x,y,width,height,rx:data.statement==='rbox'?10:1,fill,'fill-opacity':kind==='SequenceGroup'?.15:1,stroke}));
+    if(kind==='SequenceReference')group.append(svg('path',{d:'M'+x+' '+(y+15)+'h26l5-6v-9',fill:'none',stroke}));
+    labelNode(group,node,{x,y,width,height:kind==='SequenceGroup'?28:height},0);return group;
   }
   const tooltip = svg('title');
   tooltip.textContent = node.name + ' · ' + title(kind);
@@ -449,7 +485,9 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   const scene = svg('g', { 'font-family': 'system-ui, sans-serif' });
   if (!sheet) return scene;
   const parents = new Set([...sheet.nodes.map(node => node.parent).filter(Boolean),
-    ...sheet.nodes.filter(node => node.kind === 'InteractionFrame').map(node => node.id)]);
+    ...sheet.nodes.filter(node => ['InteractionFrame','SequenceGroup'].includes(node.kind)).map(node => node.id)]);
+  const collapsed=sheet.nodes.filter(n=>n.details?.sequence?.statement==='expandable+').map(n=>n.details.sequence);
+  const hidden=item=>collapsed.some(frame=>+item.details?.sequence?.line>+frame.line && +item.details?.sequence?.line<+frame.end);
   const byParent = new Map();
   for (const node of sheet.nodes) {
     if (!byParent.has(node.parent ?? null)) byParent.set(node.parent ?? null, []);
@@ -457,7 +495,7 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   }
   for (const list of byParent.values()) list.sort((a, b) => (a.details?.z ?? 0) - (b.details?.z ?? 0));
   const nodeIndex = new Map(sheet.nodes.map(node => [node.id, node]));
-  const draw = node => drawNode(node, sheet.appearance, selection.has(node.id), parents.has(node.id), hover === node.id, nodeIndex.get(node.parent));
+  const draw = node => {const group=drawNode(node,sheet.appearance,selection.has(node.id),parents.has(node.id),hover===node.id,nodeIndex.get(node.parent));if(node.family==='sequence')decorateSequence(group,node);return group};
   const stack = [...(byParent.get(null) ?? [])].reverse();
   const ordered = [];
   const seen = new Set();
@@ -472,8 +510,9 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   // Parents paint before descendants. Peer branches retain their stacking order.
   const containers=new Map();
   for (const node of ordered) {
+    if(hidden(node)&&!lifeline(node))continue;
     const group=containers.get(node.parent)??scene;
-    const shape=draw(node);
+    const shape=draw(node.details?.sequence?.statement==='expandable+'?{...node,height:36}:node);
     group.append(shape);
     if(sheet.appearance.typeNames && notation(node.family)==='archimate'){
       const outside=node.kind.endsWith('Junction')||node.width<64;
@@ -495,6 +534,7 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   }
   const edgeReferences = new Set(sheet.links.flatMap(link => [link.source, link.target]));
   for (const [index, link] of sheet.links.entries()) {
+    if(hidden(link))continue;
     const layout = (layouts ??= edgeLayouts(sheet)).get(link.id);
     if (!layout) continue;
     const { from, to, points, sequenceIndex, offset } = layout;
@@ -600,7 +640,7 @@ function fitContents(sheet, roots) {
     const sideHeader=swimlane && drawioAttributes(node).horizontal!=='1';
     if((style.orientation??(sideHeader?'vertical':'horizontal'))==='vertical')[width,height]=[height,width];
     if(node.family==='event'||node.family==='gateway'||node.kind.endsWith('Junction'))width=height=Math.max(width,height,48);
-    if(['Lifeline','SequenceActor','Activation'].includes(node.kind))height=Math.max(height,node.height);
+    if(participant(node))height=Math.max(height,node.height);
     if(items.length){
       const ordered=[...items].sort((a,b)=>a.y-b.y||a.x-b.x);
       ordered.forEach(resize);
@@ -758,7 +798,7 @@ export function arrange(sheet, selection, command, layerOrder) {
       groupPositions(nodes, rows, command === 'layers-columns', command === 'layers-compact' ? Math.max(gridStep,spacing*.5) : spacing, place);
     }
   } else if (command === 'sequence') {
-    const participants = nodes.filter(node => ['Lifeline', 'SequenceActor'].includes(node.kind)).sort((a, b) => a.x - b.x);
+    const participants = nodes.filter(node => lifeline(node)).sort((a, b) => a.x - b.x);
     if (participants.length < 2) return false;
     const position = bounds(participants);
     let x = position.x;
@@ -818,6 +858,7 @@ export function publicationScene(original) {
 }
 
 export async function png(sheet) {
+  if(sheet.nodes.some(n=>n.kind==='SequenceIcon'))await loadSequenceIcons();
   const {frame,scene}=publicationScene(sheet);
   const padding = 85;
   const width = Math.ceil(frame.width + padding * 2), height = Math.ceil(frame.height + padding * 2);

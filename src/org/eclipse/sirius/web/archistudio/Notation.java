@@ -26,7 +26,7 @@ final class Notation {
         new Group("BPMN · Events", "event", "#e7f7f4", "#25877b", eventTypes()),
         new Group("BPMN · Gateways", "gateway", "#fff4dc", "#b47a25", "ExclusiveGateway ParallelGateway InclusiveGateway EventBasedGateway ExclusiveEventBasedGateway ParallelEventBasedGateway ComplexGateway"),
         new Group("BPMN · Participants & Data", "participant", "#f0edff", "#7765bf", "Pool BlackBoxPool Lane DataObjectReference CollectionDataObject DataStoreReference DataInput DataOutput Message TextAnnotation Group Conversation SubConversation CallConversation"),
-        new Group("Sequence · UML", "sequence", "#cddaff", "#405d9d", "Lifeline SequenceActor Activation InteractionFrame SequenceNote"),
+        new Group("Sequence · UML", "sequence", "#cddaff", "#405d9d", "Lifeline SequenceActor SequenceRounded SequenceBoundary SequenceControl SequenceEntity SequenceDatabase SequenceIcon SequenceGate Activation InteractionFrame SequenceNote SequenceBranch SequenceBox SequenceReference SequenceDivider SequenceGroup SequenceLifetime"),
         new Group("Draw.io · Free shapes", "free", "#edf2fb", "#5c6f8d",
             "Rectangle RoundedRectangle Ellipse Diamond Triangle Hexagon Parallelogram Cylinder Document Text GroupFrame ImageShape"),
         new Group("Primitives · Diagram annotations", "annotation", "#ffffff", "#5c6f8d", ANNOTATIONS)
@@ -89,6 +89,7 @@ final class Notation {
     );
     static final List<String> BPMN_LINKS = List.of("SequenceFlow", "ConditionalSequenceFlow", "DefaultSequenceFlow", "MessageFlow", "DataAssociation", "ConversationLink");
 
+    static final Set<String> SEQUENCE_PARTICIPANTS = Set.of("Lifeline","SequenceActor","SequenceRounded","SequenceBoundary","SequenceControl","SequenceEntity","SequenceDatabase","SequenceIcon","SequenceGate","Activation");
     static final List<String> SEQUENCE_LINKS = List.of("SynchronousMessage", "AsynchronousMessage", "ReturnMessage", "CreateMessage", "DestroyMessage");
 
     private static List<String> eventTypes() {

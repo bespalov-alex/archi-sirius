@@ -2,15 +2,15 @@
   "format": "archi-sirius-project",
   "version": 3,
   "project": "327b8e57-f0db-55ee-9dba-09580cdedfcc",
-  "name": "Clay cup marketplace",
-  "description": "A small ceramics shop publishes its catalogue, sells through a marketplace and handles Stripe payments and fulfilment.",
+  "name": "Глиняные чашки (диаграммы последовательности)",
+  "description": "Четыре диаграммы последовательности для каталога, заказов, оплаты Stripe и доставки.",
   "revision": 0,
   "files": [
     {
       "role": "model",
       "id": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
-      "name": "Clay cup marketplace",
-      "path": "models/Clay cup marketplace/Model.archisirius"
+      "name": "Продажа керамики",
+      "path": "models/Продажа керамики/Model.archisirius"
     }
   ],
   "library": {},

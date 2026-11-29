@@ -54,6 +54,8 @@ Start contract imports with a preview of differences. Store the source document 
 
 ## Systems, services and business coverage
 
+The current design proposal places inventory and project-owned references in separate stores. It includes ER diagrams, physical hosts, lifecycle history and offline snapshots. [Catalog design](system-catalog-design.md)
+
 A system is an operated product with an owner and lifecycle. A business service has consumers and an expected outcome. An application service has a provider, operations, contracts and consumers. A SOAP port and REST API can expose the same application service. These identities allow service inventory by purpose and interface inventory by access method.
 
 | Record area | Fields and rules |

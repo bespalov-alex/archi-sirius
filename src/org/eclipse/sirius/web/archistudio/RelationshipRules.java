@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class RelationshipRules {
     private static final Set<String> BPMN_DATA = Set.of("DataObjectReference", "CollectionDataObject", "DataStoreReference", "DataInput", "DataOutput");
     private static final Set<String> BPMN_SCOPE = Set.of("Pool", "BlackBoxPool", "Lane", "Group", "TextAnnotation", "Message", "Conversation", "SubConversation", "CallConversation");
-    private static final Set<String> SEQUENCE_PARTICIPANTS = Set.of("Lifeline", "SequenceActor", "Activation");
+
     final JsonNode matrix;
     final JsonNode fourRows;
 
@@ -76,7 +76,7 @@ final class RelationshipRules {
             return types;
         }
         if ("sequence".equals(from)) {
-            return SEQUENCE_PARTICIPANTS.contains(source.kind()) && SEQUENCE_PARTICIPANTS.contains(target.kind())
+            return Notation.SEQUENCE_PARTICIPANTS.contains(source.kind()) && Notation.SEQUENCE_PARTICIPANTS.contains(target.kind())
                 ? Set.copyOf(Notation.SEQUENCE_LINKS) : Set.of("Association");
         }
         if ("bpmn".equals(from)) return bpmn(source, target, nodes);

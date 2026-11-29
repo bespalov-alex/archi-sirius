@@ -1,3 +1,7 @@
+# Archi Sirius 0.15.0
+
+Edit sequence diagrams as source or as diagram objects, exchange editable UML cells with draw.io, and copy a view as PNG. The five Library projects have Russian names and content, with distinct scenarios in the mining, marketplace and weather views. [Sequence language coverage and limitations](sequence-compatibility.md)
+
 # Archi Sirius 0.14.0
 
 Library opens five independent, editable project examples. Document categories start collapsed and keep language-independent identifiers. The Russian name for ADR is «Реестр решений». The standalone system catalog and its database table have been retired. Project archives retain authored model properties and documents.

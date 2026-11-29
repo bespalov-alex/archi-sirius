@@ -1,0 +1,851 @@
+{
+  "format": "archi-sirius",
+  "version": 2,
+  "models": [
+    {
+      "id": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "name": "Наблюдения за погодой",
+      "notations": {
+        "archimate": "4"
+      },
+      "objects": {
+        "element/0892f126-a77f-5f14-9337-cd495b582923": {
+          "kind": "RoundedRectangle",
+          "family": "free",
+          "name": "Осмотреть школьный двор",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea": {
+          "kind": "Diamond",
+          "family": "free",
+          "name": "Есть тень и открытый участок?",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/6d29e19d-14a1-5f61-95b8-1ab5b68f24f2": {
+          "kind": "Document",
+          "family": "free",
+          "name": "Паспорт площадки",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d": {
+          "kind": "Rectangle",
+          "family": "free",
+          "name": "Сравнить с запасной площадкой",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/90fcbdf4-9879-5a82-b7f3-2c76cd996ffc": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "90fcbdf4-9879-5a82-b7f3-2c76cd996ffc",
+          "details": {},
+          "sourceObject": "element/0892f126-a77f-5f14-9337-cd495b582923",
+          "targetObject": "element/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea"
+        },
+        "relationship/9d8f1bb1-56f7-560a-ba01-456b85f0c108": {
+          "kind": "Flow",
+          "name": "Да",
+          "documentation": "",
+          "externalId": "9d8f1bb1-56f7-560a-ba01-456b85f0c108",
+          "details": {},
+          "sourceObject": "element/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea",
+          "targetObject": "element/6d29e19d-14a1-5f61-95b8-1ab5b68f24f2"
+        },
+        "relationship/fdab6068-4f0f-5605-95c8-fee316bc8d9e": {
+          "kind": "Flow",
+          "name": "Нет",
+          "documentation": "",
+          "externalId": "fdab6068-4f0f-5605-95c8-fee316bc8d9e",
+          "details": {},
+          "sourceObject": "element/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea",
+          "targetObject": "element/efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d"
+        },
+        "relationship/5e398280-66f1-5acc-a750-f5d004ee64f8": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "5e398280-66f1-5acc-a750-f5d004ee64f8",
+          "details": {},
+          "sourceObject": "element/efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d",
+          "targetObject": "element/0892f126-a77f-5f14-9337-cd495b582923"
+        },
+        "element/63a0e71a-06da-5fb9-a1c8-72badfe0ca36": {
+          "kind": "Ellipse",
+          "family": "free",
+          "name": "Начало наблюдения",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/d31e8f8c-df54-5f3c-a262-c67adce3d4cc": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Температура воздуха, °С",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/8b73661f-6054-5ba2-98a3-9094208805d8": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Осадки за сутки, мм",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/db16f478-ec72-5322-b999-3aa86412c4df": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Облачность в баллах",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/19105ff5-1e58-5b23-bfe0-edf7aba2254a": {
+          "kind": "Cylinder",
+          "family": "free",
+          "name": "Журнал наблюдений",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/fe901ea5-9aa8-583c-921c-b28b60bd9167": {
+          "kind": "Document",
+          "family": "free",
+          "name": "Сводка дня",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/1980d67a-96a3-5185-955a-49d29178bad8": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "1980d67a-96a3-5185-955a-49d29178bad8",
+          "details": {},
+          "sourceObject": "element/63a0e71a-06da-5fb9-a1c8-72badfe0ca36",
+          "targetObject": "element/d31e8f8c-df54-5f3c-a262-c67adce3d4cc"
+        },
+        "relationship/6e44fa87-2c8b-5997-bb19-f20e3e99698f": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "6e44fa87-2c8b-5997-bb19-f20e3e99698f",
+          "details": {},
+          "sourceObject": "element/63a0e71a-06da-5fb9-a1c8-72badfe0ca36",
+          "targetObject": "element/8b73661f-6054-5ba2-98a3-9094208805d8"
+        },
+        "relationship/30408fd0-dcf8-56cc-a7d8-4ae36edf7592": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "30408fd0-dcf8-56cc-a7d8-4ae36edf7592",
+          "details": {},
+          "sourceObject": "element/63a0e71a-06da-5fb9-a1c8-72badfe0ca36",
+          "targetObject": "element/db16f478-ec72-5322-b999-3aa86412c4df"
+        },
+        "relationship/e2e2ca9f-c4ec-5aae-9c94-5d2b04cc4363": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "e2e2ca9f-c4ec-5aae-9c94-5d2b04cc4363",
+          "details": {},
+          "sourceObject": "element/d31e8f8c-df54-5f3c-a262-c67adce3d4cc",
+          "targetObject": "element/19105ff5-1e58-5b23-bfe0-edf7aba2254a"
+        },
+        "relationship/1562348e-d5de-59f2-a63e-aab242e33b37": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "1562348e-d5de-59f2-a63e-aab242e33b37",
+          "details": {},
+          "sourceObject": "element/8b73661f-6054-5ba2-98a3-9094208805d8",
+          "targetObject": "element/19105ff5-1e58-5b23-bfe0-edf7aba2254a"
+        },
+        "relationship/c57e2dd5-c96c-5c75-85ea-9c24caef0bcc": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "c57e2dd5-c96c-5c75-85ea-9c24caef0bcc",
+          "details": {},
+          "sourceObject": "element/db16f478-ec72-5322-b999-3aa86412c4df",
+          "targetObject": "element/19105ff5-1e58-5b23-bfe0-edf7aba2254a"
+        },
+        "relationship/245f5a9d-83d9-5b2a-88c9-b74ef1026921": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "245f5a9d-83d9-5b2a-88c9-b74ef1026921",
+          "details": {},
+          "sourceObject": "element/19105ff5-1e58-5b23-bfe0-edf7aba2254a",
+          "targetObject": "element/fe901ea5-9aa8-583c-921c-b28b60bd9167"
+        },
+        "element/99eb85a7-20e0-5de0-aa2d-45d631df1ba5": {
+          "kind": "Cylinder",
+          "family": "free",
+          "name": "Записи за июль",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/ac50de32-14e1-559b-8d4a-d080d4f949c6": {
+          "kind": "Rectangle",
+          "family": "free",
+          "name": "Рассчитать среднюю температуру",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/fdc8a374-eb21-50f5-b1b5-362fa13d828a": {
+          "kind": "Document",
+          "family": "free",
+          "name": "График по неделям",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/56be1650-2459-56f1-aafc-3111faebf83f": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "56be1650-2459-56f1-aafc-3111faebf83f",
+          "details": {},
+          "sourceObject": "element/99eb85a7-20e0-5de0-aa2d-45d631df1ba5",
+          "targetObject": "element/ac50de32-14e1-559b-8d4a-d080d4f949c6"
+        },
+        "relationship/aac629f7-6a0e-5003-a6c9-d1b1e20957b7": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "aac629f7-6a0e-5003-a6c9-d1b1e20957b7",
+          "details": {},
+          "sourceObject": "element/ac50de32-14e1-559b-8d4a-d080d4f949c6",
+          "targetObject": "element/fdc8a374-eb21-50f5-b1b5-362fa13d828a"
+        },
+        "element/e58a9d9c-2741-5390-b6c6-b4652bc505a0": {
+          "kind": "Document",
+          "family": "free",
+          "name": "График температуры",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/6ff8fcfc-166e-56ff-a67d-18967c3e1e73": {
+          "kind": "Document",
+          "family": "free",
+          "name": "Календарь дождей",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/2cc87b0c-bfd7-543e-b5f1-f39509f0589b": {
+          "kind": "Rectangle",
+          "family": "free",
+          "name": "Сопоставить пики и ливни",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/08a298d1-cf07-5215-8787-a37ad27ec6f0": {
+          "kind": "Diamond",
+          "family": "free",
+          "name": "Есть наблюдения в подтверждение?",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/ff5c1ee2-e5a0-5cd7-860f-e7cf09c77a94": {
+          "kind": "RoundedRectangle",
+          "family": "free",
+          "name": "Представить вывод классу",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/71c7ec89-3d16-5252-8abf-353efb14b0ce": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Добавить фото и записи",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/bd73a254-8c27-54a6-bf4a-f132dc420d18": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "bd73a254-8c27-54a6-bf4a-f132dc420d18",
+          "details": {},
+          "sourceObject": "element/e58a9d9c-2741-5390-b6c6-b4652bc505a0",
+          "targetObject": "element/2cc87b0c-bfd7-543e-b5f1-f39509f0589b"
+        },
+        "relationship/8fa46216-71b3-5a70-9385-c30a9dcb3267": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "8fa46216-71b3-5a70-9385-c30a9dcb3267",
+          "details": {},
+          "sourceObject": "element/6ff8fcfc-166e-56ff-a67d-18967c3e1e73",
+          "targetObject": "element/2cc87b0c-bfd7-543e-b5f1-f39509f0589b"
+        },
+        "relationship/9518bf90-b25d-5358-b0ee-e68ba908a76f": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "9518bf90-b25d-5358-b0ee-e68ba908a76f",
+          "details": {},
+          "sourceObject": "element/2cc87b0c-bfd7-543e-b5f1-f39509f0589b",
+          "targetObject": "element/08a298d1-cf07-5215-8787-a37ad27ec6f0"
+        },
+        "relationship/255ca0ce-c8a9-5dd2-9ca7-4274968db6ed": {
+          "kind": "Flow",
+          "name": "Да",
+          "documentation": "",
+          "externalId": "255ca0ce-c8a9-5dd2-9ca7-4274968db6ed",
+          "details": {},
+          "sourceObject": "element/08a298d1-cf07-5215-8787-a37ad27ec6f0",
+          "targetObject": "element/ff5c1ee2-e5a0-5cd7-860f-e7cf09c77a94"
+        },
+        "relationship/8c41f58f-2c9e-5cd3-ad8f-b538a4f51239": {
+          "kind": "Flow",
+          "name": "Нужно уточнение",
+          "documentation": "",
+          "externalId": "8c41f58f-2c9e-5cd3-ad8f-b538a4f51239",
+          "details": {},
+          "sourceObject": "element/08a298d1-cf07-5215-8787-a37ad27ec6f0",
+          "targetObject": "element/71c7ec89-3d16-5252-8abf-353efb14b0ce"
+        },
+        "relationship/ae8846a4-c6d2-5b89-aa03-4a1a83baa06d": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "ae8846a4-c6d2-5b89-aa03-4a1a83baa06d",
+          "details": {},
+          "sourceObject": "element/71c7ec89-3d16-5252-8abf-353efb14b0ce",
+          "targetObject": "element/2cc87b0c-bfd7-543e-b5f1-f39509f0589b"
+        }
+      },
+      "views": [
+        {
+          "id": "2e8367f5-6a21-5bfc-a577-6860db76072e",
+          "name": "01 · Выбор площадки",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "14fc2291-2a7b-5fd3-87c6-b0c56189603f",
+              "parent": null,
+              "x": 32,
+              "y": 64,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "0892f126-a77f-5f14-9337-cd495b582923",
+              "details": {},
+              "object": "element/0892f126-a77f-5f14-9337-cd495b582923"
+            },
+            {
+              "id": "d3ec9e47-bc49-5c84-b26e-7acd9de05a66",
+              "parent": null,
+              "x": 256,
+              "y": 64,
+              "width": 172,
+              "height": 96,
+              "presentation": "",
+              "style": null,
+              "concept": "e1cecd8b-fcc5-58f1-8076-49b20d8d9dea",
+              "details": {},
+              "object": "element/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea"
+            },
+            {
+              "id": "b44a0e00-aba7-5d1a-9726-af686479a8a7",
+              "parent": null,
+              "x": 512,
+              "y": 64,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "6d29e19d-14a1-5f61-95b8-1ab5b68f24f2",
+              "details": {},
+              "object": "element/6d29e19d-14a1-5f61-95b8-1ab5b68f24f2"
+            },
+            {
+              "id": "b434e4c6-c411-5ff3-9fb1-a020c1a1f0e1",
+              "parent": null,
+              "x": 256,
+              "y": 248,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d",
+              "details": {},
+              "object": "element/efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d"
+            }
+          ],
+          "links": [
+            {
+              "id": "e422afc3-e443-57f0-acb6-c337766fde6d",
+              "source": "14fc2291-2a7b-5fd3-87c6-b0c56189603f",
+              "target": "d3ec9e47-bc49-5c84-b26e-7acd9de05a66",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/90fcbdf4-9879-5a82-b7f3-2c76cd996ffc"
+            },
+            {
+              "id": "f9d7e980-5658-5c4f-8afe-758edfb2dbb2",
+              "source": "d3ec9e47-bc49-5c84-b26e-7acd9de05a66",
+              "target": "b44a0e00-aba7-5d1a-9726-af686479a8a7",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/9d8f1bb1-56f7-560a-ba01-456b85f0c108"
+            },
+            {
+              "id": "a3e44835-8601-59ad-8a6e-11e4c8c3daa5",
+              "source": "d3ec9e47-bc49-5c84-b26e-7acd9de05a66",
+              "target": "b434e4c6-c411-5ff3-9fb1-a020c1a1f0e1",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/fdab6068-4f0f-5605-95c8-fee316bc8d9e"
+            },
+            {
+              "id": "1b63f22b-fcc9-555b-b7b0-38206eedb1c3",
+              "source": "b434e4c6-c411-5ff3-9fb1-a020c1a1f0e1",
+              "target": "14fc2291-2a7b-5fd3-87c6-b0c56189603f",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/5e398280-66f1-5acc-a750-f5d004ee64f8"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "98654d20-f3ce-59fa-8b08-1a8430029445",
+          "name": "02 · Утренняя запись",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "b02d067f-63c6-57e6-958f-4fd8460800a1",
+              "parent": null,
+              "x": 32,
+              "y": 144,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "63a0e71a-06da-5fb9-a1c8-72badfe0ca36",
+              "details": {},
+              "object": "element/63a0e71a-06da-5fb9-a1c8-72badfe0ca36"
+            },
+            {
+              "id": "aef2364b-5431-5726-b8bb-e8179a8b905c",
+              "parent": null,
+              "x": 272,
+              "y": 32,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "d31e8f8c-df54-5f3c-a262-c67adce3d4cc",
+              "details": {},
+              "object": "element/d31e8f8c-df54-5f3c-a262-c67adce3d4cc"
+            },
+            {
+              "id": "60ecacbb-76aa-5ab0-936c-51fb805ce0fe",
+              "parent": null,
+              "x": 272,
+              "y": 144,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "8b73661f-6054-5ba2-98a3-9094208805d8",
+              "details": {},
+              "object": "element/8b73661f-6054-5ba2-98a3-9094208805d8"
+            },
+            {
+              "id": "023d6b83-cc11-5db7-9336-1c68308a3ebc",
+              "parent": null,
+              "x": 272,
+              "y": 256,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "db16f478-ec72-5322-b999-3aa86412c4df",
+              "details": {},
+              "object": "element/db16f478-ec72-5322-b999-3aa86412c4df"
+            },
+            {
+              "id": "498e8135-837e-5173-923f-3a4ecbdd5607",
+              "parent": null,
+              "x": 560,
+              "y": 144,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "19105ff5-1e58-5b23-bfe0-edf7aba2254a",
+              "details": {},
+              "object": "element/19105ff5-1e58-5b23-bfe0-edf7aba2254a"
+            },
+            {
+              "id": "8ca519b0-f921-57a8-b0c9-e26453a8b6fa",
+              "parent": null,
+              "x": 800,
+              "y": 144,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "fe901ea5-9aa8-583c-921c-b28b60bd9167",
+              "details": {},
+              "object": "element/fe901ea5-9aa8-583c-921c-b28b60bd9167"
+            }
+          ],
+          "links": [
+            {
+              "id": "7ce53171-9def-5dac-86be-8a2868546930",
+              "source": "b02d067f-63c6-57e6-958f-4fd8460800a1",
+              "target": "aef2364b-5431-5726-b8bb-e8179a8b905c",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/1980d67a-96a3-5185-955a-49d29178bad8"
+            },
+            {
+              "id": "a34db45c-22f1-5b84-90e2-41b32317caca",
+              "source": "b02d067f-63c6-57e6-958f-4fd8460800a1",
+              "target": "60ecacbb-76aa-5ab0-936c-51fb805ce0fe",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/6e44fa87-2c8b-5997-bb19-f20e3e99698f"
+            },
+            {
+              "id": "a6963f33-cb6d-5ef8-aff0-054c47853f23",
+              "source": "b02d067f-63c6-57e6-958f-4fd8460800a1",
+              "target": "023d6b83-cc11-5db7-9336-1c68308a3ebc",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/30408fd0-dcf8-56cc-a7d8-4ae36edf7592"
+            },
+            {
+              "id": "8d600482-e681-5aee-acc5-50b9106195f6",
+              "source": "aef2364b-5431-5726-b8bb-e8179a8b905c",
+              "target": "498e8135-837e-5173-923f-3a4ecbdd5607",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/e2e2ca9f-c4ec-5aae-9c94-5d2b04cc4363"
+            },
+            {
+              "id": "fda8c23f-377d-5118-9922-a83eb42781ed",
+              "source": "60ecacbb-76aa-5ab0-936c-51fb805ce0fe",
+              "target": "498e8135-837e-5173-923f-3a4ecbdd5607",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/1562348e-d5de-59f2-a63e-aab242e33b37"
+            },
+            {
+              "id": "ce20dbc0-da10-5b00-8f14-4f7a49fe7cb6",
+              "source": "023d6b83-cc11-5db7-9336-1c68308a3ebc",
+              "target": "498e8135-837e-5173-923f-3a4ecbdd5607",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/c57e2dd5-c96c-5c75-85ea-9c24caef0bcc"
+            },
+            {
+              "id": "4e3c34f4-0542-58e4-a283-44eef571957e",
+              "source": "498e8135-837e-5173-923f-3a4ecbdd5607",
+              "target": "8ca519b0-f921-57a8-b0c9-e26453a8b6fa",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/245f5a9d-83d9-5b2a-88c9-b74ef1026921"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "b62fb0fd-6321-55b4-acd6-4935cc181c6e",
+          "name": "03 · Анализ летней жары",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "33f70995-f13f-5f51-a0c2-c8629ab2e9f5",
+              "parent": null,
+              "x": 32,
+              "y": 72,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "99eb85a7-20e0-5de0-aa2d-45d631df1ba5",
+              "details": {},
+              "object": "element/99eb85a7-20e0-5de0-aa2d-45d631df1ba5"
+            },
+            {
+              "id": "ee83d0b8-ca6e-5425-baee-aeae7e10a6a4",
+              "parent": null,
+              "x": 280,
+              "y": 72,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "ac50de32-14e1-559b-8d4a-d080d4f949c6",
+              "details": {},
+              "object": "element/ac50de32-14e1-559b-8d4a-d080d4f949c6"
+            },
+            {
+              "id": "8110eac5-61a4-5ce0-97c7-003ec45a08b4",
+              "parent": null,
+              "x": 528,
+              "y": 72,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "fdc8a374-eb21-50f5-b1b5-362fa13d828a",
+              "details": {},
+              "object": "element/fdc8a374-eb21-50f5-b1b5-362fa13d828a"
+            }
+          ],
+          "links": [
+            {
+              "id": "0b544689-ea82-57fa-99ec-03a6f5be6f6f",
+              "source": "33f70995-f13f-5f51-a0c2-c8629ab2e9f5",
+              "target": "ee83d0b8-ca6e-5425-baee-aeae7e10a6a4",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/56be1650-2459-56f1-aafc-3111faebf83f"
+            },
+            {
+              "id": "2b8a5744-3642-5831-bc8d-e848b4edfe70",
+              "source": "ee83d0b8-ca6e-5425-baee-aeae7e10a6a4",
+              "target": "8110eac5-61a4-5ce0-97c7-003ec45a08b4",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/aac629f7-6a0e-5003-a6c9-d1b1e20957b7"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "0c80a269-c084-50ac-bc59-df595ae989d3",
+          "name": "04 · Школьная презентация",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "3cb5cf25-2737-54db-acfa-b8560c8ccd3f",
+              "parent": null,
+              "x": 32,
+              "y": 32,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "e58a9d9c-2741-5390-b6c6-b4652bc505a0",
+              "details": {},
+              "object": "element/e58a9d9c-2741-5390-b6c6-b4652bc505a0"
+            },
+            {
+              "id": "9cf6d580-eeb8-5398-ac91-4ae63f9c5c70",
+              "parent": null,
+              "x": 32,
+              "y": 192,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "6ff8fcfc-166e-56ff-a67d-18967c3e1e73",
+              "details": {},
+              "object": "element/6ff8fcfc-166e-56ff-a67d-18967c3e1e73"
+            },
+            {
+              "id": "dbea3e3c-9ae1-553c-9520-3047ea05b8c6",
+              "parent": null,
+              "x": 280,
+              "y": 96,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "2cc87b0c-bfd7-543e-b5f1-f39509f0589b",
+              "details": {},
+              "object": "element/2cc87b0c-bfd7-543e-b5f1-f39509f0589b"
+            },
+            {
+              "id": "7aaeed23-09cd-5ba4-a1b4-f93b04f585d8",
+              "parent": null,
+              "x": 512,
+              "y": 96,
+              "width": 172,
+              "height": 96,
+              "presentation": "",
+              "style": null,
+              "concept": "08a298d1-cf07-5215-8787-a37ad27ec6f0",
+              "details": {},
+              "object": "element/08a298d1-cf07-5215-8787-a37ad27ec6f0"
+            },
+            {
+              "id": "0638ad2a-7d9f-5e30-ba12-0b4ffb7e2892",
+              "parent": null,
+              "x": 760,
+              "y": 32,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "ff5c1ee2-e5a0-5cd7-860f-e7cf09c77a94",
+              "details": {},
+              "object": "element/ff5c1ee2-e5a0-5cd7-860f-e7cf09c77a94"
+            },
+            {
+              "id": "5ae4dad8-ea16-51a0-bfd5-48cadb8786b7",
+              "parent": null,
+              "x": 760,
+              "y": 216,
+              "width": 172,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "71c7ec89-3d16-5252-8abf-353efb14b0ce",
+              "details": {},
+              "object": "element/71c7ec89-3d16-5252-8abf-353efb14b0ce"
+            }
+          ],
+          "links": [
+            {
+              "id": "0f65214d-17a8-5c51-80d1-ba9cd901984b",
+              "source": "3cb5cf25-2737-54db-acfa-b8560c8ccd3f",
+              "target": "dbea3e3c-9ae1-553c-9520-3047ea05b8c6",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/bd73a254-8c27-54a6-bf4a-f132dc420d18"
+            },
+            {
+              "id": "c601af6f-792c-5175-88d3-44cf4502c69b",
+              "source": "9cf6d580-eeb8-5398-ac91-4ae63f9c5c70",
+              "target": "dbea3e3c-9ae1-553c-9520-3047ea05b8c6",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/8fa46216-71b3-5a70-9385-c30a9dcb3267"
+            },
+            {
+              "id": "741a44cf-6611-59a6-9d99-77198ec45895",
+              "source": "dbea3e3c-9ae1-553c-9520-3047ea05b8c6",
+              "target": "7aaeed23-09cd-5ba4-a1b4-f93b04f585d8",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/9518bf90-b25d-5358-b0ee-e68ba908a76f"
+            },
+            {
+              "id": "aa00e279-8bd5-543b-9ca7-cff2257c6986",
+              "source": "7aaeed23-09cd-5ba4-a1b4-f93b04f585d8",
+              "target": "0638ad2a-7d9f-5e30-ba12-0b4ffb7e2892",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/255ca0ce-c8a9-5dd2-9ca7-4274968db6ed"
+            },
+            {
+              "id": "62a9d6dd-d8b0-5931-bffc-a03f89445801",
+              "source": "7aaeed23-09cd-5ba4-a1b4-f93b04f585d8",
+              "target": "5ae4dad8-ea16-51a0-bfd5-48cadb8786b7",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/8c41f58f-2c9e-5cd3-ad8f-b538a4f51239"
+            },
+            {
+              "id": "4a9ec5c7-7bc2-520e-b2fe-645423db8a74",
+              "source": "5ae4dad8-ea16-51a0-bfd5-48cadb8786b7",
+              "target": "dbea3e3c-9ae1-553c-9520-3047ea05b8c6",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/ae8846a4-c6d2-5b89-aa03-4a1a83baa06d"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        }
+      ],
+      "inventories": []
+    }
+  ]
+}

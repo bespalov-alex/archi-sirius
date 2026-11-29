@@ -155,3 +155,7 @@ Project and model files retain these settings per occurrence. PNG renders the di
 Select a view in Projects or click its background. In **Appearance**, enable **Show ArchiMate element type names** to display localized type names on that view. The default is off. An AND or OR junction’s own caption appears below its circle.
 
 **Library → Examples…** creates an independent working project. Document categories start folded. Open their context menu to create or browse documents. Projects store stable category identifiers `solutions`, `adr` and `standards` and display their titles in the selected interface language.
+
+### Sequence source and clipboard
+
+Open a sequence view and choose **Edit sequence source…** from Edit or the canvas context menu. The view stores the script alongside editable participants, fragments and messages. The Library contains Russian-language example projects. Project titles identify their notations. Right-click the view in Projects or its canvas and choose **Copy view as PNG** to paste an image into a document. [Sequence text and draw.io exchange](sequence-compatibility.md)

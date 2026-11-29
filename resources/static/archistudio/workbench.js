@@ -14,6 +14,7 @@ import {isAnnotation,semanticItems,diagramOnlyIds,addModelRelationships,isInvent
 import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
 import {iconControl} from './icons.js';
 import {setupPanels,refreshPanelLabels,togglePanel,showPanel,resetPanels} from './panels.js';
+import {applySequence,snippets} from './sequence.js';
 import {sequenceText,readSequence,drawioXML} from './interchange.js';
 import { glyph, paletteGroupGlyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
@@ -808,15 +809,28 @@ $('examples').onclick = run(async () => {
   }, t('open'));
 });
 
-async function saveFile(blob, name) {
-  const native = window.webkit?.messageHandlers?.saveExport;
-  if (native) {
-    const data = await new Promise((resolve, reject) => {
+function base64Image(blob){
+  return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result).split(',', 2)[1]);
       reader.onerror = reject;
       reader.readAsDataURL(blob);
     });
+}
+async function copyViewPNG(sheet){
+  const native=window.webkit?.messageHandlers?.copyPNG;
+  if(native)await native.postMessage({data:await base64Image(await png(sheet))});
+  else{
+    if(!window.ClipboardItem || !navigator.clipboard?.write)throw new Error(t('clipboard.png.unavailable'));
+    try{await navigator.clipboard.write([new ClipboardItem({'image/png':png(sheet)})])}
+    catch{throw new Error(t('clipboard.png.unavailable'))}
+  }
+  notice(t('copied.view.png'));
+}
+async function saveFile(blob, name) {
+  const native = window.webkit?.messageHandlers?.saveExport;
+  if (native) {
+    const data=await base64Image(blob);
     return native.postMessage({ name, data });
   }
   const url = URL.createObjectURL(blob);
@@ -1155,7 +1169,7 @@ function renderDiagramList() {
       }, { 'aria-current': String(sheet.id === state.sheet?.id), title: sheet.name, 'data-view': sheet.id, draggable: 'true' });
       view.prepend(treeIcon('view'));
       view.oncontextmenu=e=>{e.preventDefault();const docs=(documentsByProject.get(state.project.id)??[]).filter(d=>d.views?.some(v=>v.id===sheet.id)||d.scopeViews?.includes(sheet.id));
-        openTreeMenu(e,[...(docs.length?[contextSubmenu(t('used.in.documents'),docs.map(d=>contextAction(d.title,run(()=>openDocuments(libraryApi,d.section,d.id)))))]:[]),contextAction(t('delete.view'),()=>deleteView(sheet),sheet.readOnly)])};
+        openTreeMenu(e,[contextAction(t('copy.view.png'),run(()=>copyViewPNG(draftTarget(sheet)))),...(docs.length?[contextSubmenu(t('used.in.documents'),docs.map(d=>contextAction(d.title,run(()=>openDocuments(libraryApi,d.section,d.id)))))]:[]),contextAction(t('delete.view'),()=>deleteView(sheet),sheet.readOnly)])};
       view.ondragover=event=>{
         if(!sheet.readOnly && event.dataTransfer.types.includes(CONCEPT_DRAG)){event.preventDefault();event.dataTransfer.dropEffect='copy'}
       };
@@ -3163,6 +3177,14 @@ canvas.oncontextmenu = event => {
   const entries = [];
   const selectedNodes=[...selection].map(entity).filter(n=>n?.family);
   const selectedConcepts=[...new Set(selectedNodes.filter(n=>!isAnnotation(n)).map(n=>n.concept))];
+  const frame=object&&entity(object),statement=frame?.details?.sequence?.statement;
+  if(statement?.startsWith('expandable'))entries.push(contextAction(t(statement==='expandable+'?'sequence.expand':'sequence.collapse'),()=>{
+    const data=frame.details.sequence,source=sequenceText(state.sheet);
+    const lines=source.split(/\r\n|\r|\n/),at=Number(data.line);
+    const next=statement==='expandable+'?'expandable-':'expandable+';
+    lines[at]=lines[at].replace(/^([ \t]*)expandable[+-]?/i,'$1'+next);
+    state.sheet=applySequence(state.sheet,lines.join(source.match(/\r\n|\r|\n/)?.[0]??'\n'));changed();render();
+  },!edit));
   if (object) entries.push(contextAction(t('rename'), () => renameOnCanvas(object), !edit));
   if (nodes.length) {
     if(entries.length)entries.push(html('hr'));
@@ -3200,7 +3222,7 @@ canvas.oncontextmenu = event => {
   if(link && !nodes.length && object)entries.push(html('hr'),contextAction(t('clear.bends.in.diagram'), () => resetRoutes(true), !edit));
   entries.push(html('hr'),
     contextAction(selection.size===1 && object?t('delete.arg0', link?t('relationship').toLowerCase():t('element').toLowerCase()):t('delete.selection'), removeSelection, !edit || !selection.size),
-    html('hr'),contextAction(t('fit.diagram.to.window'), fit));
+    html('hr'),contextAction(t('copy.view.png'),run(()=>copyViewPNG(state.sheet))),contextAction(t('sequence.edit'),editSequence,!edit),contextAction(t('fit.diagram.to.window'), fit));
   openTreeMenu(event,entries);
   renderSelection();
 };
@@ -3417,6 +3439,17 @@ function pick(title, options, initial, action) {
   const control=select(options,initial??options[0][0],'choice');
   showDialog(title,[field(t('selection'),control)],v=>action(v.get('choice')),t('choose'));
 }
+function editSequence(){
+  if(!canEdit())return;
+  const sheet=state.sheet;
+  const area=html('textarea',sequenceText(sheet),{name:'sequence-source',rows:20,spellcheck:'false',class:'sequence-source',maxlength:3000000});
+  const choices=select([['',t('sequence.syntax')],...snippets.map((s,i)=>[String(i),s.split('\n')[0]])],'','sequence-insert');
+  choices.onchange=()=>{if(choices.value==='')return;area.setRangeText(snippets[+choices.value]+'\n',area.selectionStart,area.selectionEnd,'end');choices.value='';area.focus()};
+  showDialog(t('sequence.source'),[field(t('sequence.syntax'),choices),area],()=>{
+    if(state.sheet?.id!==sheet.id)return;
+    state.sheet=applySequence(sheet,area.value);selection.clear();changed();render();
+  },t('sequence.apply'));area.focus();
+}
 function exportView(format) {
   if(format==='archimate'||format==='archi'){
     const sheets=modelViews(inspectedTree?.model??state.sheet?.modelId??inspectedModel).map(draftTarget);
@@ -3468,6 +3501,7 @@ window.studioCommand=run(async command=>{
   if(['copy','cut','paste','all'].includes(command)&&editingText(document.activeElement)){
     document.execCommand(command==='all'?'selectAll':command);return;
   }
+  if(command==='sequence-source')return editSequence();
   if(command==='close-project')return closeProject();
   if(['save-changes','vault-save','file-save'].includes(command)&&draftEditors.size){
     if(command==='file-save')return saveFileProject();
@@ -3749,3 +3783,5 @@ run(async () => {
   render();
   await setupMenus();fit();
 })();
+
+document.addEventListener('sequenceicons',()=>{if(state.sheet){renderCanvas();renderNavigator()}});

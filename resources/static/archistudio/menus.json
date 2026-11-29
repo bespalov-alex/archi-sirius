@@ -48,7 +48,9 @@
     ["paste.independent.clone", "paste-clone", "V"],
     [],
     ["select.all", "all", "a"],
-    ["find.and.replace", "find-element", "f"]
+    ["find.and.replace", "find-element", "f"],
+    [],
+    ["sequence.edit", "sequence-source"]
   ],
   "Library": [
     ["menu.examples", "examples"]

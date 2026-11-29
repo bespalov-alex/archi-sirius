@@ -1,0 +1,797 @@
+{
+  "format": "archi-sirius",
+  "version": 2,
+  "models": [
+    {
+      "id": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "name": "Продажа керамики",
+      "notations": {
+        "archimate": "4"
+      },
+      "objects": {
+        "element/c3718b65-5a21-585c-ad89-dce0a2102a69": {
+          "kind": "SequenceActor",
+          "family": "sequence",
+          "name": "Гончар",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Витрина мастерской",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/11b708b2-75a3-56bf-8697-0c3807e9570a": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Маркетплейс",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/a86e39ec-f6a5-5470-be42-4c33eb28b825": {
+          "kind": "SynchronousMessage",
+          "name": "Загрузить фото и описание глазури",
+          "documentation": "",
+          "externalId": "a86e39ec-f6a5-5470-be42-4c33eb28b825",
+          "details": {},
+          "sourceObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69",
+          "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+        },
+        "relationship/852f3ce7-deaf-57f8-ab2a-f6bb56a46641": {
+          "kind": "AsynchronousMessage",
+          "name": "Опубликовать карточку чашки",
+          "documentation": "",
+          "externalId": "852f3ce7-deaf-57f8-ab2a-f6bb56a46641",
+          "details": {},
+          "sourceObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+          "targetObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+        },
+        "relationship/b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43": {
+          "kind": "ReturnMessage",
+          "name": "Карточка одобрена",
+          "documentation": "",
+          "externalId": "b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43",
+          "details": {},
+          "sourceObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a",
+          "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+        },
+        "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Заказы мастерской",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Склад",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de": {
+          "kind": "SequenceActor",
+          "family": "sequence",
+          "name": "Покупатель",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/d98c95ff-4c5d-55a5-bcb4-95a1db8d6543": {
+          "kind": "AsynchronousMessage",
+          "name": "Передать заказ",
+          "documentation": "",
+          "externalId": "d98c95ff-4c5d-55a5-bcb4-95a1db8d6543",
+          "details": {},
+          "sourceObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a",
+          "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+        },
+        "relationship/8e7f23d7-cc2b-55dc-b770-0a25568910ea": {
+          "kind": "SynchronousMessage",
+          "name": "Зарезервировать остаток",
+          "documentation": "",
+          "externalId": "8e7f23d7-cc2b-55dc-b770-0a25568910ea",
+          "details": {},
+          "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+          "targetObject": "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be"
+        },
+        "relationship/575b34a8-ef9c-5a3c-9c05-39941f12ac6d": {
+          "kind": "ReturnMessage",
+          "name": "Остаток исчерпан",
+          "documentation": "",
+          "externalId": "575b34a8-ef9c-5a3c-9c05-39941f12ac6d",
+          "details": {},
+          "sourceObject": "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be",
+          "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+        },
+        "relationship/952c279d-bc85-5ad9-b21b-5c8365579e78": {
+          "kind": "SynchronousMessage",
+          "name": "Запросить снятие с продажи",
+          "documentation": "",
+          "externalId": "952c279d-bc85-5ad9-b21b-5c8365579e78",
+          "details": {},
+          "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+          "targetObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+        },
+        "relationship/9dc85d64-9cce-5c75-8fd6-2496f567849c": {
+          "kind": "AsynchronousMessage",
+          "name": "Предложить другую глазурь",
+          "documentation": "",
+          "externalId": "9dc85d64-9cce-5c75-8fd6-2496f567849c",
+          "details": {},
+          "sourceObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a",
+          "targetObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+        },
+        "element/18299f68-2552-5b2f-9278-57abb760c316": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Stripe",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/a350821c-f172-5eef-a61d-d121427f389d": {
+          "kind": "SynchronousMessage",
+          "name": "Оформить покупку",
+          "documentation": "",
+          "externalId": "a350821c-f172-5eef-a61d-d121427f389d",
+          "details": {},
+          "sourceObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+          "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+        },
+        "relationship/e221a032-398b-58a5-b15d-b01a7bec52ba": {
+          "kind": "SynchronousMessage",
+          "name": "Создать платёжную сессию",
+          "documentation": "",
+          "externalId": "e221a032-398b-58a5-b15d-b01a7bec52ba",
+          "details": {},
+          "sourceObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+          "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+        },
+        "relationship/6219d797-6650-5da6-8d5a-24261b9ceffb": {
+          "kind": "ReturnMessage",
+          "name": "Адрес страницы оплаты",
+          "documentation": "",
+          "externalId": "6219d797-6650-5da6-8d5a-24261b9ceffb",
+          "details": {},
+          "sourceObject": "element/18299f68-2552-5b2f-9278-57abb760c316",
+          "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+        },
+        "relationship/7a2ada28-a75c-5643-b290-a6d5fd96d3c9": {
+          "kind": "ReturnMessage",
+          "name": "Перейти к оплате",
+          "documentation": "",
+          "externalId": "7a2ada28-a75c-5643-b290-a6d5fd96d3c9",
+          "details": {},
+          "sourceObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+          "targetObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+        },
+        "relationship/fea52607-fcca-55fd-b01b-d586570c56e3": {
+          "kind": "SynchronousMessage",
+          "name": "Подтвердить платёж",
+          "documentation": "",
+          "externalId": "fea52607-fcca-55fd-b01b-d586570c56e3",
+          "details": {},
+          "sourceObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+          "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+        },
+        "relationship/719ce2af-4ba1-5fa0-9512-808914a42048": {
+          "kind": "AsynchronousMessage",
+          "name": "Получена оплата по заказу",
+          "documentation": "",
+          "externalId": "719ce2af-4ba1-5fa0-9512-808914a42048",
+          "details": {},
+          "sourceObject": "element/18299f68-2552-5b2f-9278-57abb760c316",
+          "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+        },
+        "relationship/80e60bfa-c398-5307-a33f-74b4747527b4": {
+          "kind": "SynchronousMessage",
+          "name": "Проверить повторную доставку события",
+          "documentation": "",
+          "externalId": "80e60bfa-c398-5307-a33f-74b4747527b4",
+          "details": {},
+          "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+          "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+        },
+        "relationship/4acda98b-0ec9-56e3-a49c-e61855638c9f": {
+          "kind": "ReturnMessage",
+          "name": "Подтвердить приём",
+          "documentation": "",
+          "externalId": "4acda98b-0ec9-56e3-a49c-e61855638c9f",
+          "details": {},
+          "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+          "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+        },
+        "element/b84e292a-e2f5-57ad-8425-285a0ac3d4df": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Служба доставки",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/51fb8f6e-75fe-54a4-b80e-f6498ca601d5": {
+          "kind": "SequenceNote",
+          "family": "sequence",
+          "name": "Фото и номер отправления сохраняются в претензии",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/9b04e1aa-83ce-5108-a2ef-afe8f2a5a324": {
+          "kind": "SynchronousMessage",
+          "name": "Передать фото повреждения",
+          "documentation": "",
+          "externalId": "9b04e1aa-83ce-5108-a2ef-afe8f2a5a324",
+          "details": {},
+          "sourceObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+          "targetObject": "element/b84e292a-e2f5-57ad-8425-285a0ac3d4df"
+        },
+        "relationship/8bedfa20-274f-57e2-929c-c2b029997f18": {
+          "kind": "AsynchronousMessage",
+          "name": "Открыть претензию",
+          "documentation": "",
+          "externalId": "8bedfa20-274f-57e2-929c-c2b029997f18",
+          "details": {},
+          "sourceObject": "element/b84e292a-e2f5-57ad-8425-285a0ac3d4df",
+          "targetObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69"
+        },
+        "relationship/47d90068-313d-5d99-bc80-03aa73b915d7": {
+          "kind": "AsynchronousMessage",
+          "name": "Предложить замену",
+          "documentation": "",
+          "externalId": "47d90068-313d-5d99-bc80-03aa73b915d7",
+          "details": {},
+          "sourceObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69",
+          "targetObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+        },
+        "relationship/e779fc67-2661-574e-a916-43e1293afde7": {
+          "kind": "ReturnMessage",
+          "name": "Согласовать новую чашку",
+          "documentation": "",
+          "externalId": "e779fc67-2661-574e-a916-43e1293afde7",
+          "details": {},
+          "sourceObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+          "targetObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69"
+        }
+      },
+      "views": [
+        {
+          "id": "dbf77c99-5f40-5f5b-aabe-186e6007e42a",
+          "name": "01 · Публикация коллекции",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "be9f7b32-ecd6-55d0-b1bf-dfc8e7789347",
+              "parent": null,
+              "x": 32,
+              "y": 40,
+              "width": 160,
+              "height": 244,
+              "presentation": "",
+              "style": null,
+              "concept": "c3718b65-5a21-585c-ad89-dce0a2102a69",
+              "details": {},
+              "object": "element/c3718b65-5a21-585c-ad89-dce0a2102a69"
+            },
+            {
+              "id": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+              "parent": null,
+              "x": 280,
+              "y": 40,
+              "width": 160,
+              "height": 244,
+              "presentation": "",
+              "style": null,
+              "concept": "b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+              "details": {},
+              "object": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+            },
+            {
+              "id": "fb464068-7f13-5113-acb8-0678d8f0b5cf",
+              "parent": null,
+              "x": 528,
+              "y": 40,
+              "width": 160,
+              "height": 244,
+              "presentation": "",
+              "style": null,
+              "concept": "11b708b2-75a3-56bf-8697-0c3807e9570a",
+              "details": {},
+              "object": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+            }
+          ],
+          "links": [
+            {
+              "id": "b548b003-4e87-53d5-9276-565b85289c4d",
+              "source": "be9f7b32-ecd6-55d0-b1bf-dfc8e7789347",
+              "target": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 24
+              },
+              "details": {},
+              "object": "relationship/a86e39ec-f6a5-5470-be42-4c33eb28b825"
+            },
+            {
+              "id": "6f19cfde-2d92-5e39-9497-368782eb5bff",
+              "source": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+              "target": "fb464068-7f13-5113-acb8-0678d8f0b5cf",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 72
+              },
+              "details": {},
+              "object": "relationship/852f3ce7-deaf-57f8-ab2a-f6bb56a46641"
+            },
+            {
+              "id": "8d7c4e55-3291-525d-9727-22adc42445e8",
+              "source": "fb464068-7f13-5113-acb8-0678d8f0b5cf",
+              "target": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 120
+              },
+              "details": {},
+              "object": "relationship/b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "51690968-2e8c-5218-a996-6d30efadc1cf",
+          "name": "02 · Продажа последней чашки",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "b35ea957-d259-54fc-af77-2601cc497946",
+              "parent": null,
+              "x": 32,
+              "y": 40,
+              "width": 160,
+              "height": 340,
+              "presentation": "",
+              "style": null,
+              "concept": "11b708b2-75a3-56bf-8697-0c3807e9570a",
+              "details": {},
+              "object": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+            },
+            {
+              "id": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+              "parent": null,
+              "x": 280,
+              "y": 40,
+              "width": 160,
+              "height": 340,
+              "presentation": "",
+              "style": null,
+              "concept": "43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+              "details": {},
+              "object": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+            },
+            {
+              "id": "ee6baf53-9afc-5897-ac26-22a5ead918b3",
+              "parent": null,
+              "x": 528,
+              "y": 40,
+              "width": 160,
+              "height": 340,
+              "presentation": "",
+              "style": null,
+              "concept": "f3fd5b9f-d6af-53ff-8460-556ddf10f9be",
+              "details": {},
+              "object": "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be"
+            },
+            {
+              "id": "3f17de04-a870-57ef-8495-c9661093a874",
+              "parent": null,
+              "x": 776,
+              "y": 40,
+              "width": 160,
+              "height": 340,
+              "presentation": "",
+              "style": null,
+              "concept": "25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+              "details": {},
+              "object": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+            }
+          ],
+          "links": [
+            {
+              "id": "0573b359-6c0f-54f7-bdea-cb9c242007c3",
+              "source": "b35ea957-d259-54fc-af77-2601cc497946",
+              "target": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 24
+              },
+              "details": {},
+              "object": "relationship/d98c95ff-4c5d-55a5-bcb4-95a1db8d6543"
+            },
+            {
+              "id": "b14cbfd5-aa9f-5897-ade6-3c7103980d79",
+              "source": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+              "target": "ee6baf53-9afc-5897-ac26-22a5ead918b3",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 72
+              },
+              "details": {},
+              "object": "relationship/8e7f23d7-cc2b-55dc-b770-0a25568910ea"
+            },
+            {
+              "id": "9dc4d237-2460-5199-ab03-3e9862de3c69",
+              "source": "ee6baf53-9afc-5897-ac26-22a5ead918b3",
+              "target": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 120
+              },
+              "details": {},
+              "object": "relationship/575b34a8-ef9c-5a3c-9c05-39941f12ac6d"
+            },
+            {
+              "id": "6595ceca-3fd7-59b4-8736-6155018c9066",
+              "source": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+              "target": "b35ea957-d259-54fc-af77-2601cc497946",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 168
+              },
+              "details": {},
+              "object": "relationship/952c279d-bc85-5ad9-b21b-5c8365579e78"
+            },
+            {
+              "id": "829b2a52-e624-53d5-a824-47b7ab0f7ebe",
+              "source": "b35ea957-d259-54fc-af77-2601cc497946",
+              "target": "3f17de04-a870-57ef-8495-c9661093a874",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 216
+              },
+              "details": {},
+              "object": "relationship/9dc85d64-9cce-5c75-8fd6-2496f567849c"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "ed14f1a7-2eb9-5bde-85b2-02d156c4a325",
+          "name": "03 · Оплата через Stripe",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+              "parent": null,
+              "x": 32,
+              "y": 40,
+              "width": 160,
+              "height": 484,
+              "presentation": "",
+              "style": null,
+              "concept": "25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+              "details": {},
+              "object": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+            },
+            {
+              "id": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+              "parent": null,
+              "x": 280,
+              "y": 40,
+              "width": 160,
+              "height": 484,
+              "presentation": "",
+              "style": null,
+              "concept": "b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+              "details": {},
+              "object": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+            },
+            {
+              "id": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+              "parent": null,
+              "x": 528,
+              "y": 40,
+              "width": 160,
+              "height": 484,
+              "presentation": "",
+              "style": null,
+              "concept": "18299f68-2552-5b2f-9278-57abb760c316",
+              "details": {},
+              "object": "element/18299f68-2552-5b2f-9278-57abb760c316"
+            },
+            {
+              "id": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+              "parent": null,
+              "x": 776,
+              "y": 40,
+              "width": 160,
+              "height": 484,
+              "presentation": "",
+              "style": null,
+              "concept": "43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+              "details": {},
+              "object": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+            }
+          ],
+          "links": [
+            {
+              "id": "766660a6-09fd-5a0e-ad3f-d8afdabaa4e7",
+              "source": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+              "target": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 24
+              },
+              "details": {},
+              "object": "relationship/a350821c-f172-5eef-a61d-d121427f389d"
+            },
+            {
+              "id": "93eae8d2-b8d4-5f08-b956-5fcfa8ff8095",
+              "source": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+              "target": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 72
+              },
+              "details": {},
+              "object": "relationship/e221a032-398b-58a5-b15d-b01a7bec52ba"
+            },
+            {
+              "id": "4de4e51d-cdd3-5499-a571-eca6b148756f",
+              "source": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+              "target": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 120
+              },
+              "details": {},
+              "object": "relationship/6219d797-6650-5da6-8d5a-24261b9ceffb"
+            },
+            {
+              "id": "11a0a309-50e4-5737-8e62-3f674dbcf14e",
+              "source": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+              "target": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 168
+              },
+              "details": {},
+              "object": "relationship/7a2ada28-a75c-5643-b290-a6d5fd96d3c9"
+            },
+            {
+              "id": "207bdb5f-713d-542e-a63d-f812e2920883",
+              "source": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+              "target": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 216
+              },
+              "details": {},
+              "object": "relationship/fea52607-fcca-55fd-b01b-d586570c56e3"
+            },
+            {
+              "id": "f00c3d27-11b5-5c4f-b774-b3790f039133",
+              "source": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+              "target": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 264
+              },
+              "details": {},
+              "object": "relationship/719ce2af-4ba1-5fa0-9512-808914a42048"
+            },
+            {
+              "id": "63d01d36-2f1f-530c-851f-df9b9b37b9b3",
+              "source": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+              "target": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 312
+              },
+              "details": {},
+              "object": "relationship/80e60bfa-c398-5307-a33f-74b4747527b4"
+            },
+            {
+              "id": "8f7573ad-2a5a-5968-8ab5-ca3b40abe053",
+              "source": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+              "target": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 360
+              },
+              "details": {},
+              "object": "relationship/4acda98b-0ec9-56e3-a49c-e61855638c9f"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "f5d3e435-8e56-5f72-8052-9838944ed787",
+          "name": "04 · Повреждение при доставке",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "edf607cc-99c5-5d30-9d0a-13cfa0f5e7d4",
+              "parent": null,
+              "x": 32,
+              "y": 40,
+              "width": 160,
+              "height": 292,
+              "presentation": "",
+              "style": null,
+              "concept": "25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+              "details": {},
+              "object": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+            },
+            {
+              "id": "8012288c-b67c-511d-ad6f-4a8a12b810dd",
+              "parent": null,
+              "x": 280,
+              "y": 40,
+              "width": 160,
+              "height": 292,
+              "presentation": "",
+              "style": null,
+              "concept": "b84e292a-e2f5-57ad-8425-285a0ac3d4df",
+              "details": {},
+              "object": "element/b84e292a-e2f5-57ad-8425-285a0ac3d4df"
+            },
+            {
+              "id": "e5afb323-31c2-5c80-8d3a-9ba341f26533",
+              "parent": null,
+              "x": 528,
+              "y": 40,
+              "width": 160,
+              "height": 292,
+              "presentation": "",
+              "style": null,
+              "concept": "c3718b65-5a21-585c-ad89-dce0a2102a69",
+              "details": {},
+              "object": "element/c3718b65-5a21-585c-ad89-dce0a2102a69"
+            },
+            {
+              "id": "22b7f259-6b07-528f-ad1f-86034271e0da",
+              "parent": null,
+              "x": 300,
+              "y": 144,
+              "width": 190,
+              "height": 72,
+              "presentation": "",
+              "style": null,
+              "concept": "51fb8f6e-75fe-54a4-b80e-f6498ca601d5",
+              "details": {},
+              "object": "element/51fb8f6e-75fe-54a4-b80e-f6498ca601d5"
+            }
+          ],
+          "links": [
+            {
+              "id": "fd663d2d-12b3-58e7-87cf-b29b6f8f8cd0",
+              "source": "edf607cc-99c5-5d30-9d0a-13cfa0f5e7d4",
+              "target": "8012288c-b67c-511d-ad6f-4a8a12b810dd",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 24
+              },
+              "details": {},
+              "object": "relationship/9b04e1aa-83ce-5108-a2ef-afe8f2a5a324"
+            },
+            {
+              "id": "00edce06-9fb2-56c5-b154-af0c7f8e7d87",
+              "source": "8012288c-b67c-511d-ad6f-4a8a12b810dd",
+              "target": "e5afb323-31c2-5c80-8d3a-9ba341f26533",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 72
+              },
+              "details": {},
+              "object": "relationship/8bedfa20-274f-57e2-929c-c2b029997f18"
+            },
+            {
+              "id": "095422da-742c-59e8-b313-e68f037ec76d",
+              "source": "e5afb323-31c2-5c80-8d3a-9ba341f26533",
+              "target": "edf607cc-99c5-5d30-9d0a-13cfa0f5e7d4",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 120
+              },
+              "details": {},
+              "object": "relationship/47d90068-313d-5d99-bc80-03aa73b915d7"
+            },
+            {
+              "id": "bc35b0a6-bc4b-514e-88cc-6779e26386d4",
+              "source": "edf607cc-99c5-5d30-9d0a-13cfa0f5e7d4",
+              "target": "e5afb323-31c2-5c80-8d3a-9ba341f26533",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 168
+              },
+              "details": {},
+              "object": "relationship/e779fc67-2661-574e-a916-43e1293afde7"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        }
+      ],
+      "inventories": []
+    }
+  ]
+}

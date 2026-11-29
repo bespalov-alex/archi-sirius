@@ -2,15 +2,15 @@
   "format": "archi-sirius-project",
   "version": 3,
   "project": "cd959be6-fe27-53d7-8921-d7e335e81480",
-  "name": "Summer weather diary",
-  "description": "Prepare a school observation journal, record the weather, analyse the summer and present the findings.",
+  "name": "Летний дневник погоды (примитивы)",
+  "description": "Подготовка, наблюдения, анализ и презентация средствами простых фигур.",
   "revision": 0,
   "files": [
     {
       "role": "model",
       "id": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
-      "name": "Summer weather diary",
-      "path": "models/Summer weather diary/Model.archisirius"
+      "name": "Наблюдения за погодой",
+      "path": "models/Наблюдения за погодой/Model.archisirius"
     }
   ],
   "library": {},

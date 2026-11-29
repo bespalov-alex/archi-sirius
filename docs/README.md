@@ -7,7 +7,7 @@
 | Move a whole connection, an endpoint, a bend or its label | [Connector gestures](workbench.md#move-a-connector-or-change-its-shape) |
 | Fit nested elements or arrange ArchiMate layers by their connections | [Fit and arrange](workbench.md#fit-and-arrange) |
 | Understand the current model and its exchange limits | [Architecture review](architecture-and-catalog.md) |
-| Design a systems and services inventory with owners, SLAs and business mappings | [Catalog proposal](architecture-and-catalog.md#systems-services-and-business-coverage) · [PostgreSQL prototype](catalog-schema.sql) |
+| Design a system catalog, server inventory and model bindings | [ER diagrams, status models and examples (Russian)](system-catalog-design.md) |
 | Write Solutions, ADR and standards and export DOCX or PDF | [Project documents](project-documents.md) |
 | Run the browser client against a shared PostgreSQL-backed server | [Shared web installation and synchronization](shared-server.md) |
 

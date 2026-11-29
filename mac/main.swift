@@ -46,6 +46,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
 
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectDirectory")
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "copyPNG")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectMenu")
@@ -452,6 +453,19 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         if message.name == "projectMenu", let source = payload["source"], ["none", "file", "vault"].contains(source) {
             projectSource = source
             replyHandler(true, nil)
+            return
+        }
+        if message.name == "copyPNG" {
+            guard let raw = payload["data"], let data = Data(base64Encoded: raw),
+                  data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]) else {
+                replyHandler(nil, L("clipboard.png.unavailable"))
+                return
+            }
+            let item = NSPasteboardItem()
+            item.setData(data, forType: .png)
+            NSPasteboard.general.clearContents()
+            let copied = NSPasteboard.general.writeObjects([item])
+            replyHandler(copied ? true : nil, copied ? nil : L("clipboard.png.unavailable"))
             return
         }
         if message.name == "projectDirectory" { projectDirectory(payload, reply: replyHandler); return }

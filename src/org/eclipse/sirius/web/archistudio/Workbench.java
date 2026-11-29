@@ -75,12 +75,18 @@ public class Workbench implements IEditingContextEventHandler {
     record Exchange(String id, String sourceXml, String format, String documentation, Boolean graphicalLine) {
         Exchange(String id,String sourceXml,String format,String documentation) { this(id,sourceXml,format,documentation,null); }
     }
-    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Exchange exchange) {
+    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Exchange exchange, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Map<String,String> sequence) {
+        Details(String label,List<Property> properties,List<String> folder,Integer z,TextFormat text,String description,List<ToolType> tools,LineStyle line,String legacyKind,Exchange exchange) {
+            this(label,properties,folder,z,text,description,tools,line,legacyKind,exchange,null);
+        }
+        Details withSequence(Map<String,String> data) {
+            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,exchange,data);
+        }
         Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line, String legacyKind) {
             this(label,properties,folder,z,text,description,tools,line,legacyKind,null);
         }
         Details withExchange(Exchange data) {
-            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,data);
+            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,data,sequence);
         }
         Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line) {
             this(label, properties, folder, z, text, description, tools, line, null);
@@ -452,7 +458,7 @@ public class Workbench implements IEditingContextEventHandler {
                     Model.set(node, "family", updated.family());
                     var local = readJson(node, "details", Details.class);
                     var semantic = conceptDetails(updated.details());
-                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line(), updated.details() == null ? null : updated.details().legacyKind(), local == null ? null : local.exchange()));
+                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line(), updated.details() == null ? null : updated.details().legacyKind(), local == null ? null : local.exchange(),local == null ? null : local.sequence()));
                 }
             }
         }

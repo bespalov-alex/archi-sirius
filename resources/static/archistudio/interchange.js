@@ -1,92 +1,11 @@
 import {t} from './i18n.js';
 import {isAnnotation,diagramOnlyIds} from './model-operations.js';
 import { notation, tone } from './notation.js';
+import {lifeline, message, participant, linkGeometry} from './geometry.js';
 import { caption } from './diagram.js';
 
 const xml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-const uid = () => crypto.randomUUID();
-const arrows = { SynchronousMessage:'->', AsynchronousMessage:'->>', ReturnMessage:'-->', CreateMessage:'->', DestroyMessage:'->' };
-const lineText = text => String(text).replace(/\r?\n/g,'\\n');
-
-export function sequenceText(sheet) {
-  const people = sheet.nodes.filter(n => ['Lifeline','SequenceActor'].includes(n.kind)).sort((a,b)=>a.x-b.x);
-  const aliases = new Map(people.map((n,i)=>[n.id,'P'+(i+1)]));
-  const lines = ['title '+lineText(sheet.name), ...people.map(n=>(n.kind==='SequenceActor'?'actor':'participant')+' "'+lineText(caption(n)).replace(/"/g,"'")+'" as '+aliases.get(n.id))];
-  const participant = id => aliases.get(id) ?? aliases.get(sheet.nodes.find(n=>n.id===id)?.parent);
-  const events=[];
-  for(const [i,l] of sheet.links.filter(l=>arrows[l.kind]).entries()){
-    const a=participant(l.source), b=participant(l.target);
-    if(!a||!b)continue;
-    const endpoint=id=>sheet.nodes.find(n=>n.id===id);
-    const startHeight=n=>n.y+(n.kind==='Activation'?4:48);
-    const y=Math.max(startHeight(endpoint(l.source)), startHeight(endpoint(l.target)))+(l.route?.messageOffset??(i*44+22));
-    events.push([y,1,a+arrows[l.kind]+b+': '+lineText(caption(l))]);
-  }
-  for(const node of sheet.nodes){
-    if(node.kind==='Activation' && aliases.has(node.parent)){
-      events.push([node.y,0,'activate '+aliases.get(node.parent)],[node.y+node.height,2,'deactivate '+aliases.get(node.parent)]);
-    }
-    if(node.kind==='InteractionFrame'){
-      const title=lineText(caption(node));
-      events.push([node.y,-1,/^(alt|loop|opt|par|break|critical|group)\b/i.test(title)?title:'group '+title],[node.y+node.height,3,'end']);
-    }
-    if(node.kind==='SequenceNote' && people.length){
-      const nearest=people.reduce((a,b)=>Math.abs(a.x-node.x)<Math.abs(b.x-node.x)?a:b);
-      events.push([node.y,1,'note over '+aliases.get(nearest.id)+': '+lineText(caption(node))]);
-    }
-  }
-  for(const [, ,line] of events.sort((a,b)=>a[0]-b[0]||a[1]-b[1]))lines.push(line);
-  return lines.join('\n')+'\n';
-}
-
-export function readSequence(text, fallback) {
-  const nodes=[], links=[], people=new Map();
-  let name=fallback, tick=110;
-  const active=new Map(), frames=[];
-  const auxiliary=(kind,name,x,y,width,height,parent=null)=>{
-    const id=uid(),node={id,concept:id,kind,family:'sequence',name,documentation:'',externalId:'',presentation:'',parent,x,y,width,height};
-    nodes.push(node);return node;
-  };
-  const person=(alias,label=alias,kind='Lifeline')=>{
-    if(people.has(alias)) return people.get(alias);
-    const id=uid();
-    const node={id,concept:id,kind,family:'sequence',name:label.replaceAll('\\n','\n'),documentation:'',externalId:'',presentation:'',
-      parent:null,x:44+people.size*220,y:44,width:132,height:330};
-    nodes.push(node); people.set(alias,node); return node;
-  };
-  for(const [i,raw] of text.replace(/^\uFEFF/,'').split(/\r?\n/).entries()) {
-    const row=raw.trim();
-    if(!row || row.startsWith('//') || row.startsWith('#')) continue;
-    if(/^title\s+/i.test(row)) {name=row.slice(6).trim();continue}
-    const decl=row.match(/^(participant|actor)\s+(?:"([^"]+)"|(.+?))(?:\s+as\s+(\S+))?$/i);
-    if(decl){const label=decl[2]??decl[3];person(decl[4]??label,label,decl[1].toLowerCase()==='actor'?'SequenceActor':'Lifeline');continue}
-    const action=row.match(/^(activate|deactivate)\s+(\S+)$/i);
-    if(action){
-      const p=person(action[2]);const stack=active.get(p.id)??[];
-      if(action[1].toLowerCase()==='activate')stack.push(auxiliary('Activation','',p.x+55+stack.length*8,tick,22,44,p.id));
-      else if(stack.length){const n=stack.pop();n.height=Math.max(22,tick-n.y)}
-      active.set(p.id,stack);continue;
-    }
-    if(/^(alt|loop|opt|par|break|critical|group)\b/i.test(row)){
-      frames.push(auxiliary('InteractionFrame',row,22,tick,Math.max(220,people.size*220),88));tick+=22;continue;
-    }
-    if(row==='end' && frames.length){const n=frames.pop();n.height=tick-n.y+22;tick+=22;continue}
-    const note=row.match(/^note over ([^:]+):\s*(.*)$/i);
-    if(note){auxiliary('SequenceNote',note[2],person(note[1].trim()).x,tick,154,66);tick+=66;continue}
-    if(/^else\b/.test(row)&&frames.length){auxiliary('SequenceNote',row,44,tick,154,44);tick+=44;continue}
-    const msg=row.match(/^(.+?)\s*(-->>|-->|->>|->|<<--|<--|<<-|<-)\s*([^:]+):\s*(.*)$/);
-    if(!msg) throw new Error(t('sequence.unsupported.line', i+1));
-    let a=person(msg[1].trim()), b=person(msg[3].trim());
-    if(msg[2].startsWith('<')) [a,b]=[b,a];
-    links.push({id:uid(),source:a.id,target:b.id,kind:msg[2].includes('--')?'ReturnMessage':msg[2].length===3?'AsynchronousMessage':'SynchronousMessage',
-      name:msg[4].replaceAll('\\n','\n'),documentation:'',externalId:'',nested:false,route:{points:[],messageOffset:tick-92}});tick+=44;
-  }
-  for(const node of people.values())node.height=Math.max(330,tick-node.y+44);
-  if(frames.length)throw new Error(t('the.file.contains.an.unclosed.fragment'));
-  if(!nodes.length) throw new Error(t('the.file.contains.no.participants.or.messages'));
-  return {format:'archi-sirius',version:1,sheets:[{id:uid(),modelId:uid(),modelName:name,name,documentation:'',externalId:'',readOnly:false,
-    appearance:{mode:'classic',captions:true,grid:true,orthogonal:true,spacing:44,routing:'smooth'},nodes,links,folders:[]}]};
-}
+export {sequenceText,readSequence} from './sequence.js';
 
 // The exchange schema represents opacity on colors and requires integral line widths.
 export function exchangeStyle(item) {
@@ -169,14 +88,35 @@ export function drawioXML(sheet) {
   const icons={BusinessActor:'actor',BusinessRole:'role',ApplicationComponent:'comp',BusinessObject:'passive',DataObject:'passive',
     SystemSoftware:'sysSw',CommunicationNetwork:'netw',CourseOfAction:'course',Assessment:'assess',Value:'amValue',Stakeholder:'role'};
   const layerIcons={Process:'proc',Function:'func',Service:'serv',Interaction:'interaction',Interface:'interface',Collaboration:'collab',Event:'event'};
+  const heads={SequenceActor:'umlActor',SequenceRounded:'rectangle',SequenceBoundary:'umlBoundary',SequenceControl:'umlControl',SequenceEntity:'umlEntity',SequenceDatabase:'cylinder3'};
+  const sequenceShapes={InteractionFrame:'shape=umlFrame',SequenceGroup:'shape=umlFrame',SequenceBranch:'shape=line;dashed=1',SequenceDivider:'shape=line',SequenceLifetime:'shape=umlDestroy',SequenceNote:'shape=note',SequenceReference:'shape=umlFrame',SequenceBox:'rounded=0',Activation:'rounded=0'};
+  const binding=item=>item.details?.sequence?' studioSequence="'+xml(JSON.stringify(item.details.sequence))+'"':'';
+  const lifelineStyle=n=>'shape=umlLifeline;perimeter=lifelinePerimeter;container=1;size=48;portConstraint=eastwest'+(heads[n.kind]?';participant='+heads[n.kind]:'');
   const shape=n=>notation(n.family)==='archimate'?'shape=mxgraph.archimate3.application;appType='+(icons[n.kind]??layerIcons[n.kind.replace(/^(Business|Application|Technology)/,'')]??n.kind[0].toLowerCase()+n.kind.slice(1))+';archiType=square':
-    ({Lifeline:'shape=umlLifeline',SequenceActor:'shape=umlLifeline',InteractionFrame:'shape=umlFrame',Ellipse:'ellipse',Diamond:'rhombus',Cylinder:'shape=cylinder',Pool:'swimlane',Lane:'swimlane'}[n.kind]??(n.family==='event'?'ellipse':n.family==='gateway'?'rhombus':'rounded=1'));
+    lifeline(n)?lifelineStyle(n):sequenceShapes[n.kind]??({Ellipse:'ellipse',Diamond:'rhombus',Cylinder:'shape=cylinder',Pool:'swimlane',Lane:'swimlane'}[n.kind]??(n.family==='event'?'ellipse':n.family==='gateway'?'rhombus':'rounded=1'));
   const direction=n=>n.details?.text?.orientation ? ';horizontal='+(n.details.text.orientation==='vertical'?'0':'1') : '';
   const vertices=sheet.nodes.map(n=>{
     const parent=nodes.get(n.parent);
     const raw=n.details?.properties?.find(p=>p.key==='drawio.style')?.value??shape(n);
-    return '<mxCell id="'+ids.get(n.id)+'" studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0])+direction(n)+drawioPaint(n))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
+    return '<mxCell id="'+ids.get(n.id)+'"'+binding(n)+' studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0])+direction(n)+drawioPaint(n))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
   });
-  const edges=sheet.links.map(l=>'<mxCell id="'+ids.get(l.id)+'" value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="edgeStyle=orthogonalEdgeStyle;endArrow=block'+direction(l)+drawioPaint(l)+';"><mxGeometry as="geometry" relative="1"><Array as="points">'+(l.route?.points??[]).map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>');
-  return '<mxfile><diagram name="'+xml(sheet.name)+'"><mxGraphModel studioArchimateVersion="'+xml(sheet.archimateVersion??'3.2')+'"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+vertices.join('')+edges.join('')+'</root></mxGraphModel></diagram></mxfile>';
+  let messageIndex=0;
+  const edges=sheet.links.map(l=>{
+    const from=nodes.get(l.source),to=nodes.get(l.target);
+    let points=l.route?.points??[],style=l.details?.properties?.find(p=>p.key==='drawio.style')?.value??'edgeStyle=orthogonalEdgeStyle;endArrow=block';
+    if(message(l.kind)&&participant(from)&&participant(to)){
+      const path=linkGeometry(l,from,to,false,0,messageIndex++,sheet.nodes).points;
+      const start=path[0],end=path.at(-1),op=l.details?.sequence?.op??'';
+      const head=/x/i.test(op)?'cross':/[<>]{2}/.test(op)||['AsynchronousMessage','ReturnMessage'].includes(l.kind)?'open':'block';
+      style='edgeStyle=sequenceEdgeStyle;curved=0;rounded=0;endArrow='+head+
+        ';dashed='+(l.kind==='ReturnMessage'||op.includes('--')?'1':'0')+
+        ';startArrow='+(op.includes('<')&&op.includes('>')?head:'none')+
+        ';exitPerimeter=0;entryPerimeter=0;exitX='+((start.x-from.x)/from.width)+';exitY='+((start.y-from.y)/from.height)+
+        ';entryX='+((end.x-to.x)/to.width)+';entryY='+((end.y-to.y)/to.height);
+      if(l.kind==='CreateMessage'||l.kind==='DestroyMessage')style+=';sequence'+(l.kind==='CreateMessage'?'Create':'Destroy')+'=1';
+      points=path.slice(1,-1);
+    }
+    return '<mxCell id="'+ids.get(l.id)+'"'+binding(l)+' value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="'+xml(style+direction(l)+drawioPaint(l))+'"><mxGeometry as="geometry" relative="1"><Array as="points">'+points.map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>';
+  });
+  return '<mxfile><diagram name="'+xml(sheet.name)+'"><mxGraphModel'+binding(sheet)+' studioArchimateVersion="'+xml(sheet.archimateVersion??'3.2')+'"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+vertices.join('')+edges.join('')+'</root></mxGraphModel></diagram></mxfile>';
 }

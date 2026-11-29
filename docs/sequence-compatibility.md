@@ -1,26 +1,32 @@
-# SequenceDiagram.org compatibility
+# Sequence diagrams
 
-Archi Sirius 0.14 supports a subset of the SequenceDiagram.org text language. A native project stores diagram objects, occurrences, relationships, labels, coordinates and styles. The text import constructs these objects from statements. Export reconstructs statements from their current geometry. There is no source buffer that preserves unsupported instructions, comments or original aliases.
+Open **Project → Import → SequenceDiagram.org** to create a model from a text script. In a sequence or mixed view, **Edit → Edit sequence source…** opens its editable script. The chooser inserts examples of the language. Apply updates the diagram and can be undone. The regular Palette and Element and Appearance toolboxes edit the same objects. Use Project export to select the view to write.
 
-| Feature | Canvas and text exchange |
+| Area | Representation |
 |---|---|
-| Participants | Lifeline and Actor are available. The importer recognizes participant and actor declarations, aliases, and undeclared message endpoints. Export orders participants from left to right and generates aliases P1, P2 and so on. Specialized participants such as database, boundary, control, collections and named icons have no corresponding type. |
-| Messages | Basic calls, asynchronous messages, replies and left-facing arrows are recognized. A dashed asynchronous arrow becomes a reply. Export emits right-facing syntax with the sender first. A self-message can be expressed in text. Failure, lost/found, delayed and styled messages lack dedicated representations. |
-| Lifetime | The canvas has create and destroy relationship types, but both export as ordinary calls. Explicit create/destroy statements cannot be imported. Activation rectangles support paired activate/deactivate instructions, including nested activations. Automatic activation and inline activation syntax are unsupported. |
-| Combined fragments | A generic frame recognizes alt, loop, opt, par, break, critical and group headers followed by end. An else branch becomes a note; exporting loses its meaning as an alternative operand. The ref, seq, strict, neg, ignore, consider, assert, region and expandable constructs have no structured text mapping. A par frame alone does not implement parallel scheduling. |
-| Notes | A basic note over one participant is supported. Export chooses the nearest participant by horizontal distance. A note over A,B is interpreted as a note on a single new lifeline named A,B. Side notes, spanning boxes and rounded boxes lack corresponding text support. |
-| Layout and presentation | Native movement, fonts, colors and PNG are available. Directive-level round trips for styles, fonts, participant groups, bottom participants, dividers, explicit spacing, linear/parallel positioning and automatic numbering are unsupported. Notes and frames have no separate structured representation for references, links or rich text. |
-| Editor | Users edit the model graphically and exchange text files. Live source editing, synchronized source/diagram selection and the website’s share-link workflow are outside this implementation. A project can place sequence elements beside BPMN and ArchiMate and link them. |
+| Participants | Ordinary and rounded participants, actors, boundaries, controls, entities, databases, named icons, embedded images, participant groups and external gates. Material Design and Font Awesome glyphs are packaged for offline use. |
+| Messages and lifetime | Calls, returns, asynchronous arrows, reverse and self messages, failure heads, bidirectional and delayed messages, creation, destruction, activation bars and numbering. Message time is stored on the connection. |
+| Fragments and annotations | Combined frames, alternative operands, references over participants, dividers, notes and spanning or side boxes. |
+| Source | Aliases, comments, directives, line endings, styles, and original arrow spellings are retained with their view. Editing individual names or message endpoints is reflected in text export. Unsupported statements produce a line-specific diagnostic. |
+| draw.io | Export creates editable mxGraph cells, participant shapes, frames and message ports. Attributes on cells and the graph preserve SequenceDiagram.org statements on an Archi Sirius round trip. An independent draw.io diagram supplies its geometry, styles and recognized UML stencils. Ambiguous graphical shapes have no intrinsic script meaning. |
+| PNG | The view context menu copies a rendered PNG using the native clipboard on macOS and the browser image clipboard on supported secure origins. PNG file export is also available in Project. |
 
-## Reproducible differences
+### Reproducing a round trip
 
-| Input | Import and subsequent export |
-|---|---|
-| A->B: call followed by B-->A: result | Both messages, their labels and their direction survive. |
-| A-->>B: ack | Exports as P1-->P2: ack. |
-| An alt block containing else retry | The branch exports as note over P1: else retry. |
-| note over A,B: check | One participant named A,B and an ordinary note. |
-| A->+B: call | The target becomes a participant literally named +B. |
-| database DB, ref over A,B: Pay, create B or autonumber | Import reports the unsupported line. |
+Import the following source. The canvas contains two lifelines, a branch, a spanning note and two different message heads. Rename the first message, export the view to text and check its new name. Export to draw.io, open the XML in diagrams.net, then reimport the unmodified export into Archi Sirius and compare the script.
 
-These results come from invoking readSequence and sequenceText on short inputs and checking the palette, renderer and relationship definitions. The comparison uses the public sequence syntax and editor instructions. [Sequence language reference](https://sequencediagram.org/sequenceinstructions.html) · [Editor instructions](https://sequencediagram.org/instructions.html)
+```text
+title Проверка оплаты
+actor "Покупатель" as U
+database "Заказы" as DB
+alt Оплата подтверждена
+U->DB:Записать заказ
+else Требуется проверка
+note over U,DB:Ожидаем подтверждение
+DB-->>U:Уведомить
+end
+```
+
+The reference corpus check compares text import and re-export. It does not certify identical typography, spacing or interaction with the hosted editor. Pixel positions, repository IDs, mixed-notation links and all project-specific formatting are preserved by the native project format. An external diagrams.net tool may remove private XML attributes, in which case only information encoded in the drawing can be recovered. External image fetching and the website's hosted collaboration and sharing services are outside the offline desktop workflow.
+
+[Sequence language reference](https://sequencediagram.org/sequenceinstructions.html) · [diagrams.net UML libraries](https://github.com/jgraph/drawio/tree/dev/src/main/webapp/js/diagramly/sidebar)

@@ -395,3 +395,6 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 #diagram:not([data-tool]),#diagram:not([data-tool]) [data-node]{cursor:default}
 #diagram[data-pan-ready],#diagram[data-pan-ready] *{cursor:grab!important}
 #diagram[data-panning],#diagram[data-panning] *{cursor:grabbing!important}
+
+#dialog:has(.sequence-source){width:min(58rem,94vw)}
+.sequence-source{width:100%;font-family:ui-monospace,monospace;white-space:pre;tab-size:2;resize:vertical}

@@ -5,7 +5,7 @@ export { gridStep, snap } from './lattice.js';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const center = node => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
 export const message = kind => /^(Synchronous|Asynchronous|Return|Create|Destroy)Message$/.test(kind);
-export const participant = node => !!node && ['Lifeline', 'SequenceActor', 'Activation'].includes(node.kind);
+export const participant = node => !!node && (lifeline(node) || node.kind==='Activation');
 export const emptyRoute = () => ({ points: [], source: null, target: null, messageOffset: null, free: false });
 
 export const sideNormal = {
@@ -13,7 +13,7 @@ export const sideNormal = {
   top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 }
 };
 const horizontalSide = side => side === 'top' || side === 'bottom';
-const lifeline = node => node.kind === 'Lifeline' || node.kind === 'SequenceActor';
+export const lifeline = node => ['Lifeline', 'SequenceActor', 'SequenceRounded', 'SequenceBoundary', 'SequenceControl', 'SequenceEntity', 'SequenceDatabase', 'SequenceIcon', 'SequenceGate'].includes(node?.kind);
 const axis = (node, side) => horizontalSide(side) ? [node.x, node.width] : [node.y, node.height];
 
 function outline(node) {
@@ -155,7 +155,8 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
     const right = self || center(to).x >= center(from).x;
     const [upper, lower] = route.points ?? [];
     const manualLoop = self && upper && lower && upper.x === lower.x && lower.y > upper.y;
-    const targetY = self ? y + (manualLoop ? lower.y - upper.y : free ? 27 : gridStep) : y;
+    const delay=Number(link.details?.sequence?.lag||0)*32;
+    const targetY = self ? y + (manualLoop ? lower.y - upper.y : free ? 27 : gridStep) : y+delay;
     function endpoint(node, time, useRight) {
       let activation = node.kind === 'Activation' ? node : null;
       if (!activation) {

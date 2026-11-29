@@ -4,7 +4,7 @@
   "models": [
     {
       "id": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
-      "name": "Yoga school",
+      "name": "Школа йоги",
       "notations": {
         "archimate": "4"
       },
@@ -12,7 +12,7 @@
         "element/55386352-7b45-588d-97ca-2755349daa47": {
           "kind": "Pool",
           "family": "participant",
-          "name": "01 · Capture leads",
+          "name": "01 · Привлечение учеников",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -20,7 +20,7 @@
         "element/035a7514-4d15-5810-a208-0813ff7a3d80": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Marketing coordinator",
+          "name": "Координатор рекламы",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -28,7 +28,7 @@
         "element/5040dfc4-93d6-559f-ae35-54258833617c": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Campaign CRM",
+          "name": "Система маркетинга",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -36,7 +36,7 @@
         "element/de5bc21e-0b16-5d27-a8a2-796f8ef17f3f": {
           "kind": "StartEvent",
           "family": "event",
-          "name": "Enquiry received",
+          "name": "Получено обращение",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -44,7 +44,7 @@
         "element/0549f1ae-7a95-52b7-b0e1-72df0a66007f": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Qualify enquiry",
+          "name": "Уточнить интерес",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -52,7 +52,7 @@
         "element/0de856c6-14cb-5dd6-85cf-37340b9e9aa6": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Check consent",
+          "name": "Проверить согласие",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -60,7 +60,7 @@
         "element/7c9fe300-89b1-5ef5-ad90-8b8cc6323541": {
           "kind": "ExclusiveGateway",
           "family": "gateway",
-          "name": "Consent valid?",
+          "name": "Создать карточку обращения",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -68,7 +68,7 @@
         "element/fb84ae73-2d8b-5f1a-aa67-91d52efd76bd": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Create lead",
+          "name": "Ученик зарегистрирован",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -76,7 +76,7 @@
         "element/bce5595c-0bec-5fde-8917-6b1a26d447b2": {
           "kind": "EndEvent",
           "family": "event",
-          "name": "Lead registered",
+          "name": "Есть согласие?",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -84,7 +84,7 @@
         "element/08d24261-6ab3-50c5-8c78-6b14fae53b73": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Request opt-in",
+          "name": "Запросить согласие",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -118,7 +118,7 @@
         },
         "relationship/c876f788-0f53-5732-b946-26f0ef2faf81": {
           "kind": "SequenceFlow",
-          "name": "Yes",
+          "name": "Да",
           "documentation": "",
           "externalId": "c876f788-0f53-5732-b946-26f0ef2faf81",
           "details": {},
@@ -136,7 +136,7 @@
         },
         "relationship/99e956ae-300e-51c7-807f-f2a560db8518": {
           "kind": "SequenceFlow",
-          "name": "No",
+          "name": "Нет",
           "documentation": "",
           "externalId": "99e956ae-300e-51c7-807f-f2a560db8518",
           "details": {},
@@ -145,7 +145,7 @@
         },
         "relationship/ea83ae6c-0ddf-5573-967d-cfe59564cc84": {
           "kind": "SequenceFlow",
-          "name": "Review",
+          "name": "Уточнение",
           "documentation": "",
           "externalId": "ea83ae6c-0ddf-5573-967d-cfe59564cc84",
           "details": {},
@@ -155,7 +155,7 @@
         "element/420aa2ce-ccf8-5a33-aa02-213bf42582e9": {
           "kind": "Pool",
           "family": "participant",
-          "name": "02 · Enrol a student",
+          "name": "02 · Запись на курс",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -163,7 +163,7 @@
         "element/86e49ba0-c75f-5810-bd1b-e62d36334637": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Admissions",
+          "name": "Администратор",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -171,7 +171,7 @@
         "element/6c9e04a8-53f4-5625-b34c-1bb080df87e2": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Booking system",
+          "name": "Система записи",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -179,7 +179,7 @@
         "element/75fd09e6-652a-5c10-9bb6-f9edeb851918": {
           "kind": "StartEvent",
           "family": "event",
-          "name": "Trial completed",
+          "name": "Пробное занятие завершено",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -187,7 +187,7 @@
         "element/81612ea0-5620-5067-8ca2-fbf8854b49b4": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Select course",
+          "name": "Выбрать курс",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -195,7 +195,7 @@
         "element/001e9807-522a-51a0-9044-6d834db83306": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Check capacity",
+          "name": "Проверить вместимость",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -203,7 +203,7 @@
         "element/28d65eb6-9670-5d6c-9f2a-e3f9aff57528": {
           "kind": "ExclusiveGateway",
           "family": "gateway",
-          "name": "Place available?",
+          "name": "Забронировать место",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -211,7 +211,7 @@
         "element/48125d8a-5de7-58a5-a0c6-5ab6efc0decf": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Reserve place",
+          "name": "Ученик зачислен",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -219,7 +219,7 @@
         "element/0bfee90a-91ce-5e97-ab8c-a5601c7724cf": {
           "kind": "EndEvent",
           "family": "event",
-          "name": "Student enrolled",
+          "name": "Есть место?",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -227,7 +227,7 @@
         "element/67b9f0d7-2161-55fe-9f1f-4e41e27ac7e3": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Offer another class",
+          "name": "Предложить другую группу",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -261,7 +261,7 @@
         },
         "relationship/11bdc6fb-6894-575c-9bac-68d79336f745": {
           "kind": "SequenceFlow",
-          "name": "Yes",
+          "name": "Да",
           "documentation": "",
           "externalId": "11bdc6fb-6894-575c-9bac-68d79336f745",
           "details": {},
@@ -279,7 +279,7 @@
         },
         "relationship/0d3ab6ff-7257-505a-99dc-7c283751dadd": {
           "kind": "SequenceFlow",
-          "name": "No",
+          "name": "Нет",
           "documentation": "",
           "externalId": "0d3ab6ff-7257-505a-99dc-7c283751dadd",
           "details": {},
@@ -288,7 +288,7 @@
         },
         "relationship/540c86be-e447-575a-9599-c9592ee36a65": {
           "kind": "SequenceFlow",
-          "name": "Review",
+          "name": "Уточнение",
           "documentation": "",
           "externalId": "540c86be-e447-575a-9599-c9592ee36a65",
           "details": {},
@@ -298,7 +298,7 @@
         "element/7f2aaddb-f83e-5c4f-b380-2cfd50f41861": {
           "kind": "Pool",
           "family": "participant",
-          "name": "03 · Deliver training",
+          "name": "03 · Обучение",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -306,7 +306,7 @@
         "element/3ed8ac77-8edb-566a-a4d1-cf0253914ff9": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Instructor",
+          "name": "Инструктор",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -314,7 +314,7 @@
         "element/13d44142-9ad0-55fc-bc36-2dd1886d1eda": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Learning platform",
+          "name": "Учебная платформа",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -322,7 +322,7 @@
         "element/f7a5fa3d-65ea-5101-9ea0-37683097deb1": {
           "kind": "StartEvent",
           "family": "event",
-          "name": "Class starts",
+          "name": "Занятие началось",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -330,7 +330,7 @@
         "element/e49d9d5d-b3f1-58df-a0f1-d7e3d68b786a": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Record attendance",
+          "name": "Отметить посещение",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -338,7 +338,7 @@
         "element/a984aa04-a136-570a-80f9-5fad34873234": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Evaluate progress",
+          "name": "Оценить прогресс",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -346,7 +346,7 @@
         "element/de70d797-71ed-5e09-b2c6-b5ca2fcd5db4": {
           "kind": "ExclusiveGateway",
           "family": "gateway",
-          "name": "Assessment complete?",
+          "name": "Опубликовать рекомендации",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -354,7 +354,7 @@
         "element/73d93ae4-973a-579e-80c2-bd1d33b595c3": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Publish feedback",
+          "name": "Занятие учтено",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -362,7 +362,7 @@
         "element/b080f00b-d149-5994-b628-6936872cf360": {
           "kind": "EndEvent",
           "family": "event",
-          "name": "Session recorded",
+          "name": "Оценка завершена?",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -370,7 +370,7 @@
         "element/2b4a533e-7f53-5f49-8f90-11f8f4c0f2a7": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Schedule catch-up",
+          "name": "Назначить отработку",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -404,7 +404,7 @@
         },
         "relationship/5ba6e2d1-f2d7-5c47-8e10-859d6e16d2d5": {
           "kind": "SequenceFlow",
-          "name": "Yes",
+          "name": "Да",
           "documentation": "",
           "externalId": "5ba6e2d1-f2d7-5c47-8e10-859d6e16d2d5",
           "details": {},
@@ -422,7 +422,7 @@
         },
         "relationship/5e913531-6439-53ab-883c-8b42c171805a": {
           "kind": "SequenceFlow",
-          "name": "No",
+          "name": "Нет",
           "documentation": "",
           "externalId": "5e913531-6439-53ab-883c-8b42c171805a",
           "details": {},
@@ -431,7 +431,7 @@
         },
         "relationship/3aae25b1-0873-5c85-98e9-505982ff1402": {
           "kind": "SequenceFlow",
-          "name": "Review",
+          "name": "Уточнение",
           "documentation": "",
           "externalId": "3aae25b1-0873-5c85-98e9-505982ff1402",
           "details": {},
@@ -441,7 +441,7 @@
         "element/04b038be-2cbd-59e1-990f-e63149b90e20": {
           "kind": "Pool",
           "family": "participant",
-          "name": "04 · Certify graduates",
+          "name": "04 · Сертификация",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -449,7 +449,7 @@
         "element/d2443e7e-744d-513e-a5b3-a3328531978a": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Examiner",
+          "name": "Экзаменатор",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -457,7 +457,7 @@
         "element/c1665cfc-a323-58c8-98f6-9524fec88bf1": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Certificate registry",
+          "name": "Реестр сертификатов",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -465,7 +465,7 @@
         "element/2ff0ad40-5543-5eee-9a3f-5eea74faf31d": {
           "kind": "StartEvent",
           "family": "event",
-          "name": "Exam submitted",
+          "name": "Получена работа",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -473,7 +473,7 @@
         "element/b36231e5-1a58-5b6b-a73f-77a2d699dbe1": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Assess technique",
+          "name": "Оценить технику",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -481,7 +481,7 @@
         "element/550a2a5b-4d01-5f42-926e-9999d163aebe": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Verify credits",
+          "name": "Проверить зачёты",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -489,7 +489,7 @@
         "element/1eeb9653-bb81-57f5-aaba-c805d866383c": {
           "kind": "ExclusiveGateway",
           "family": "gateway",
-          "name": "Credits complete?",
+          "name": "Выдать сертификат",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -497,7 +497,7 @@
         "element/6bd60c1b-fede-55fd-b15e-8cbc671b6345": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Issue certificate",
+          "name": "Сертификат отправлен",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -505,7 +505,7 @@
         "element/3aa7c5d7-8843-56de-b1bc-700c7cc42994": {
           "kind": "EndEvent",
           "family": "event",
-          "name": "Certificate sent",
+          "name": "Зачёты получены?",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -513,7 +513,7 @@
         "element/8a49897f-5591-5001-8b92-691762877f93": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Assign remedial practice",
+          "name": "Назначить практику",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -547,7 +547,7 @@
         },
         "relationship/7f6262aa-3218-5c6a-8326-7d04999c903a": {
           "kind": "SequenceFlow",
-          "name": "Yes",
+          "name": "Да",
           "documentation": "",
           "externalId": "7f6262aa-3218-5c6a-8326-7d04999c903a",
           "details": {},
@@ -565,7 +565,7 @@
         },
         "relationship/58c16f69-ad46-5128-93d6-4184650ec7fa": {
           "kind": "SequenceFlow",
-          "name": "No",
+          "name": "Нет",
           "documentation": "",
           "externalId": "58c16f69-ad46-5128-93d6-4184650ec7fa",
           "details": {},
@@ -574,7 +574,7 @@
         },
         "relationship/ccf8fe69-93df-5155-ab72-fb838f025127": {
           "kind": "SequenceFlow",
-          "name": "Review",
+          "name": "Уточнение",
           "documentation": "",
           "externalId": "ccf8fe69-93df-5155-ab72-fb838f025127",
           "details": {},
@@ -584,7 +584,7 @@
         "element/373ff4e5-fb46-5d3d-9857-5e74b75c6d21": {
           "kind": "Pool",
           "family": "participant",
-          "name": "05 · Re-engage alumni",
+          "name": "05 · Повторное приглашение",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -592,7 +592,7 @@
         "element/c1c6c60e-3c84-5d01-a0f5-1f2f639d68d8": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Community manager",
+          "name": "Куратор выпускников",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -600,7 +600,7 @@
         "element/17095305-5817-5ab9-b6f9-795bf7796f97": {
           "kind": "StartEvent",
           "family": "event",
-          "name": "Follow-up due",
+          "name": "Наступил срок приглашения",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -608,7 +608,7 @@
         "element/849cd677-374c-5a1c-bc15-46b73bf8a9e1": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Recommend workshop",
+          "name": "Подобрать семинар",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -616,7 +616,7 @@
         "element/a84c9600-2c01-50d1-a8ce-786fa62ed4c2": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Check preferences",
+          "name": "Проверить предпочтения",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -624,7 +624,7 @@
         "element/56695503-386d-56ef-9af7-34908cd92faf": {
           "kind": "ExclusiveGateway",
           "family": "gateway",
-          "name": "Contact permitted?",
+          "name": "Отправить приглашение",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -632,7 +632,7 @@
         "element/f945ee37-1c09-5299-8507-1a36081dc0b1": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Send invitation",
+          "name": "Приглашение доставлено",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -640,7 +640,7 @@
         "element/5c131208-894d-5f7f-a73a-5136863ca9fb": {
           "kind": "EndEvent",
           "family": "event",
-          "name": "Invitation delivered",
+          "name": "Связь разрешена?",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -648,7 +648,7 @@
         "element/3d254c1e-a7f4-57c2-a9d3-7cf4cfde5b7d": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Review preferences",
+          "name": "Уточнить предпочтения",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -682,7 +682,7 @@
         },
         "relationship/25b7c41c-f2de-54fd-8eb0-e0b72f83ac5b": {
           "kind": "SequenceFlow",
-          "name": "Yes",
+          "name": "Да",
           "documentation": "",
           "externalId": "25b7c41c-f2de-54fd-8eb0-e0b72f83ac5b",
           "details": {},
@@ -700,7 +700,7 @@
         },
         "relationship/ca52c8b8-87bb-51ae-b681-2fae7aea8352": {
           "kind": "SequenceFlow",
-          "name": "No",
+          "name": "Нет",
           "documentation": "",
           "externalId": "ca52c8b8-87bb-51ae-b681-2fae7aea8352",
           "details": {},
@@ -709,7 +709,7 @@
         },
         "relationship/a738fe42-73f6-5a2b-ac5a-7e8b3fab06fd": {
           "kind": "SequenceFlow",
-          "name": "Review",
+          "name": "Уточнение",
           "documentation": "",
           "externalId": "a738fe42-73f6-5a2b-ac5a-7e8b3fab06fd",
           "details": {},
@@ -719,7 +719,7 @@
         "element/3ff28e8f-640d-5aa1-bfa2-ee29ae246d59": {
           "kind": "Pool",
           "family": "participant",
-          "name": "06 · Maintain trainer roster",
+          "name": "06 · Учёт инструкторов",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -727,7 +727,7 @@
         "element/5ce52bbd-d397-5798-8a08-737167e659fc": {
           "kind": "Lane",
           "family": "participant",
-          "name": "School administrator",
+          "name": "Администратор",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -735,7 +735,7 @@
         "element/0a0555b1-7934-5413-babd-98c1e48175ad": {
           "kind": "Lane",
           "family": "participant",
-          "name": "Trainer registry",
+          "name": "Реестр инструкторов",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -743,7 +743,7 @@
         "element/53230a2e-bbfc-532f-8560-9950adccd63f": {
           "kind": "StartEvent",
           "family": "event",
-          "name": "Review due",
+          "name": "Наступил срок проверки",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -751,7 +751,7 @@
         "element/38fd4c01-9106-5e5c-990a-3aae8c9a8a65": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Verify credentials",
+          "name": "Проверить квалификацию",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -759,7 +759,7 @@
         "element/a7fbead0-b509-5f96-8174-6b1e9a096a7c": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Check expiry dates",
+          "name": "Проверить сроки",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -767,7 +767,7 @@
         "element/24223576-1d61-54bf-97ef-6aeb8da65216": {
           "kind": "ExclusiveGateway",
           "family": "gateway",
-          "name": "Licence current?",
+          "name": "Подтвердить запись",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -775,7 +775,7 @@
         "element/00d4f019-9199-51bd-a2f5-241b341f8c4c": {
           "kind": "ServiceTask",
           "family": "activity",
-          "name": "Approve roster entry",
+          "name": "Реестр обновлён",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -783,7 +783,7 @@
         "element/0cb27558-9254-5142-9744-c7941246606f": {
           "kind": "EndEvent",
           "family": "event",
-          "name": "Roster updated",
+          "name": "Допуск действителен?",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -791,7 +791,7 @@
         "element/64ec3d52-3db9-5a8e-a0ca-4c075d5f0411": {
           "kind": "UserTask",
           "family": "activity",
-          "name": "Request renewal",
+          "name": "Запросить продление",
           "documentation": "",
           "externalId": "",
           "details": {}
@@ -825,7 +825,7 @@
         },
         "relationship/4fa26a36-a280-5523-bd56-247a2843f6c7": {
           "kind": "SequenceFlow",
-          "name": "Yes",
+          "name": "Да",
           "documentation": "",
           "externalId": "4fa26a36-a280-5523-bd56-247a2843f6c7",
           "details": {},
@@ -843,7 +843,7 @@
         },
         "relationship/bc133eae-28fb-5ae3-b2c9-6ce493298b8e": {
           "kind": "SequenceFlow",
-          "name": "No",
+          "name": "Нет",
           "documentation": "",
           "externalId": "bc133eae-28fb-5ae3-b2c9-6ce493298b8e",
           "details": {},
@@ -852,7 +852,7 @@
         },
         "relationship/a6fc68a4-4f61-5668-959d-16e8d094f319": {
           "kind": "SequenceFlow",
-          "name": "Review",
+          "name": "Уточнение",
           "documentation": "",
           "externalId": "a6fc68a4-4f61-5668-959d-16e8d094f319",
           "details": {},
@@ -863,7 +863,7 @@
       "views": [
         {
           "id": "1ff1a111-fe3c-5fbb-9131-bb5d42619987",
-          "name": "01 · Capture leads",
+          "name": "01 · Привлечение учеников",
           "documentation": "",
           "externalId": "",
           "readOnly": false,
@@ -1079,7 +1079,7 @@
         },
         {
           "id": "2fdb8f62-e825-52df-93cb-393865b6b170",
-          "name": "02 · Enrol a student",
+          "name": "02 · Запись на курс",
           "documentation": "",
           "externalId": "",
           "readOnly": false,
@@ -1295,7 +1295,7 @@
         },
         {
           "id": "fe1bbe69-931e-5897-af4a-37aba65e9d36",
-          "name": "03 · Deliver training",
+          "name": "03 · Обучение",
           "documentation": "",
           "externalId": "",
           "readOnly": false,
@@ -1511,7 +1511,7 @@
         },
         {
           "id": "2bf2c2dc-6d8c-5250-a83a-bcde402bde28",
-          "name": "04 · Certify graduates",
+          "name": "04 · Сертификация",
           "documentation": "",
           "externalId": "",
           "readOnly": false,
@@ -1727,7 +1727,7 @@
         },
         {
           "id": "726a51b5-8410-51f7-8883-a6c4b22060ec",
-          "name": "05 · Re-engage alumni",
+          "name": "05 · Повторное приглашение",
           "documentation": "",
           "externalId": "",
           "readOnly": false,
@@ -1943,7 +1943,7 @@
         },
         {
           "id": "365fdfb9-1728-5067-8fa9-e0dd060497ba",
-          "name": "06 · Maintain trainer roster",
+          "name": "06 · Учёт инструкторов",
           "documentation": "",
           "externalId": "",
           "readOnly": false,

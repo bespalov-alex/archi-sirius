@@ -27,7 +27,7 @@ import org.xml.sax.SAXException;
 final class DrawioImport {
     private static final int MAX_EXPANDED = 30 * 1024 * 1024;
     private static final Set<String> ARCHIMATE = Set.of("strategy", "business", "application", "technology", "motivation", "migration", "other");
-    private static final Set<String> LIFELINES = Set.of("Lifeline", "SequenceActor", "Activation");
+
     private static final Map<String, String> ARCHIMATE_ICONS = Map.ofEntries(
         Map.entry("actor", "BusinessActor"), Map.entry("comp", "ApplicationComponent"),
         Map.entry("contract", "Contract"), Map.entry("representation", "Representation"), Map.entry("product", "Product"),
@@ -51,6 +51,16 @@ final class DrawioImport {
         Map.entry("note", "Document"), Map.entry("text", "Text"), Map.entry("label", "Text"),
         Map.entry("swimlane", "GroupFrame"), Map.entry("group", "GroupFrame"), Map.entry("image", "ImageShape"),
         Map.entry("rectangle", "Rectangle"));
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = new tools.jackson.databind.json.JsonMapper();
+    private static final tools.jackson.core.type.TypeReference<Map<String,String>> SEQUENCE_DATA = new tools.jackson.core.type.TypeReference<>() {};
+
+    private Workbench.Details sequenceDetails(Element element, Workbench.Details details) {
+        if (!element.hasAttribute("studioSequence")) return details;
+        var data = JSON.readValue(element.getAttribute("studioSequence"), SEQUENCE_DATA);
+        var base = details == null ? new Workbench.Details(null, null, null, null) : details;
+        return base.withSequence(data);
+    }
 
     record Result(Workbench.ModelFile model, List<String> report) {}
     private record Type(String kind, String family) {}
@@ -188,7 +198,7 @@ final class DrawioImport {
         for (var key : vertices.keySet()) nodes.add(modelNodes.get(key));
         var links = readLinks(cells, bounds, modelNodes, nodes, skipped);
         return new Workbench.Sheet(id(), limit(title, 250), "", limit(externalId, 500), false, Workbench.Appearance.defaults(),
-            nodes, links, "", modelId, modelName, null, List.copyOf(folders), version);
+            nodes, links, "", modelId, modelName, sequenceDetails(graph, null), List.copyOf(folders), version);
     }
 
     private String section(String family) {
@@ -326,12 +336,19 @@ final class DrawioImport {
             var kind = archimateType(shape.substring(shape.lastIndexOf('.') + 1), style);
             if (kind != null) return new Type(kind, Notation.archimateFamily(kind));
         }
-        if (shape.equals("umllifeline") || shape.endsWith(".lifeline")) return new Type("Lifeline", "sequence");
+        if (shape.equals("umllifeline") || shape.endsWith(".lifeline")) return new Type(switch (style.getOrDefault("participant","").toLowerCase(Locale.ROOT)) {
+            case "umlactor" -> "SequenceActor"; case "umlboundary" -> "SequenceBoundary";
+            case "umlcontrol" -> "SequenceControl"; case "umlentity" -> "SequenceEntity";
+            case "cylinder","cylinder3" -> "SequenceDatabase"; default -> "Lifeline";
+        }, "sequence");
+        if (shape.equals("umldestroy")) return new Type("SequenceLifetime", "sequence");
+        if (parent != null && parent.kind().equals("InteractionFrame") && (shape.equals("line") || style.containsKey("line")))
+            return new Type("SequenceBranch", "sequence");
         if (shape.equals("umlframe") || shape.endsWith(".interactionframe")) return new Type("InteractionFrame", "sequence");
         if ((shape.equals("umlactor") || style.containsKey("umlActor")) && style.containsKey("newEdgeStyle")) {
             return new Type("SequenceActor", "sequence");
         }
-        if (parent != null && LIFELINES.contains(parent.kind()) && box.width() <= 25 && box.height() > box.width()) {
+        if (parent != null && Notation.SEQUENCE_PARTICIPANTS.contains(parent.kind()) && box.width() <= 25 && box.height() > box.width()) {
             return new Type("Activation", "sequence");
         }
         if (shape.isBlank()) {
@@ -377,7 +394,7 @@ final class DrawioImport {
         if (source == null || target == null) return "Association";
         var arrow = style.getOrDefault("endArrow", "");
         boolean dashed = "1".equals(style.get("dashed"));
-        if (LIFELINES.contains(source.kind()) && LIFELINES.contains(target.kind())) {
+        if (Notation.SEQUENCE_PARTICIPANTS.contains(source.kind()) && Notation.SEQUENCE_PARTICIPANTS.contains(target.kind())) {
             if ("1".equals(style.get("sequenceDestroy"))) return "DestroyMessage";
             if ("1".equals(style.get("sequenceCreate"))) return "CreateMessage";
             if (dashed) return "ReturnMessage";
@@ -455,7 +472,7 @@ final class DrawioImport {
         var line=new Workbench.LineStyle(color(style.get("strokeColor")),style.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(style.get("strokeWidth")))):null,
             "1".equals(style.get("dashed"))?"dashed":null,
             style.containsKey("opacity") ? Math.clamp(number(style.get("opacity")) / 100, 0, 1) : null);
-        return new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line);
+        return sequenceDetails(cell.element(), new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line));
     }
 
     private String label(String value) {
