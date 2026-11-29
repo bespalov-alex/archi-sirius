@@ -2,7 +2,7 @@ import {profileFor, typeFamily, migrationChoices, convertProfile} from './model-
 import {projectDirectory,readDirectory,validateManifest,writeDirectory,readDirectoryFile} from './project-directory.js';
 import {packModels,unpackModels} from './model-archive.js';
 import {frame,sheetsOf,mergeProject,equal} from './project-sync.js';
-import {remapDocuments} from './project-file.js';
+import {remapDocuments,digest} from './project-file.js';
 import {openCatalog} from './catalogs.js';
 import {openDocuments,sections,draftEditors} from './documents.js';
 import {library as serverLibrary, surface, action} from './library-ui.js';
@@ -313,6 +313,14 @@ async function installFrame(session,merged,snapshot,repository){
   const active=state.sheet?.id,local=session.project;
   const remoteViews=new Map(snapshot.sheets.map(s=>[s.id,s]));
   const sheets=sheetsOf(merged).map(s=>({...s,revision:remoteViews.get(s.id)?.revision??'',readOnly:remoteViews.get(s.id)?.readOnly??false}));
+  const previousModels=new Map(allProjectViews().map(s=>[s.id,s.modelId]));
+  for(const sheet of sheets){
+    const previous=previousModels.get(sheet.id);
+    if(previous&&previous!==sheet.modelId){
+      const file=recall(fileNameKey(local.id,previous));
+      if(file)remember(fileNameKey(local.id,sheet.modelId),file);
+    }
+  }
   Object.assign(local,merged.properties);
   for(const {sheet} of projectDrafts())drafts.delete(draftKey(sheet.id));
   histories.delete(local.id);
@@ -332,10 +340,13 @@ async function uploadProject(){
   const unlock=savingDialog();
   try{
     const repository=(await database('/identity')).id,models={};
-    const updates=allProjectViews().map(sheet=>{
-      models[sheet.modelId]??='draft:'+crypto.randomUUID();
-      return {sheet:{...sheet,modelId:models[sheet.modelId]},revision:''};
-    });
+    const views=allProjectViews();
+    for(const id of new Set(views.map(s=>s.modelId))){
+      // A retry after a lost response must describe exactly the same upload.
+      const h=await digest(id);
+      models[id]='draft:'+h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20,32);
+    }
+    const updates=views.map(sheet=>({sheet:{...sheet,modelId:models[sheet.modelId],revision:'',readOnly:false},revision:''}));
     const documents=remapDocuments(session.docs.data,local.id,local.id,models);
     const snapshot=await database('/upload',{method:'POST',body:JSON.stringify({localProject:local.id,
       properties:{name:local.name,description:local.description},updates,documents:{revision:0,data:documents}})});
@@ -3535,6 +3546,7 @@ async function restoreProject(b,name,location){
   if(b.missing?.length)data.transport={project:project.id,missing:b.missing};
   const session=sessionFor(project,b.sheets,{revision:b.documents.revision??0,data});
   session.source=b.source;
+  if(session.source)session.source.pending=!equal(session.source.base,frame(project,b.sheets,b.documents.data));
   state.projects.push(project);
   if(location)projectLocations.set(project.id,location);
   remember(fileNameKey(project.id),name);

@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS studio_repository (
 INSERT INTO studio_repository(singleton) VALUES(true) ON CONFLICT DO NOTHING;
 ALTER TABLE studio_project_metadata ADD COLUMN IF NOT EXISTS upload_id uuid UNIQUE;
 ALTER TABLE studio_project_metadata ADD COLUMN IF NOT EXISTS uploading boolean NOT NULL DEFAULT false;
+ALTER TABLE studio_project_metadata ADD COLUMN IF NOT EXISTS upload_digest text;
 
 -- Preserve every legacy project and its identity when introducing unique names.
 DO $$

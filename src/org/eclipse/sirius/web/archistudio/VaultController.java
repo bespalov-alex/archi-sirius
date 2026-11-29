@@ -102,13 +102,25 @@ public class VaultController {
         if (input.localProject()==null || input.documents()==null || input.updates()==null)
             throw new IllegalArgumentException("A complete local project is required.");
         // Sirius creates the main editing context in its after-commit listener.
-        UUID id=transaction.execute(status->{
-            var staged=db.queryForList("SELECT project_id FROM studio_project_metadata WHERE upload_id=? AND uploading FOR UPDATE",String.class,input.localProject());
-            if(!staged.isEmpty())return UUID.fromString(staged.getFirst());
+        String fingerprint;
+        try {
+            var hash=java.security.MessageDigest.getInstance("SHA-256");
+            fingerprint=HexFormat.of().formatHex(hash.digest(json.writeValueAsBytes(input)));
+        } catch(java.security.NoSuchAlgorithmException error){throw new IllegalStateException(error);}
+        record Reservation(UUID id,boolean complete) {}
+        var reservation=transaction.execute(status->{
+            var staged=db.query("SELECT project_id,uploading,upload_digest FROM studio_project_metadata WHERE upload_id=? FOR UPDATE",(row,i)->{
+                if(!fingerprint.equals(row.getString(3)))throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A different version of this local project has already been uploaded. Open its database working copy to compare.");
+                return new Reservation(UUID.fromString(row.getString(1)),!row.getBoolean(2));
+            },input.localProject());
+            if(!staged.isEmpty())return staged.getFirst();
             var created=UUID.fromString(create(input.properties()).get("id"));
-            db.update("UPDATE studio_project_metadata SET upload_id=?,uploading=true WHERE project_id=?",input.localProject(),created.toString());
-            return created;
+            db.update("UPDATE studio_project_metadata SET upload_id=?,upload_digest=?,uploading=true WHERE project_id=?",input.localProject(),fingerprint,created.toString());
+            return new Reservation(created,false);
         });
+        var id=reservation.id();
+        if(reservation.complete())return transaction.execute(status->load(id));
         try {
             return transaction.execute(status->{
                 if(db.update("UPDATE studio_project_metadata SET uploading=false WHERE project_id=? AND uploading",id.toString())!=1)

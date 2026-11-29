@@ -47,7 +47,7 @@ Select an element and choose **Element → Change element type…**. The dialog 
 
 1. In the tree or on the canvas, click the element that should survive. On the canvas, Shift-click the other elements. In the tree, use Command-click or Ctrl-click to pick individual concepts from the same model. Shift-click selects a contiguous range in tree order.
 2. Right-click a selected element and choose **Merge duplicates…**. The confirmation identifies the survivor. Different types are rejected before anything changes.
-3. Confirm to update every affected view in one undoable operation. Save the active file or Vault project to commit. A conflicting model revision requires reloading before a merge can be saved.
+3. Confirm to update every affected view in one undoable operation. Save the working folder. For a linked project, push to share the merge and resolve any concurrent changes.
 
 The first element keeps its identity, name, folder and external ID. Unique descriptions and distinct custom key/value pairs are combined. Other external IDs become custom properties. A view containing only the duplicate retains its drawing and position, linked to the surviving concept. Where both elements appear in a view, connectors and nested children move to the surviving drawing. If a remap would violate relationship rules (for example a BPMN pool boundary), the view keeps the separate drawings of the same surviving concept. Existing relationship IDs, including relationships used as endpoints, are preserved. The model file is the most complete exchange format for these links.
 
