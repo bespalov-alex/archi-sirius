@@ -5,7 +5,7 @@ export const isInventory = sheet => sheet?.externalId === 'archi-sirius:inventor
 export const isAnnotation = item => item?.family === 'annotation' || (item?.family === 'free' && item.kind === 'Note');
 
 export function diagramOnlyIds(sheet) {
-  return removalSet(sheet, sheet.nodes.filter(isAnnotation).map(n=>n.id), false);
+  return removalSet(sheet, [...sheet.nodes.filter(isAnnotation),...sheet.links.filter(l=>l.details?.exchange?.graphicalLine)].map(n=>n.id), false);
 }
 
 export function semanticItems(sheet) {

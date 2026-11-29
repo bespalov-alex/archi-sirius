@@ -20,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class ExchangeImport {
     private static final String EXCHANGE_NAMESPACE = "http://www.opengroup.org/xsd/archimate/";
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private final Map<String,String> propertyNames = new LinkedHashMap<>();
     record Imported(String name, List<EObject> sheets, List<String> report) {}
 
     static Element parseXml(InputStream input) throws IOException, SAXException, ParserConfigurationException {
@@ -48,15 +49,24 @@ final class ExchangeImport {
             throw new IllegalArgumentException(Messages.get("choose.an.open.group.archimate.xml.file.or.an.archi"));
         }
 
+        var definitions=indexed(items(model,"propertyDefinitions","propertyDefinition"));
+        var counts=new java.util.HashMap<String,Integer>();
+        for (var def : definitions.values()) counts.merge(label(def,""),1,Integer::sum);
+        definitions.forEach((id,def)->{
+            var name=label(def,id);
+            propertyNames.put(id,counts.getOrDefault(name,0)==1 && !List.of("accessType","modifier","isDirected").contains(name) ? name : id);
+        });
         var elements = indexed(items(model, "elements", "element"));
         var relationships = indexed(items(model, "relationships", "relationship"));
         var paths = new LinkedHashMap<String, List<String>>();
-        visitOrganization(child(model, "organizations"), List.of(), paths);
+        var folders = new ArrayList<Workbench.Folder>();
+        for (var organization : directChildren(model,"organizations")) visitOrganization(organization,List.of(),paths,folders);
         var sheets = new ArrayList<EObject>();
         var report = new ArrayList<String>();
         var overview = Model.create(Model.CATALOG, label(model, "Architecture model"));
         metadata(overview, model, Model.CATALOG_ID);
         source(overview, model, "exchange");
+        Model.set(overview,"folders",JSON.writeValueAsString(folders));
         var nodes = new LinkedHashMap<String, EObject>();
         elements.forEach((id, element) -> {
             var node = addNode(overview, id, element, element);
@@ -125,7 +135,7 @@ final class ExchangeImport {
     }
     private void occurrenceId(EObject item,Element occurrence) {
         var doc = child(occurrence,"documentation");
-        exchange(item,new Workbench.Exchange(occurrence.getAttribute("identifier"),null,"exchange",doc == null ? null : doc.getTextContent()));
+        exchange(item,new Workbench.Exchange(occurrence.getAttribute("identifier"),null,"exchange",doc == null ? null : doc.getTextContent(), "Line".equals(type(occurrence,"")) ? true : null));
     }
     private Workbench.Point point(Element p) {
         return new Workbench.Point(Double.parseDouble(p.getAttribute("x")),Double.parseDouble(p.getAttribute("y")));
@@ -141,20 +151,25 @@ final class ExchangeImport {
         return new Workbench.Anchor(y < .5 ? "top" : "bottom",Math.clamp(x,0,1),true);
     }
 
-    private void visitOrganization(Element organization, List<String> path, Map<String, List<String>> paths) {
+    private void visitOrganization(Element organization, List<String> path, Map<String, List<String>> paths, List<Workbench.Folder> folders) {
         for (var item : directChildren(organization, "item")) {
             var id = item.getAttribute("identifierRef");
             if (!id.isBlank()) paths.putIfAbsent(id, path);
             var title = label(item, "");
             var nested = new ArrayList<>(path);
             if (!title.isBlank() && id.isBlank()) nested.add(title);
-            visitOrganization(item, List.copyOf(nested), paths);
+            if (id.isBlank() && !title.isBlank()) {
+                boolean views = nested.getFirst().equalsIgnoreCase("views");
+                var folder = new Workbench.Folder(views ? "views" : "archimate",views ? List.copyOf(nested.subList(1,nested.size())) : List.copyOf(nested));
+                if (!folder.path().isEmpty() && !folders.contains(folder)) folders.add(folder);
+            }
+            visitOrganization(item, List.copyOf(nested), paths,folders);
         }
     }
 
     private void setDetails(EObject object, Element source, List<String> folder) {
         var properties = new ArrayList<>(items(source, "properties", "property").stream()
-            .map(property -> new Workbench.Property(property.getAttribute("propertyDefinitionRef"), directChildren(property, "value").stream().findFirst().map(Element::getTextContent).orElse(""))).toList());
+            .map(property -> new Workbench.Property(propertyNames.getOrDefault(property.getAttribute("propertyDefinitionRef"),property.getAttribute("propertyDefinitionRef")), directChildren(property, "value").stream().findFirst().map(Element::getTextContent).orElse(""))).toList());
         for (var key : List.of("accessType","modifier","isDirected")) if(source.hasAttribute(key)) properties.add(new Workbench.Property(key,source.getAttribute(key)));
         if (folder != null || !properties.isEmpty()) {
             Model.set(object, "details", JSON.writeValueAsString(new Workbench.Details(null, properties, folder, null)));

@@ -14,7 +14,7 @@ import {isAnnotation,semanticItems,diagramOnlyIds,addModelRelationships,isInvent
 import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
 import {iconControl} from './icons.js';
 import {setupPanels,refreshPanelLabels,togglePanel,showPanel,resetPanels} from './panels.js';
-import {sequenceText,readSequence,drawioXML,archimateXML} from './interchange.js';
+import {sequenceText,readSequence,drawioXML} from './interchange.js';
 import { glyph, paletteGroupGlyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
 import { emptyRoute, gridStep, message, midpoint, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
@@ -2514,7 +2514,7 @@ function nest(nodes, parent, dropped) {
   };
   if(parent.kind==='VisualGroup' || nodes.every(known)){apply(new Map([['kind','']]));return}
   showDialog(t('nest.elements'), [
-    html('p', t('nest.arg0.arg1.inside.arg2', nodes.length, displayLabel(nodes.length===1?'element':'elements'), parent.name), { class: 'quiet' }),
+    html('p', t('nest.selection.count',parent.name,nodes.length), { class: 'quiet' }),
     ...picker.controls
   ], values=>{remember(recentLinkKey()+'.nest',picker.kind.value);apply(values)}, t('nest'));
 
@@ -3433,17 +3433,14 @@ function exportView(format) {
     };
     return pick(t('export.archimate'),format==='archi'?options.slice(0,1):options,'model',save);
   }
-  const exporters={sequence:[sequenceText,'txt'],archimate:[archimateXML,'xml'],drawio:[drawioXML,'drawio']};
+  const exporters={sequence:[sequenceText,'txt'],drawio:[drawioXML,'drawio']};
   const sheets=modelSheets().filter(s=>!isCatalog(s)).filter(s=>format==='drawio'||s.nodes.some(n=>notation(n.family)===format || format==='archimate' && isAnnotation(n)));
   const preferred=sheets.find(s=>s.id===state.sheet?.id)??sheets[0];
   pick(t('export.view'),sheets.map(s=>[s.id,s.name]),preferred?.id,async id=>{
     const sheet=sheets.find(s=>s.id===id);
     const [convert,extension]=exporters[format];
     const write=view=>saveFile(new Blob([convert(view)],{type:format==='sequence'?'text/plain':'application/xml'}),filename(view.name)+'.'+extension);
-    if(format==='archimate' && activeProfile(sheet).version!==state.catalog.defaultVersion){
-      // The view chooser closes after its submit handler returns.
-      setTimeout(run(()=>convertWithReview([sheet],state.catalog.defaultVersion,views=>write(views[0]),true)),0);
-    }else await write(sheet);
+    await write(sheet);
   });
 }
 $('sequence-file').onchange=run(async e=>{

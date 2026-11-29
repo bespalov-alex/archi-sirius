@@ -40,10 +40,6 @@ export function exchangeDocument(sheets,selection=null){
     if(!node&&(required||value)){node=make(key);const follow=key==='documentation'?Array.from(e.children).find(c=>!['name','label','documentation'].includes(c.localName)):e.firstElementChild;e.insertBefore(node,follow??null)}
     if(node && value!=null && node.textContent!==value)node.textContent=value;
   }
-  function container(e,name){
-    const current=first(e,name);if(current)return current;
-    const added=make(name);e.append(added);return added;
-  }
   const model=sheets[0],views=sheets.filter(s=>!isInventory(s)&&(!selection||s.id===selection));
   const included=selection?views:[...views,...sheets.filter(isInventory)];
   root.setAttribute('identifier',idFor('model',root.getAttribute('identifier')||model.modelId,'model'));
@@ -59,7 +55,9 @@ export function exchangeDocument(sheets,selection=null){
       if(['accessType','modifier','isDirected'].includes(key)&&e.localName==='relationship'){
         e.setAttribute(key,value);continue;
       }
-      let id=key;
+      let id=direct(old,'property').map(p=>p.getAttribute('propertyDefinitionRef'))
+        .find(ref=>first(propDefs.get(ref),'name')?.textContent===key)??key;
+      if(!propDefs.has(id))id=Array.from(propDefs).find(([,d])=>first(d,'name')?.textContent===key)?.[0]??id;
       if(!propDefs.has(id)){
         id=identifier('property','property-'+key);
         if(!propDefs.has(id)){
@@ -98,7 +96,7 @@ export function exchangeDocument(sheets,selection=null){
     const id=idFor('view/'+s.id,s.externalId||s.id,'view'),v=object('view',id),refs=refsBySheet.get(s);
     v.setAttributeNS(xsi,'xsi:type','Diagram');text(v,'name',s.name,true);text(v,'documentation',s.documentation);
     for(const c of [...direct(v,'node'),...direct(v,'connection')])c.remove();
-    folders.push([id,s.details?.folder]);
+    folders.push([id,s.details?.folder,true]);
     const nodes=s.nodes.filter(n=>refs.has(n.id)||isAnnotation(n)),index=new Map(nodes.map(n=>[n.id,n]));
     const placed=new Map(),entities=new Map();
     const dx=-Math.min(0,...nodes.map(n=>n.x)),dy=-Math.min(0,...nodes.map(n=>n.y));
@@ -110,7 +108,9 @@ export function exchangeDocument(sheets,selection=null){
         const fresh=doc.importNode(parse('<root xmlns="'+ns+'">'+style+'</root>').documentElement.firstElementChild,true);
         if(old){
           for(const attr of fresh.attributes)old.setAttribute(attr.name,attr.value);
-          for(const part of fresh.children){const prior=first(old,part.localName);if(prior)prior.replaceWith(part.cloneNode(true));else old.append(part.cloneNode(true))}
+          for(const part of fresh.children){const prior=first(old,part.localName),copy=part.cloneNode(true);
+            if(prior && part.localName==='font' && Math.round(Number(prior.getAttribute('size')))===Number(copy.getAttribute('size')) && prior.hasAttribute('size'))copy.setAttribute('size',prior.getAttribute('size'));
+            if(prior)prior.replaceWith(copy);else old.append(copy)}
         }else e.insertBefore(fresh,first(e,'viewRef')??null);
       }
       const label=item.details?.label??(isAnnotation(item)?item.name:null);
@@ -157,11 +157,42 @@ export function exchangeDocument(sheets,selection=null){
   for(const e of root.querySelectorAll('item[identifierRef],viewRef[ref]'))if(!live.has(e.getAttribute('identifierRef')??e.getAttribute('ref')))e.remove();
   for(const e of root.querySelectorAll('[conceptRef]'))if(!live.has(e.getAttribute('conceptRef')))e.removeAttribute('conceptRef');
   let org=first(root,'organizations');
-  for(const [id,path] of folders){
-    if(!path?.length||Array.from(root.querySelectorAll('item[identifierRef]')).some(e=>e.getAttribute('identifierRef')===id))continue;
-    let branch=org??=make('organizations');
-    for(const part of path){let f=direct(branch,'item').find(e=>first(e,'label')?.textContent===part);if(!f){f=make('item');text(f,'label',part,true);branch.append(f)}branch=f}
-    const item=make('item');item.setAttribute('identifierRef',id);branch.append(item);
+  const pathFor=entry=>{
+    const path=[];
+    for(let p=entry.parentElement;p?.localName==='item';p=p.parentElement){
+      const label=first(p,'label');if(label)path.unshift(label.textContent);
+    }
+    return path;
+  };
+  function folderAt(path,base){
+    let branch=base;
+    for(const part of path){
+      let child=direct(branch,'item').find(e=>!e.hasAttribute('identifierRef')&&first(e,'label')?.textContent===part);
+      if(!child){child=make('item');text(child,'label',part,true);branch.append(child)}
+      branch=child;
+    }
+    return branch;
+  }
+  for(const [id,path,isView] of folders){
+    if(!path)continue;
+    const entry=Array.from(root.querySelectorAll('item[identifierRef]')).find(e=>e.getAttribute('identifierRef')===id);
+    const previous=entry?pathFor(entry):[];
+    const prefix=isView && previous[0]?.toLowerCase()==='views' ? previous.slice(0,1) : [];
+    const next=[...prefix,...path];
+    if(JSON.stringify(next)===JSON.stringify(previous))continue;
+    org??=make('organizations');
+    const branch=folderAt(next,entry?.closest('organizations')??org);
+    const item=entry??make('item');item.setAttribute('identifierRef',id);branch.append(item);
+  }
+  if(!selection){
+    for(const sheet of included)for(const folder of sheet.folders??[]){
+      if(!['archimate','views'].includes(folder.section)||!folder.path?.length)continue;
+      const path=folder.section==='views'?['Views',...folder.path]:folder.path;
+      // Keep the original organization and position for existing folders, including empty ones.
+      const present=Array.from(root.querySelectorAll('organizations item > label')).some(label=>
+        JSON.stringify([...pathFor(label.parentElement),label.textContent])===JSON.stringify(path));
+      if(!present){org??=make('organizations');folderAt(path,org)}
+    }
   }
   if(org&&!org.parentElement)replace('organizations',org);
   return serialize(doc);

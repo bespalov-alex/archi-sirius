@@ -20,7 +20,7 @@ export function packModels(sheets){
     let count;
     do{
       count=refs.size;
-      for(const l of view.links)if(refs.has(l.source)&&refs.has(l.target))refs.set(l.id,'relationship/'+(l.externalId||l.id));
+      for(const l of view.links)if(!l.details?.exchange?.graphicalLine&&refs.has(l.source)&&refs.has(l.target))refs.set(l.id,'relationship/'+(l.externalId||l.id));
     }while(count!==refs.size);
     for(const item of [...view.nodes,...view.links]){
       const key=refs.get(item.id);

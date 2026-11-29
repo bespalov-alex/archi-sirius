@@ -1,3 +1,4 @@
+import {sectionType} from './document-sections.js';
 import {t} from './i18n.js';
 // Paths in the manifest are portable between APFS, NTFS and case-sensitive filesystems.
 const roles={model:'models/',document:'documents/',asset:'documents/assets/'};
@@ -34,7 +35,7 @@ export function projectDirectory({project,name,description="",modified,models,do
     add('model',model.id,model.name,suffix=>'models/'+dir+'/'+stem+suffix+'.archisirius',
       {format:'archi-sirius',version:2,models:[model]});
   }
-  for(const doc of docs)add('document',doc.id,doc.title,suffix=>'documents/'+segment(doc.section,'Documents')+'/'+segment(doc.title,'Document')+suffix+'.json',doc);
+  for(const doc of docs)add('document',doc.id,doc.title,suffix=>'documents/'+segment(sectionType(doc.section),'Documents')+'/'+segment(doc.title,'Document')+suffix+'.json',{...doc,section:sectionType(doc.section)});
   for(const [id,asset] of Object.entries(assets))add('asset',id,id,suffix=>'documents/assets/'+segment(id,'Figure')+suffix+'.json',{id,asset});
   manifest.files.push(...missing.filter(ref=>!manifest.files.some(f=>f.role===ref.role&&f.id===ref.id)));
   validateManifest(manifest);

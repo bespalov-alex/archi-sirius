@@ -24,7 +24,7 @@ A native model file carries the model's views in `sheets` and its retained catal
 
 ## Proposed PostgreSQL schema
 
-The 16-table prototype was tested in a rolled-back PostgreSQL 17 transaction. The application uses Sirius persistence. The tables below describe a proposed analytical and governance store. The prototype covers models and views. A deployment that hosts several projects would also need a project identifier and model membership, and a migration would need to preserve model folders and views’ folder paths. [SQL schema](catalog-schema.sql)
+The SQL prototype covers notation-independent modeling and mapping. The application uses Sirius persistence. The tables below describe a proposed analytical and governance store. The prototype covers models and views. A deployment that hosts several projects would also need a project identifier and model membership, and a migration would need to preserve model folders and views’ folder paths. [SQL schema](catalog-schema.sql)
 
 | Area | Tables | Design |
 |---|---|---|
@@ -32,7 +32,6 @@ The 16-table prototype was tested in a rolled-back PostgreSQL 17 transaction. Th
 | Semantics | model_object | Each object has a UUID within its model. A relationship also has a UUID and two endpoints. A message can refer to a contract and an annotation can refer to the relationship itself. |
 | Views | model_view, occurrence | Each object can appear multiple times. Store its visual container, geometry, stacking order, style and optional label per occurrence. An edge occurrence identifies the occurrences of its endpoints. |
 | Provenance | source_document, source_binding | Source key, content revision and fragment locator bind imported content to a canonical UUID. Reimport can reuse the binding and display the changes. |
-| Catalog and governance | catalog_entry, classification, classified_entry, responsibility, service_target, review_decision, mapping_evidence | Expose owners, criticality, commitments and decisions to queries. Attach evidence to a specific mapping claim. |
 
 A BPMN profile registers Task, Participant, SequenceFlow and endpoint rules. An ArchiMate profile registers BusinessProcess, ApplicationService and Serving. A mapping profile registers the cross-notation relationships. Each new notation extends the type registry, validator, importer and renderer. The graph and occurrence tables serve all profiles.
 

@@ -26,6 +26,7 @@ record ModelArchive(String id, String name, Map<String,String> notations, Map<St
             // A connector to an annotation or another diagram-only connector belongs to this view.
             var pending = new ArrayList<>(sheet.links());
             while (pending.removeIf(l -> {
+                if (l.details()!=null && l.details().exchange()!=null && Boolean.TRUE.equals(l.details().exchange().graphicalLine())) return false;
                 if (!refs.containsKey(l.source()) || !refs.containsKey(l.target())) return false;
                 refs.put(l.id(), "relationship/" + key(l.externalId(), l.id()));
                 return true;

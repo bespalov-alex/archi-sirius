@@ -4,11 +4,11 @@ import {projectDirectory,readDirectory,validateManifest} from '../resources/stat
 import {archimateXML,drawioXML} from '../resources/static/archistudio/interchange.js';
 
 const project={project:'example',name:'Architecture',description:'Scope',modified:'2026-05-30T12:00:00.000Z',base:{},models:[{id:'one',name:'Orders'},{id:'two',name:'ORDERS'}],
-  documents:{revision:3,data:{assets:{fig:{data:'data:image/png;base64,AAAA'}},documents:[{id:'adr',title:'An ADR',section:'ADR',body:'# Context'}]}}};
+  documents:{revision:3,data:{assets:{fig:{data:'data:image/png;base64,AAAA'}},documents:[{id:'adr',title:'An ADR',section:'adr',body:'# Context'}]}}};
 
 test('project files follow model and document hierarchy and restore solely from the manifest',async()=>{
   const {manifest,files}=projectDirectory(project);
-  assert.deepEqual([...files.keys()],['models/Orders/Model.archisirius','models/ORDERS (2)/Model.archisirius','documents/ADR/An ADR.json','documents/assets/fig.json']);
+  assert.deepEqual([...files.keys()],['models/Orders/Model.archisirius','models/ORDERS (2)/Model.archisirius','documents/adr/An ADR.json','documents/assets/fig.json']);
   files.set('models/Stray/Model.archisirius','broken JSON');
   const loaded=await readDirectory(manifest,path=>files.get(path));
   assert.deepEqual(loaded.models,project.models);

@@ -72,7 +72,9 @@ public class Workbench implements IEditingContextEventHandler {
     record LineStyle(String color, Double width, String pattern, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Double opacity) {
         LineStyle(String color, Double width, String pattern) { this(color, width, pattern, null); }
     }
-    record Exchange(String id, String sourceXml, String format, String documentation) {}
+    record Exchange(String id, String sourceXml, String format, String documentation, Boolean graphicalLine) {
+        Exchange(String id,String sourceXml,String format,String documentation) { this(id,sourceXml,format,documentation,null); }
+    }
     record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Exchange exchange) {
         Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line, String legacyKind) {
             this(label,properties,folder,z,text,description,tools,line,legacyKind,null);

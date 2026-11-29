@@ -146,3 +146,12 @@ In ArchiMate 4, the palette and change-type dialog list Common, Business, Applic
 Select one or more occurrences and use **Visual → Opacity** (0–100%). For overlapping sets, place two shapes on the same level, lower their opacity and adjust their stacking order. A container’s opacity applies to its own drawing. Children retain their own settings. Shapes support **Outline color** and **Outline width**. For relationships, **Line width** and **Label position along connector** share one row. Default relationships are two diagram pixels wide.
 
 Project and model files retain these settings per occurrence. PNG renders the displayed opacity. Draw.io stores the cell opacity, stroke width and stroke color. Open Group XML represents opacity using the alpha channel of supported colors and rounds widths to a positive integer as required by the schema. SequenceDiagram.org exports the textual scenario.
+
+
+## Exchange and appearance in 0.14
+
+**Project → Export ArchiMate…** offers the whole model or a selected view. A whole-model export includes unplaced concepts from the model inventory. Viewless imports keep their actual view count. **Export Archi model (.archimate)…** writes the model in native Archi XML. To edit an imported note body, change **Appearance → Label**. The native exporter writes this field to the note’s content and preserves its separate name. Conversion from the version 4 profile to exchange version 3.2 uses the mapping dialog.
+
+Select a view in Projects or click its background. In **Appearance**, enable **Show ArchiMate element type names** to display localized type names on that view. The default is off. An AND or OR junction’s own caption appears below its circle.
+
+**Library → Examples…** creates an independent working project. Document categories start folded. Open their context menu to create or browse documents. Projects store stable category identifiers `solutions`, `adr` and `standards` and display their titles in the selected interface language.

@@ -4,6 +4,10 @@ Library opens five independent, editable project examples. Document categories s
 
 Appearance adds per-view localized ArchiMate type names. Junction captions appear beneath their symbols. The Palette uses notation icons and indented groups. Connect and Nest share a two-column relationship picker with room for translated names.
 
+Open Group exchange now offers whole-model and selected-view export, retains authored view lists and preserves multilingual source metadata. Native Archi export retains multiline, empty and separately named note bodies. A viewless model opens with its semantic objects available from Projects.
+
+SequenceDiagram.org remains a subset of the documented language. [Compatibility matrix and reproducible differences](sequence-compatibility.md)
+
 # Archi Sirius 0.13.0
 
 Projects now use a working folder that can be local-only or linked to PostgreSQL. The Project menu groups local storage, database access, project archives, model exchange and PNG export. The Projects toolbox selects the active working copy.

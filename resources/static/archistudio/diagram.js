@@ -278,7 +278,10 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
       const lines=wrapText(caption(node),metrics(style),()=>Math.max(8,width+82));
       const labelHeight=Math.max(40,lines.length*size*1.22+14);
       labelNode(group,node,{x:x-48,y:above?y-labelHeight:y+height+1,width:width+96,height:labelHeight},0,true);
-    } else labelNode(group, node, { x, y, width, height }, corner ? icon : null);
+    } else {
+      const header=appearance.typeNames && notation(family)==='archimate' && width>=64 && textStyle(node).vertical==='top' ? 15 : 0;
+      labelNode(group,node,{x,y:y+header,width,height:Math.max(1,height-header)},corner?icon:null);
+    }
   }
   return group;
 }
@@ -473,10 +476,11 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
     const shape=draw(node);
     group.append(shape);
     if(sheet.appearance.typeNames && notation(node.family)==='archimate'){
-      const width=Math.max(0,node.width-38);
+      const outside=node.kind.endsWith('Junction')||node.width<64;
+      const width=outside?Math.max(132,node.width):node.width-30;
       if(width>0){
         const id='type-label-'+node.id;
-        const y=node.kind.endsWith('Junction')?node.y-15:node.y;
+        const y=outside?node.y-16:node.y;
         shape.append(svg('clipPath',{id},svg('rect',{x:node.x,y,width,height:16})));
         const label=svg('text',{x:node.x+5,y:y+12,'clip-path':'url(#'+id+')','font-size':10,fill:'#24374b','pointer-events':'none'});
         label.textContent=title(node.kind);shape.append(label);
