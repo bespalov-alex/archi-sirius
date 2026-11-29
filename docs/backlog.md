@@ -60,6 +60,8 @@
 
 22. **Show ArchiMate element type names per view.** Add a **Show ArchiMate element type names** toggle to the selected view’s **Appearance** toolbox. Default it to off, including for existing views without a saved value. When enabled, display each ArchiMate element’s localized type name in addition to its own label. Align the type name to the left side of the shape when the icon is on the right. Use the same type name as the Palette for the model’s notation version and the current English or Russian interface language. Verify with the same element in two views: enable the toggle in one, save and reopen the project, then switch the interface language. Only the enabled view should show the type name, in the newly selected language.
 
+23. **Place ArchiMate AND and OR junction captions below the symbol.** For both junction types, display the element name beneath the circle with a small gap. When the view supplies a Label, use it as the caption. Verify that a caption wider than the circle stays readable at the default junction size and follows the symbol when moved.
+
 The view canvas cursor is also part of this review. Verify the selection arrow, Space-to-pan hand and return to the selection arrow against item 4 above.
 
 ## Released in 0.12.0
