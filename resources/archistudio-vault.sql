@@ -37,3 +37,32 @@ WITH history AS (
     GROUP BY ps.project_id
 )
 UPDATE project p SET last_modified_on=h.modified FROM history h WHERE p.id=h.project_id AND p.last_modified_on < h.modified;
+
+CREATE TABLE IF NOT EXISTS studio_repository (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+    id uuid NOT NULL DEFAULT gen_random_uuid()
+);
+INSERT INTO studio_repository(singleton) VALUES(true) ON CONFLICT DO NOTHING;
+ALTER TABLE studio_project_metadata ADD COLUMN IF NOT EXISTS upload_id uuid UNIQUE;
+ALTER TABLE studio_project_metadata ADD COLUMN IF NOT EXISTS uploading boolean NOT NULL DEFAULT false;
+
+-- Preserve every legacy project and its identity when introducing unique names.
+DO $$
+DECLARE p record; candidate text; suffix integer;
+BEGIN
+    IF to_regclass('studio_project_name_unique') IS NULL THEN
+        LOCK TABLE project IN SHARE ROW EXCLUSIVE MODE;
+        FOR p IN SELECT * FROM (
+            SELECT id,name,row_number() OVER(PARTITION BY lower(trim(name)) ORDER BY id) AS n FROM project
+        ) old WHERE n>1 ORDER BY id LOOP
+            suffix:=p.n;
+            LOOP
+                candidate:=left(p.name,235)||' ('||suffix||')';
+                EXIT WHEN NOT EXISTS(SELECT 1 FROM project WHERE lower(trim(name))=lower(trim(candidate)));
+                suffix:=suffix+1;
+            END LOOP;
+            UPDATE project SET name=candidate,last_modified_on=clock_timestamp() WHERE id=p.id;
+        END LOOP;
+        CREATE UNIQUE INDEX IF NOT EXISTS studio_project_name_unique ON project(lower(trim(name)));
+    END IF;
+END $$;

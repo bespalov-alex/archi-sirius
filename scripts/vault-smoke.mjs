@@ -14,6 +14,7 @@ const path='/'+id;
 try{
   const initial=await api(path);
   assert.equal(initial.project.models,1);
+  await api('','POST',{name:'  '+initial.project.name.toUpperCase()+' ',description:''},409);
   assert.equal(initial.project.documents,0);
   const update={
     expected:initial.project.modified,properties:{name:'Renamed project',description:'Updated description'},

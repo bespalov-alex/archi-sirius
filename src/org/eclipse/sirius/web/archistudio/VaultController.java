@@ -35,6 +35,7 @@ public class VaultController {
     private final IProjectCreationApplicationService creation;
     private final IProjectDeletionApplicationService deletion;
     private final JsonMapper json;
+    private final org.springframework.transaction.support.TransactionTemplate transaction;
     private static final String ROWS = """
         SELECT p.id,p.name,coalesce(m.description,''),p.last_modified_on,
             (SELECT count(*) FROM document d JOIN project_semantic_data s ON s.semantic_data_id=d.semantic_data_id
@@ -46,7 +47,8 @@ public class VaultController {
         """;
 
     public VaultController(JdbcTemplate db,Workbench workbench,LibraryController library,IEditingContextSearchService contexts,
-            IEditingContextPersistenceService persistence,IProjectCreationApplicationService creation,IProjectDeletionApplicationService deletion,JsonMapper json) throws IOException {
+            IEditingContextPersistenceService persistence,IProjectCreationApplicationService creation,IProjectDeletionApplicationService deletion,JsonMapper json, org.springframework.transaction.PlatformTransactionManager manager) throws IOException {
+        this.transaction=new org.springframework.transaction.support.TransactionTemplate(manager);
         this.db=db;this.workbench=workbench;this.library=library;this.contexts=contexts;this.persistence=persistence;
         this.creation=creation;this.deletion=deletion;this.json=json;
         db.execute(new ClassPathResource("archistudio-vault.sql").getContentAsString(StandardCharsets.UTF_8));
@@ -57,7 +59,7 @@ public class VaultController {
             r.getInt(5),r.getInt(6),r.getTimestamp(4).toInstant()),args);
     }
 
-    @GetMapping public List<Project> list() {return rows(" ORDER BY p.last_modified_on DESC,p.id");}
+    @GetMapping public List<Project> list() {return rows(" WHERE NOT coalesce(m.uploading,false) ORDER BY p.last_modified_on DESC,p.id");}
 
     private Project project(UUID id) {
         return rows(" WHERE p.id=?",id.toString()).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Project no longer exists."));
@@ -76,17 +78,77 @@ public class VaultController {
             throw new IllegalArgumentException("Enter a project name (up to 250 characters) and description (up to 100,000 characters).");
     }
     private void description(UUID id,String value) {
-        db.update("INSERT INTO studio_project_metadata VALUES (?,?) ON CONFLICT(project_id) DO UPDATE SET description=excluded.description",id.toString(),value);
+        db.update("INSERT INTO studio_project_metadata(project_id,description) VALUES (?,?) ON CONFLICT(project_id) DO UPDATE SET description=excluded.description",id.toString(),value);
     }
     @PostMapping @Transactional
     public Map<String,String> create(@RequestBody Properties p) {
         check(p);
+        availableName(p.name(),"");
         var result=creation.createProject(new CreateProjectInput(UUID.randomUUID(),p.name().strip(),"archi-sirius",List.of()));
         if(!(result instanceof CreateProjectSuccessPayload success))throw new IllegalArgumentException("Could not create the project.");
         var id=success.project().id();
         description(UUID.fromString(id),p.description());
         return Map.of("id",id);
     }
+    @GetMapping("/identity")
+    public Map<String,String> identity() {
+        return Map.of("id", db.queryForObject("SELECT id::text FROM studio_repository", String.class));
+    }
+
+    record Upload(UUID localProject, Properties properties, List<Workbench.Update> updates, LibraryController.Entry documents) {}
+
+    @PostMapping("/upload")
+    public Snapshot upload(@RequestBody Upload input) {
+        if (input.localProject()==null || input.documents()==null || input.updates()==null)
+            throw new IllegalArgumentException("A complete local project is required.");
+        // Sirius creates the main editing context in its after-commit listener.
+        UUID id=transaction.execute(status->{
+            var staged=db.queryForList("SELECT project_id FROM studio_project_metadata WHERE upload_id=? AND uploading FOR UPDATE",String.class,input.localProject());
+            if(!staged.isEmpty())return UUID.fromString(staged.getFirst());
+            var created=UUID.fromString(create(input.properties()).get("id"));
+            db.update("UPDATE studio_project_metadata SET upload_id=?,uploading=true WHERE project_id=?",input.localProject(),created.toString());
+            return created;
+        });
+        try {
+            return transaction.execute(status->{
+                if(db.update("UPDATE studio_project_metadata SET uploading=false WHERE project_id=? AND uploading",id.toString())!=1)
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,"This project has already been uploaded.");
+                return populate(id,input);
+            });
+        } catch(RuntimeException error) {
+            transaction.executeWithoutResult(status->{
+                var rows=db.queryForList("SELECT project_id FROM studio_project_metadata WHERE project_id=? AND uploading FOR UPDATE",String.class,id.toString());
+                if(!rows.isEmpty())delete(id,project(id).modified());
+            });
+            throw error;
+        }
+    }
+
+    private Snapshot populate(UUID id,Upload input) {
+        var updates=new ArrayList<>(input.updates());
+        var initial=load(id);
+        for (var sheet:initial.sheets()) updates.add(new Workbench.Update(sheet.revision(),sheet,true,null));
+        // Document figures have project-qualified URLs. Change only the project segment.
+        String oldPath="/documents/"+input.localProject()+"/figures/";
+        String newPath="/documents/"+id+"/figures/";
+        var data=json.valueToTree(input.documents().data());
+        for(var document:data.path("documents")) relocateFigures((ObjectNode)document,oldPath,newPath);
+        return save(id,new Save(initial.project().modified(),input.properties(),updates,
+            new LibraryController.Entry(id,0,json.convertValue(data,MAP))));
+    }
+
+    private void relocateFigures(ObjectNode doc,String from,String to) {
+        if(doc.hasNonNull("body"))doc.put("body",doc.get("body").asString().replace(from,to));
+        for(var view:doc.path("views"))if(view.hasNonNull("url"))((ObjectNode)view).put("url",view.get("url").asString().replace(from,to));
+        for(var citation:doc.path("citations"))if(citation.hasNonNull("body"))((ObjectNode)citation).put("body",citation.get("body").asString().replace(from,to));
+        for(var revision:doc.path("revisions"))relocateFigures((ObjectNode)revision,from,to);
+    }
+
+    private void availableName(String name,String except) {
+        if(Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM project WHERE lower(trim(name))=lower(trim(?)) AND id<>?)",
+                Boolean.class,name,except)))throw new ResponseStatusException(HttpStatus.CONFLICT,"A project with this name already exists in the database.");
+    }
+
     private void lock(UUID id,Instant expected) {
         var stamps=db.query("SELECT last_modified_on FROM project WHERE id=? FOR UPDATE",(r,i)->r.getTimestamp(1).toInstant(),id.toString());
         if(stamps.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Project no longer exists.");
@@ -97,6 +159,7 @@ public class VaultController {
         lock(id,input.expected());
         var old=project(id);
         check(input.properties());
+        availableName(input.properties().name(),id.toString());
         var context=context(id);
         var updates=input.updates()==null?List.<Workbench.Update>of():input.updates();
         if(!updates.isEmpty()){
@@ -147,6 +210,8 @@ public class VaultController {
         if(result instanceof ErrorPayload)throw new IllegalArgumentException("Could not delete the project.");
         return Map.of("deleted",true);
     }
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    public ResponseEntity<?> duplicate(){return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error","This project or name already exists in the database."));}
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<?> invalid(IllegalArgumentException error){return ResponseEntity.badRequest().body(Map.of("error",error.getMessage()));}
     @ExceptionHandler(ResponseStatusException.class)

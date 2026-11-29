@@ -89,13 +89,16 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         if let resource = Bundle.main.resourceURL?.appendingPathComponent("server/BOOT-INF/classes/static/archistudio/menus.json"),
            let data = try? Data(contentsOf: resource),
            let groups = try? JSONDecoder().decode([String: [[String]]].self, from: data) {
-            for title in ["File", "Vault", "Edit", "Project", "View", "Window"] {
-                let root = NSMenuItem()
-                let submenu = NSMenu(title: title)
-                menu.addItem(root)
-                root.submenu = submenu
+            func populate(_ title: String, _ submenu: NSMenu) {
                 for entry in groups[title] ?? [] {
                     if entry.isEmpty { submenu.addItem(.separator()); continue }
+                    if entry[1].hasPrefix("@") {
+                        let child = NSMenu(title: entry[0])
+                        let parent = submenu.addItem(withTitle: entry[0], action: nil, keyEquivalent: "")
+                        parent.submenu = child
+                        populate(String(entry[1].dropFirst()), child)
+                        continue
+                    }
                     let key = entry.count > 2 ? entry[2] : ""
                     let item = submenu.addItem(withTitle: entry[0], action: #selector(command(_:)), keyEquivalent: key.lowercased())
                     if key != key.lowercased() { item.keyEquivalentModifierMask = [.command, .shift] }
@@ -103,6 +106,13 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     item.representedObject = entry[1]
                     item.target = self
                 }
+            }
+            for title in ["Project", "Edit", "Workspace", "View", "Window"] {
+                let root = NSMenuItem()
+                let submenu = NSMenu(title: title)
+                menu.addItem(root)
+                root.submenu = submenu
+                populate(title, submenu)
             }
         }
         NSApp.mainMenu = menu
@@ -136,7 +146,8 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.representedObject as? String {
         case "vault-properties", "vault-save", "reload-project": return projectSource == "vault"
-        case "file-save", "save-project", "close-project": return projectSource != "none"
+        case "upload-project": return projectSource == "file"
+        case "file-save", "export-project-zip", "save-project", "close-project": return projectSource != "none"
         default: return true
         }
     }
@@ -316,12 +327,36 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
             }
             return url
         }
+        if payload["action"] == "choose" {
+            let panel = NSOpenPanel()
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.canCreateDirectories = true
+            panel.message = "Select a folder for the local working copy."
+            panel.beginSheetModal(for: window) { result in
+                guard result == .OK, let folder = panel.url else { reply(false,nil); return }
+                do {
+                    let names = try fm.contentsOfDirectory(atPath: folder.path)
+                    guard !names.contains(where: { $0.hasSuffix(".archiproject") }) else { throw invalid("This folder already contains a project.") }
+                    let token = UUID().uuidString
+                    self.projectLocations[token] = folder.appendingPathComponent("Project.archiproject")
+                    reply(["token":token],nil)
+                } catch { reply(nil,error.localizedDescription) }
+            }
+            return
+        }
         if payload["action"] == "open" {
             let panel = NSOpenPanel()
+            panel.canChooseDirectories = true
             panel.allowedFileTypes = ["archiproject"]
             panel.beginSheetModal(for: window) { result in
-                guard result == .OK, let url = panel.url else { reply(false,nil); return }
+                guard result == .OK, var url = panel.url else { reply(false,nil); return }
                 do {
+                    if url.hasDirectoryPath {
+                        let manifests = try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil).filter { $0.pathExtension == "archiproject" }
+                        guard manifests.count == 1 else { throw invalid("Choose a folder with one project manifest.") }
+                        url = manifests[0]
+                    }
                     let text = try String(contentsOf: url, encoding: .utf8)
                     let manifest = try object(text)
                     var files = [String:String]()
@@ -398,14 +433,6 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         }
         if message.name == "projectMenu", let source = payload["source"], ["none", "file", "vault"].contains(source) {
             projectSource = source
-            for menu in NSApp.mainMenu?.items ?? [] {
-                for item in menu.submenu?.items ?? [] {
-                    if let command = item.representedObject as? String, ["file-save", "vault-save"].contains(command) {
-                        let active = (source == "file" && command == "file-save") || (source == "vault" && command == "vault-save")
-                        item.keyEquivalent = active ? "s" : ""
-                    }
-                }
-            }
             replyHandler(true, nil)
             return
         }
@@ -416,7 +443,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         }
         if message.name == "preferences" {
             guard let key = payload["key"], key.count <= 200, let value = payload["value"], value.utf8.count <= 65536,
-                  key == InterfaceProfile.key || key.hasPrefix("archi-sirius.recent-tools.") || key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.colors.") || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") || key.hasPrefix("archi-sirius.views.") || key == "archi-sirius.open-projects" || key == "archi-sirius.project" || key == "archi-sirius.track-selection" else {
+                  key == "archi-sirius.database-url" || key == InterfaceProfile.key || key.hasPrefix("archi-sirius.recent-tools.") || key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.colors.") || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") || key.hasPrefix("archi-sirius.views.") || key == "archi-sirius.open-projects" || key == "archi-sirius.project" || key == "archi-sirius.track-selection" else {
                 replyHandler(nil, "Invalid preference.")
                 return
             }
@@ -433,7 +460,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         guard
               let name = payload["name"], !name.isEmpty, name.count <= 130,
               name == (name as NSString).lastPathComponent,
-              ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "html", "archiproject"].contains((name as NSString).pathExtension),
+              ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "html", "archiproject", "zip"].contains((name as NSString).pathExtension),
               let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
               let data = Data(base64Encoded: encoded) else {
             replyHandler(nil, "Invalid export file.")

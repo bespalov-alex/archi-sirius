@@ -36,7 +36,7 @@ assert(catalog.sequenceLinks.includes('ReturnMessage'));
 
 const project = await json('/api/graphql', 'POST', {
     query: 'mutation Test($input:CreateProjectInput!) { createProject(input:$input) { ... on CreateProjectSuccessPayload { project { currentEditingContext { id } } } } }',
-    variables: { input: { id: crypto.randomUUID(), name: 'Workbench file round-trip', templateId: 'archi-sirius', libraryIds: [] } }
+    variables: { input: { id: crypto.randomUUID(), name: 'Workbench file round-trip '+crypto.randomUUID(), templateId: 'archi-sirius', libraryIds: [] } }
 });
 const context = '/api/archistudio/' + project.data.createProject.project.currentEditingContext.id;
 const created = await json(context + '/sheets', 'POST', { name: 'New workbench sheet' });

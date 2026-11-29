@@ -50,7 +50,9 @@ jobs:
           java -cp "$server/BOOT-INF/classes:$server/BOOT-INF/lib/*" org.eclipse.sirius.web.SiriusWeb > "$RUNNER_TEMP/backend.log" 2>&1 &
           trap 'code=$?; kill $! 2>/dev/null || true; if [[ $code != 0 ]]; then cat "$RUNNER_TEMP/backend.log"; fi' EXIT
           scripts/smoke.sh http://127.0.0.1:8080
+          node --test scripts/*.test.mjs
           node authoring/workflow-test.mjs http://127.0.0.1:8080
+          node authoring/sync-test.mjs http://127.0.0.1:8080
       - name: Transfer the server
         run: tar -czf "$RUNNER_TEMP/server.tgz" -C "$RUNNER_TEMP" server
       - uses: actions/upload-artifact@v4

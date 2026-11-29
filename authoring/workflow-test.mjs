@@ -23,13 +23,13 @@ async function readBundle(path){
   return bundle;
 }
 try{
-await page.addInitScript(()=>{window.showDirectoryPicker=undefined});
+await page.addInitScript(()=>{window.showDirectoryPicker=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle('working',{create:true})});
 await page.goto(process.argv[2]+'/archistudio/workbench.html');
 const cmd=c=>page.evaluate(c=>window.studioCommand(c),c);
 await page.locator('#app-menus summary').first().waitFor();
-const created=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===vault);
+const created=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===vault+'/upload');
 await cmd('vault-new');await page.locator('#dialog input').fill('Authoring QA '+Date.now());await page.locator('#dialog-confirm').click();await page.locator('#dialog').waitFor({state:'hidden'});
-ownedProject=(await (await created).json()).id;
+ownedProject=(await (await created).json()).project.id;
 const initial=await (await fetch(vault+'/'+ownedProject)).json();
 await cmd('examples');await page.locator('#dialog-confirm').click();await page.locator('#dialog').waitFor({state:'hidden'});
 await cmd('documents-0');
@@ -45,11 +45,11 @@ await click('Close');await cmd('catalogs');await pane.getByLabel('Example catalo
 await pane.getByRole('button',{name:'Order management',exact:true}).click();await click('Place on active view');
 assert.deepEqual((await (await fetch(vault+'/'+ownedProject)).json()).project,initial.project);
 await cmd('vault-save');await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved');
-const file=page.waitForEvent('download');await cmd('save-project');await (await file).saveAs(output('zip'));
+const file=page.waitForEvent('download');await cmd('export-project-zip');await (await file).saveAs(output('zip'));
 const bundle=await readBundle(output('zip'));assert.equal(bundle.documents.data.documents.length,1);assert.ok(bundle.sheets.some(s=>s.nodes.some(n=>n.details?.properties?.some(p=>p.key==='catalog.system'))));
 page.removeAllListeners('dialog');page.on('dialog',d=>d.dismiss());
+await cmd('close-project');
 await page.locator('#project-file').setInputFiles(output('zip'));
-await page.locator('#dialog-confirm').click();
 await page.waitForFunction(()=>document.querySelector('#toast').textContent==='Project file opened.');
 await cmd('documents-0');await click('Inventory transition · Draft');await pane.getByText(/Revision 1/).waitFor();
 const again=page.waitForEvent('download');await click('PDF');await (await again).saveAs(output('restored.pdf'));
@@ -63,17 +63,14 @@ await cmd('documents-1');await click('New document');await click('Cite document'
 await pane.getByLabel('Document',{exact:true}).selectOption({label:'Standards & Guidelines / Event delivery'});
 await pane.getByLabel('Rule',{exact:true}).selectOption({index:1});await click('Insert citation');await click('Apply draft to project');
 await click('Close');
-const portable=page.waitForEvent('download');await cmd('save-project');await (await portable).saveAs(output('updated.zip'));
+const portable=page.waitForEvent('download');await cmd('export-project-zip');await (await portable).saveAs(output('updated.zip'));
 const updated=await readBundle(output('updated.zip'));
 assert.equal(updated.project,bundle.project);
 assert.equal(updated.documents.data.documents.length,3);
 page.removeAllListeners('dialog');page.on('dialog',d=>d.accept());
 const beforeSync=(await (await fetch(vault+'/'+ownedProject)).json()).project;
-await page.locator('#project-file').setInputFiles(output('updated.zip'));
-await page.locator('#dialog select[name=mode]').selectOption('sync');await page.locator('#dialog-confirm').click();
-
-await page.waitForFunction(id=>document.querySelector('#projects').value===id,bundle.project);
-await page.waitForFunction(()=>document.querySelector('#toast').textContent==='Changes staged. Choose Vault → Save changes to Vault.');
+assert.equal(updated.source.id,ownedProject);
+await page.evaluate(()=>{window.showDirectoryPicker=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle('reopened',{create:true})});
 assert.deepEqual((await (await fetch(vault+'/'+ownedProject)).json()).project,beforeSync);
 await cmd('vault-save');assert.equal((await (await fetch(vault+'/'+ownedProject)).json()).project.documents,3);
 await cmd('documents-2');await pane.getByRole('button',{name:'Event delivery · Draft'}).waitFor();
@@ -86,11 +83,11 @@ const view=page.locator('#diagram');await view.click({position:{x:650,y:220}});
 await view.locator('[data-node][aria-label="Note (Note)"]').waitFor();
 await cmd('clone');assert.equal(await view.locator('[data-node][aria-label="Note (Note)"]').count(),2);
 await cmd('copy');await cmd('paste');assert.equal(await view.locator('[data-node][aria-label="Note (Note)"]').count(),3);
-const journal=page.waitForEvent('download');await cmd('save-project');const edited=await readBundle(await (await journal).path());
+const journal=page.waitForEvent('download');await cmd('export-project-zip');const edited=await readBundle(await (await journal).path());
 const notes=edited.sheets.flatMap(s=>s.nodes).filter(n=>n.kind==='Note');
 assert.equal(notes.length,3);assert(notes.every(n=>n.concept===n.id),'Notes are view-owned annotations.');
 console.log('Verified catalog placement, project bundle, scope generation, immutable revision, DOCX and PDF.');
-}finally{
+ }catch(error){console.log('Workbench message:',await page.locator('#toast').textContent());throw error}finally{
 if(ownedProject){
   const project=(await (await fetch(vault+'/'+ownedProject)).json()).project;
   await fetch(vault+'/'+ownedProject+'?expected='+encodeURIComponent(project.modified),{method:'DELETE'});

@@ -2,13 +2,14 @@
   "Archi Sirius": [
     ["Settings…", "settings", ","]
   ],
-  "File": [
-    ["New project file…", "new-project"],
-    ["Open project file…", "project-file", "o"],
-    ["Save project file", "file-save"],
-    ["Save project file as…", "save-project", "S"],
-    ["Close project", "close-project", "w"],
+  "Project": [
+    ["Local storage", "@Local storage"],
+    ["Database", "@Database"],
     [],
+    ["Save working copy", "file-save", "s"],
+    ["Close selected project…", "close-project", "w"],
+    [],
+    ["Export project archive…", "export-project-zip"],
     ["Export model file…", "save-model"],
     ["Export ArchiMate…", "archimate-export"],
     ["Export Draw.io…", "drawio-export"],
@@ -20,13 +21,20 @@
     [],
     ["Export view as PNG…", "export-png"]
   ],
-  "Vault": [
+  "Local storage": [
+    ["Open project folder…", "project-file", "o"],
+    ["New project…", "local-new"],
+    ["Open project archive…", "open-project-zip"]
+  ],
+  "Database": [
     ["Browse projects…", "open-stored-project"],
     ["New project…", "vault-new"],
-    ["Project properties…", "vault-properties"],
+    ["Upload local project…", "upload-project"],
     [],
-    ["Save changes to Vault", "vault-save"],
-    ["Reload from Vault", "reload-project"]
+    ["Push changes…", "vault-save"],
+    ["Pull changes…", "reload-project"],
+    [],
+    ["Connection…", "database-connection"]
   ],
   "Edit": [
     ["Undo", "undo", "z"],
@@ -41,7 +49,7 @@
     ["Select all", "all", "a"],
     ["Find and replace…", "find-element", "f"]
   ],
-  "Project": [
+  "Workspace": [
     ["Examples…", "examples"],
     [],
     ["Solutions…", "documents-0"],
@@ -51,7 +59,7 @@
     ["Systems catalog…", "catalogs"]
   ],
   "View": [
-    ["Project Tree", "panel-diagrams"],
+    ["Projects", "panel-diagrams"],
     ["System catalog toolbox", "panel-systems"],
     ["Palette", "panel-palette"],
     ["Open Items", "panel-openviews"],

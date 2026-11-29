@@ -1,6 +1,6 @@
 # Project documents and systems catalog
 
-Use the **Project** menu to browse or create documents in Solutions, ADR or Standards & Guidelines. In **Project Tree → Documents**, click a category to expand or collapse it, then click a document title to edit its name in **Element**. Double-click the title or choose **Open document** in the panel to open the editor. Documents belong to the project and may reference views from different models.
+Use the **Workspace** menu to browse or create documents in Solutions, ADR or Standards & Guidelines. In **Projects → Documents**, click a category to expand or collapse it, then click a document title to edit its name in **Element**. Double-click the title or choose **Open document** in the panel to open the editor. Documents belong to the project and may reference views from different models.
 
 | Section | Starting point |
 |---|---|
@@ -28,9 +28,9 @@ Use **View → System catalog toolbox** to browse or drag a record onto a view. 
 
 ## Shared storage and portability
 
-The desktop includes its own Sirius Web server and PostgreSQL. A shared installation uses the same application and database from multiple browser sessions. Vault saves check the project timestamp, diagram revisions and the revision of the edited document collection. Catalog edits check their own revision. A conflicting edit is rejected. Refresh before editing a newer revision.
+The desktop includes its own Sirius Web server and PostgreSQL. A shared installation uses the same application and database from multiple browser sessions. Database pushes check the project timestamp, diagram revisions and the revision of the edited document collection. Catalog edits check their own revision. A conflicting edit is rejected. Refresh before editing a newer revision.
 
-**File → Save project file as…** saves the project manifest and its contents. A typical folder looks like this.
+**Project → Save working copy** saves the project manifest and its contents. A typical folder looks like this.
 
 ```text
 Project.archiproject
@@ -46,6 +46,6 @@ documents/
 
 The version 3 manifest lists the name, ID, role and relative path of each model, document and figure. Document JSON contains Markdown, revision history, references and catalog snapshots. Each version 2 model file stores its notation profile, semantic objects, diagram occurrences and local annotations. Paths use filesystem-safe names. Models or documents with colliding names receive distinct paths and retain their IDs.
 
-On macOS, open the manifest. In a browser, choose the project folder or its downloaded ZIP. Browsers with writable directory access can save directly to the folder. **File → Save project file** writes to the attached folder or prompts for a destination. Opening a ZIP, a legacy bundle or a folder creates a file working copy. If the source Vault project is available, **Stage changes for … in Vault** compares the complete file with its saved base. Review the changes and choose **Vault → Save changes to Vault** to commit them.
+On macOS, select a folder or its manifest. In a browser, open a folder or ZIP. A linked working folder stores the source repository, project ID and last synchronized snapshot for comparing changes. [Storage and synchronization](project-storage.md)
 
 Only manifest entries appear in a restored project. Opening an incomplete folder lists the missing paths and restores the available content in a separate project. Saving the partial copy retains the missing references. Synchronization with the source database is available for complete projects and checks base revisions. Legacy single-file projects and models remain readable.

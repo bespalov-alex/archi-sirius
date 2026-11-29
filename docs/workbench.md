@@ -1,11 +1,11 @@
-# Editing in Archi Sirius 0.12.0
+# Editing in Archi Sirius 0.13.0
 
 ## Start a diagram
 
-1. Click **+** in the **Project Tree** header. Enter a name to create the model and its first view. For a second diagram of the same model, right-click the model in **Project Tree** and choose **New view…**.
+1. Click **+** in the **Projects** header. Enter a name to create the model and its first view. For a second diagram of the same model, right-click the model in **Projects** and choose **New view…**.
 2. Open **View → Palette**, choose **ArchiMate** and expand a domain such as **Business**. Drag **Business Process** onto the canvas. Double-click the figure to rename it.
 3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type and direction. If the model already contains a matching relationship between the same source and target, the picker defaults to reusing it. Choose **Create independent relationship** for a separate model identity. Reusing a relationship already placed between those occurrences selects the existing connector.
-4. Choose **File → Save project file** for a file project or **Vault → Save changes to Vault** for a server project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
+4. Choose **Project → Save working copy** to write the folder. Choose **Project → Database → Push changes…** to synchronize a linked copy. Use **Project → Export model file…** to exchange one model.
 
 An architecture project contains related models and documents. You can open several projects in your workspace.
 
@@ -15,23 +15,21 @@ A **model** groups concepts, relationships and views. A **view** is one drawing 
 
 Open **Archi Sirius → Settings… → Interface** to choose a light or dark workspace and adjust toolbox opacity from 10% to 100%. Changes take effect immediately. The macOS app stores these values in the user’s application preferences file. The web editor stores them in the browser profile for the current site.
 
-Right-click a model, notation folder, relationship folder or selected objects in **Project Tree** and choose **Delete unused objects…**. Review the list before confirming. The editor checks every view, including closed views, and retains references from other relationships, containment, document scope and catalog mappings. Cleanup evaluates the selection before deletion, so removing an unused relationship preserves its endpoints during that operation. **Edit → Undo** restores the removed objects.
+Right-click a model, notation folder, relationship folder or selected objects in **Projects** and choose **Delete unused objects…**. Review the list before confirming. The editor checks every view, including closed views, and retains references from other relationships, containment, document scope and catalog mappings. Cleanup evaluates the selection before deletion, so removing an unused relationship preserves its endpoints during that operation. **Edit → Undo** restores the removed objects.
 
 Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Visual** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
-Each open project has a root in **Project Tree**. **File → New project file…** starts a local project. **Vault → New project…** creates a server project when you confirm **Save to Vault**. **Vault → Browse projects…** lists the saved name, description, model count, document count and last modification for each project. Open a row to edit its contents. **Edit properties…** stages changes to its name and description. **Delete… → Delete permanently** removes the server project and its contents from the database. **File → Close project** closes the active working copy and keeps the other projects open.
-
-Use **Vault → Save changes to Vault** to commit the project's metadata, models, diagrams and documents together. Other sessions see the new modification time and counts after the save. If another session saved first, you can save a file copy of your work before using **Vault → Reload from Vault**. For a file project use **File → Save project file**. Saving a file copy of a Vault project leaves the server working copy available for an explicit Vault save.
+Each open project has a root in **Projects**. Click a root to activate its working copy. **Project → Local storage** opens or creates a file project. **Project → Database** browses, creates and uploads projects, and pulls or pushes changes. **Project → Close selected project…** acts on the active root. The storage guide describes folders, archive exchange and conflict choices. [Project storage](project-storage.md)
 
 Select a project, model, stored folder, view, model element, relationship or document in the tree to edit its name in **Element**. Press Enter or leave the name field to finish editing. Generated sections such as **Models** and **Documents** have fixed names.
 
-Select a project or model in **Project Tree** to edit **Name** and **File name** separately in **Element**. **Name** is stored inside the project or model. **File name** is the local filename suggested for its next portable export.
+Select a project or model in **Projects** to edit **Name** and **File name** separately in **Element**. **Name** is stored inside the project or model. **File name** is the local filename suggested for its next portable export.
 
 Right-click a model under the project’s **Models** branch to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
 
-Project Tree and Palette use bold text for expanded branches and selected items.
+Projects and Palette use bold text for expanded branches and selected items.
 
-**Open Items** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Project Tree → Views**. Closing the last row leaves the canvas empty. Right-click a model and choose **Close model views** to close its tabs together. **File → Close project** closes the entire project. From the empty workspace you can open a stored project or a project file.
+**Open Items** lists views you have visited in the current project. Click a name to switch to it and reveal it in the project tree. Close a row to free workspace while keeping its diagram and edits in the model. Reopen it from **Projects → Views**. Closing the last row leaves the canvas empty. Right-click a model and choose **Close model views** to close its tabs together. **Project → Close project** closes the entire project. From the empty workspace you can open a stored project or a project file.
 
 The toolbar groups history, clipboard and deletion, diagram editing and arrangement, and view controls. Hover over controls and canvas handles for their action. The **Primitives** palette contains generic shapes for diagrams and Draw.io interchange.
 
@@ -73,7 +71,7 @@ In **Visual**, the font selector, size and four emphasis buttons share a row. Ch
 
 **Paste** reuses the copied concepts in a view of the same model. **Edit → Clone independently** (Command/Ctrl+Shift+D) creates new concepts and internal relationships. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types. Choosing a type in the palette or on the recent tools bar moves it to the front of its group. The user profile restores this history per project and view on the next launch, including tool choices made since the last project save.
 
-**Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships in the model catalog. Other drawings keep their existing contents. Drag a concept from the tree to show it again. Old inventory views are read as catalog data. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **File → Close all models** lets you save or discard drafts together.
+**Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships in the model catalog. Other drawings keep their existing contents. Drag a concept from the tree to show it again. Old inventory views are read as catalog data. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **Project → Close all models** lets you save or discard drafts together.
 
 ## Move a connector or change its shape
 
@@ -102,7 +100,7 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **Arrange → ArchiMate · connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
-Select a view in **Project Tree** or **Open Items** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+Select a view in **Projects** or **Open Items** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
 ## Organize a model
 
@@ -120,7 +118,7 @@ Zoom with Command/Ctrl and +, − or 0 (100%), or pinch the trackpad over the ca
 
 ## Model notation and diagram annotations
 
-Select a model in **Project Tree → Models**, then choose **Element → Notation version**. Existing models default to ArchiMate 3.2. The palette, relationship picker, change-type dialog and recent tools follow the active model. Converting a populated model reviews ambiguous mappings across all its views. Choose **Create an independent model** to retain the original. Open Group exchange export uses the 3.x schema and requests a mapping for 4.0 concepts when needed.
+Select a model in **Projects → Models**, then choose **Element → Notation version**. Existing models default to ArchiMate 3.2. The palette, relationship picker, change-type dialog and recent tools follow the active model. Converting a populated model reviews ambiguous mappings across all its views. Choose **Create an independent model** to retain the original. Open Group exchange export uses the 3.x schema and requests a mapping for 4.0 concepts when needed.
 
 **Palette → Primitives → Diagram annotations** contains **Note** and **Visual Group**. These objects and their connectors belong to their view. They are available on the canvas and travel with that view. In Open Group XML their diagram types are `Label`, `Container` and `Line`.
 

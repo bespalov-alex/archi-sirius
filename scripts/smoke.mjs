@@ -58,7 +58,7 @@ const { createProject } = await graphql(`
             ... on CreateProjectSuccessPayload { project { currentEditingContext { id } } }
             ... on ErrorPayload { messages { body } }
         }
-    }`, { input: { id: id(), name: 'CI exchange smoke', templateId: 'archi-sirius', libraryIds: [] } });
+    }`, { input: { id: id(), name: 'CI exchange smoke '+id(), templateId: 'archi-sirius', libraryIds: [] } });
 assert.equal(createProject.__typename, 'CreateProjectSuccessPayload', JSON.stringify(createProject));
 const editingContextId = createProject.project.currentEditingContext.id;
 

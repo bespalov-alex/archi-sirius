@@ -373,3 +373,8 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .vault-projects td:nth-child(2) { white-space:pre-wrap; overflow-wrap:anywhere; }
 .vault-projects td button { margin:0 4px 4px 0; }
 .library-dialog button.danger { color:#fff; background:#ad2839; border-color:#ad2839; }
+
+#app-menus .storage-submenu > summary { cursor:pointer; }
+#app-menus .storage-submenu > summary::after { content:' ▸'; }
+#app-menus .storage-submenu[open] > summary::after { content:' ▾'; }
+#app-menus .storage-submenu > .menu { position:static; box-shadow:none; border:0; margin-left:12px; }
