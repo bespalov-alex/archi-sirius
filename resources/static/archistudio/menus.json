@@ -48,7 +48,7 @@
     ["System catalog toolbox", "panel-systems"],
     ["Palette", "panel-palette"],
     ["Open views", "panel-openviews"],
-    ["Element data", "panel-inspector"],
+    ["Element", "panel-inspector"],
     ["Appearance", "panel-visual"],
     ["Navigator", "panel-navigator"],
     ["View settings…", "appearance"]

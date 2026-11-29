@@ -11,13 +11,13 @@ A **project** is the workspace that stores models. A **model** groups concepts, 
 
 ## Workspace and views
 
-Use **View** to open or close an individual panel. **Element data** edits identity, type, description and custom properties. **Appearance** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
+Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Appearance** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
 Each open project has a root in **Project Tree**. Choose **File → New project…** to create a project in the database, or **File → Open project from database…** to select an existing one. Click a project root to activate it. Right-click its name and choose **Rename project…** to update its stored name. **File → Close project** closes the active project and keeps the other projects open.
 
-Select a project, model, stored folder, view, model element, relationship or document in the tree to edit its name in **Element Data**. Press Enter or leave the name field to finish editing. Generated sections such as **Models** and **Documents** have fixed names.
+Select a project, model, stored folder, view, model element, relationship or document in the tree to edit its name in **Element**. Press Enter or leave the name field to finish editing. Generated sections such as **Models** and **Documents** have fixed names.
 
-Select a project or model in **Project Tree** to edit **Name** and **File name** separately in **Element Data**. **Name** is stored inside the project or model. **File name** is the local filename suggested for its next portable export.
+Select a project or model in **Project Tree** to edit **Name** and **File name** separately in **Element**. **Name** is stored inside the project or model. **File name** is the local filename suggested for its next portable export.
 
 Right-click a model under the project’s **Models** branch to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
 
