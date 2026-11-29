@@ -92,6 +92,27 @@ export function imagePlaceholder() {
     svg('path', { d:paths.monitor, fill:'none', stroke:'#192d48', 'stroke-width':1.55, 'stroke-linejoin':'round' }));
 }
 
+// A stable family symbol also identifies the section when search hides its first item.
+const groupSymbols = {
+  common:'Collaboration', strategy:'Capability', business:'BusinessActor', application:'ApplicationComponent',
+  technology:'Node', motivation:'Goal', migration:'WorkPackage', other:'Location',
+  activity:'Task', event:'StartEvent', gateway:'ExclusiveGateway', participant:'Pool', annotation:'Note'
+};
+const groupPaths = {
+  sequence:'M2 3h7v4H2zm13 0h7v4h-7zM5.5 8v2m0 3v2m0 3v2m13-12v2m0 3v2m0 3v2M6 12h11l-3-3m3 3-3 3',
+  free:'M2 13h8v8H2zM6 10l5-8 5 8zM21 15a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'
+};
+export function paletteGroupGlyph(family,phase){
+  const kind=phase??groupSymbols[family];
+  const icon=groupPaths[family] ? svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},
+    svg('path',{d:groupPaths[family],fill:'none',stroke:'#192d48','stroke-width':1.6,'stroke-linejoin':'round'})) : glyph(kind??'Grouping',family);
+  const [fill,border]=tone(family,family==='annotation'?kind:phase);
+  icon.classList.add('palette-group-icon');
+  icon.style.setProperty('--item-fill',fill);
+  icon.style.setProperty('--item-border',border);
+  return icon;
+}
+
 export function glyph(kind, family) {
   const element = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
   const drawing = svg('g', { fill: 'none', stroke: '#192d48', 'stroke-width': 1.55, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });

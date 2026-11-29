@@ -92,7 +92,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 244px minma
 .palette-item, .nav-row { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 5px; min-height: 31px; font-size:var(--ui-size); }
 .palette-item span, .nav-row span { overflow: hidden; text-overflow: ellipsis; }
 .palette-item[draggable="true"] { cursor: grab; }
-.palette-item svg, .nav-row svg { width: 23px; height: 23px; flex: 0 0 23px; border: 1px solid var(--item-border); background: var(--item-fill); border-radius: 5px; padding: 3px; }
+.palette-group-icon {vertical-align:middle;margin-inline-end:5px}
+.palette-group-icon, .palette-item svg, .nav-row svg { width: 23px; height: 23px; flex: 0 0 23px; border: 1px solid var(--item-border); background: var(--item-fill); border-radius: 5px; padding: 3px; }
 .workspace { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .canvas-header { height: 42px; flex: 0 0 42px; padding: 0 13px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid var(--stroke); background: var(--surface); }
 .canvas-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -290,9 +291,9 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .delete-options {display:flex}
 .scope-option:first-child span {border-radius:6px 0 0 6px}
 .scope-option:last-child span {border-radius:0 6px 6px 0;margin-left:-1px}
-.scope-option {flex:1;position:relative;text-align:center;cursor:pointer}
+.scope-option {display:flex;flex:1;position:relative;text-align:center;cursor:pointer}
 .scope-option input {position:absolute;opacity:0}
-.scope-option span {display:block;border:1px solid #afbac8;padding:7px}
+.scope-option span {flex:1;display:grid;place-items:center;border:1px solid #afbac8;padding:7px}
 .scope-option:has(:checked) span {background:var(--soft-blue);border-color:#476cb6}
 .scope-option:focus-within span {outline:2px solid #476cb6}
 .relationship-types button {width:auto;height:auto;display:flex;align-items:center;gap:6px;padding:5px 8px}
@@ -321,7 +322,8 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 #recent-tools button {flex:none}
 #recent-tools .recent-kind span {display:none}
 .relationship-types {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
-.relationship-types button {min-width:0;justify-content:center;flex-wrap:wrap}
+.relationship-types button {min-width:0;display:grid;grid-template-rows:20px auto;align-content:start;justify-items:center;text-align:center}
+.relationship-types button span {max-width:100%;overflow-wrap:anywhere;line-height:1.2}
 
 #diagram [data-connect-side], #diagram[data-tool=connect] [data-resize] {cursor:url("connect-cursor.svg") 2 2,crosshair}
 #diagram [data-connect-side]:hover, #diagram[data-tool=connect] [data-resize]:hover {fill:#8eaaff}

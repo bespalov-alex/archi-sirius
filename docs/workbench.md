@@ -76,6 +76,10 @@ In **Visual**, the font selector, size and four emphasis buttons share a row. Ch
 
 ## Selection, placement and deletion
 
+To connect one source to several targets, select the source first, then Shift-click each target and choose **Connect**. The picker lists only relationship types available for every pair. Reverse the direction to connect all targets back to the first element. For ArchiMate, **Include derived relationships** also considers relationships permitted by derivation. Existing model relationships can be reused independently for each target. Undo removes the entire batch in one step.
+
+Palette sections and BPMN event subgroups have color-coded icons. [Preview the proposed notation icons](notation-icons.svg), including the proposed C4 symbol.
+
 **Arrange → Match sizes** copies the dimensions of the first selected node. **Match appearance** copies formatting in selection order and preserves sizes, names and labels. Drag a resize handle on any selected node to add the same width or height delta to every selected node. The last selected node has white handles and peers have gray handles. Nodes can shrink to one grid interval, or one diagram pixel with Option or Alt. A container clips child drawings at its border. ArchiMate layouts appear together in Arrange.
 
 **Copy** works on a canvas selection and on elements or relationships selected in **Projects**. Hold Command on macOS or Ctrl on Windows and Linux to include both elements and relationships in one tree selection. Select the destination view and use **Paste** (Command/Ctrl+V) to preserve the semantic IDs across models. Pasting a relationship also transfers its endpoints, reusing matching endpoints already on that view. Same-named objects with different IDs remain separate. Each new occurrence has its own view ID. The target model retains its own copy and subsequent edits are local to that model.

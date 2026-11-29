@@ -15,7 +15,7 @@ import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
 import {iconControl} from './icons.js';
 import {setupPanels,refreshPanelLabels,togglePanel,showPanel,resetPanels} from './panels.js';
 import {sequenceText,readSequence,drawioXML,archimateXML} from './interchange.js';
-import { glyph, familyLabel, notation, svg, title, tone } from './notation.js';
+import { glyph, paletteGroupGlyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
 import { emptyRoute, gridStep, message, midpoint, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
 import { controls } from './editor-controls.js';
@@ -1641,7 +1641,9 @@ function renderTypeList(list,mode,query,expandedPhases,createItem,profile=active
     const details = html('details');
     bindSection(details,group.key);
     const label = mode === 'archimate' && profile.version === '4' ? displayLabel(group.name.split(' · ')[1]) : displayLabel(familyLabel(group.key));
-    details.append(html('summary', label));
+    const summary=html('summary',label);
+    summary.prepend(paletteGroupGlyph(group.key));
+    details.append(summary);
     const phaseSections = new Map();
     for (const kind of matches) {
       let section = details;
@@ -1651,6 +1653,7 @@ function renderTypeList(list,mode,query,expandedPhases,createItem,profile=active
           const wrapper = html('details', null, { class: 'event-phase' });
           bindSection(wrapper,phase);
           const heading = html('summary', displayLabel(eventPhases[phase]));
+          heading.prepend(paletteGroupGlyph(group.key,phase));
           wrapper.append(heading);
           details.append(wrapper);
           phaseSections.set(phase, wrapper);
@@ -2313,31 +2316,44 @@ function placeRelationship(from,to,kind,existing,nested=false){
     if(existing.details)link.details={properties:structuredClone(existing.details.properties),folder:structuredClone(existing.details.folder)};
   }
   state.sheet.links.push(link);
-  remember(recentLinkKey(),JSON.stringify([kind,...recentLinks().filter(k=>k!==kind)].slice(0,12)));
+  const recent=recentLinks();
+  if(recent[0]!==kind){
+    remember(recentLinkKey(),JSON.stringify([kind,...recent.filter(k=>k!==kind)].slice(0,12)));
+    renderTools();
+  }
   requestedLinkType='';
-  renderTools();
   return {link,added:true};
 }
-function connectNodes(source, target, anchor = null, drop = null, free = false) {
-  const picker=relationshipPicker(source,[target],false);
+function connectNodes(source, targets, {anchor=null,drop=null,free=false,selectionOnly=false}={}) {
+  const batch=targets.length>1;
+  const picker=relationshipPicker(source,targets,false,relationshipIndex(),selectionOnly);
+  cancelTool();
   showDialog(t('connect.elements'),picker.controls,values=>{
     const reverse=values.get('direction')==='in';
-    const [from,to]=reverse?[target,source]:[source,target];
-    const kind=String(values.get('kind'));
-    const {link,added}=placeRelationship(from,to,kind,picker.existing(target,from,to,kind,values));
-    if (added && drop) {
-      if (message(link.kind)) link.route = { ...emptyRoute(), free, messageOffset: Math.max(0, snap(drop.y, free) - timeBase(source, target)) };
-      else {
-        const end=target.family?nearestSide(target,drop,free):null;
-        link.route={...emptyRoute(),source:reverse?end:anchor,target:reverse?anchor:end};
+    const kind=values.get('kind');
+    if(!kind)return;
+    let modified=false;
+    const placed=[];
+    for(const target of targets){
+      const [from,to]=reverse?[target,source]:[source,target];
+      const {link,added}=placeRelationship(from,to,kind,picker.existing(target,from,to,kind,values));
+      if(added && drop){
+        if(message(kind))link.route={...emptyRoute(),free,messageOffset:Math.max(0,snap(drop.y,free)-timeBase(source,target))};
+        else{
+          const end=target.family?nearestSide(target,drop,free):null;
+          link.route={...emptyRoute(),source:reverse?end:anchor,target:reverse?anchor:end};
+        }
       }
+      placed.push(link.id);
+      modified ||= added;
     }
-    if (added && message(link.kind)) extendLifelines(state.sheet);
+    if(modified && message(kind))extendLifelines(state.sheet);
     selection.clear();
-    selection.add(link.id);
-    if(added)changed();
+    for(const id of placed)selection.add(id);
+    if(modified)changed();
     renderSelection();
-  }, t('create.relationship'));
+  }, batch?t('connect.create.many',targets.length):t('create.relationship'));
+  $('dialog-confirm').disabled=!picker.kind.value;
 }
 
 function detach(node) { node.parent = null; }
@@ -2367,7 +2383,8 @@ function relationshipIcon(kind) {
   }
   return icon;
 }
-function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
+function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex(),selectionOnly=false){
+  const batch=!nesting && nodes.length>1;
   const direction=input('direction','out','hidden'),kind=input('kind','','hidden');
   const buttons=html('div',null,{class:'symbol-toggle',role:'group','aria-label':t('relationship.direction')});
   const types=html('div',null,{class:'relationship-types',role:'group','aria-label':t('relationship.type')}),explain=html('p');
@@ -2395,7 +2412,7 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
         select(options,options[0][0],'existing-'+n.id)));
     }
     const [a,b]=direction.value==='out'?[container,names]:[names,container];
-    explain.textContent=value?(verbs[value]?a+' '+displayLabel(verbs[value])+' '+b+'.':t('0.connects.to.1.via.2',a,b,title(value))):t('arg0.will.be.placed.inside.arg1', names, container);
+    explain.textContent=value?(verbs[value]?a+' '+displayLabel(verbs[value])+' '+b+'.':t('0.connects.to.1.via.2',a,b,title(value))):nesting?t('arg0.will.be.placed.inside.arg1', names, container):t('connect.no.common.type');
     if(derived.has(value))explain.textContent+=t('this.is.a.summary.use.it.when.the.underlying.relationships');
   }
   function refresh(){
@@ -2409,8 +2426,9 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
     if(nesting)common.unshift(['',t('visual.nesting.only')]);
     types.replaceChildren(kind);
     const columns=[['Composition','Aggregation'],['Triggering','Flow'],['Realization','Serving'],['Association','Specialization']];
-    const choices=nesting?common:relationshipVocabulary(parent,nodes[0],activeProfile());
     const allowed=new Set(common.filter(([k])=>summaries.checked || !derived.has(k)).map(([k])=>k));
+    const choices=selectionOnly ? common.filter(([k])=>allowed.has(k)) : nesting ? common : relationshipVocabulary(parent,nodes[0],activeProfile());
+    if(!nesting && types.isConnected)$('dialog-confirm').disabled=!allowed.size;
     for(const [k,label] of choices){
       const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':displayLabel(label)});
       b.disabled=!allowed.has(k);
@@ -2418,8 +2436,8 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
       else if(b.disabled)b.title=t('arg0.is.unavailable.for.these.endpoints.in.this.direction', label);
       const col=columns.findIndex(pair=>pair.includes(k));
       if(!k){b.style.gridColumn='1 / -1';b.style.gridRow='1'}
-      else if(col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
-      else if(choices.some(([key])=>columns.some(pair=>pair.includes(key)))){
+      else if(!selectionOnly && col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
+      else if(!selectionOnly && choices.some(([key])=>columns.some(pair=>pair.includes(key)))){
         const others=choices.filter(([key])=>key && !columns.some(pair=>pair.includes(key)));
         const i=others.findIndex(([key])=>key===k);
         b.style.gridRow=String((nesting?4:3)+Math.floor(i/4));b.style.gridColumn=String(i%4+1);
@@ -2431,7 +2449,7 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
     selectKind(allowed.has(wanted) ? wanted : allowed.values().next().value ?? '');
   }
   buttons.append(direction);
-  for(const [key,label] of [['out',nesting?t('container.element'):t('first.second')],['in',nesting?t('element.container'):t('second.first')]]){
+  for(const [key,label] of [['out',nesting?t('container.element'):batch?t('connect.first.to.rest'):t('first.second')],['in',nesting?t('element.container'):batch?t('connect.rest.to.first'):t('second.first')]]){
     buttons.append(button(label,()=>{direction.value=key;refresh()},{'data-direction':key}));
   }
   refresh();return {controls:[buttons,types,summaryField,explain,reuse],kind,existing};
@@ -2627,8 +2645,7 @@ canvas.onpointerdown = event => {
     if (!state.linkFrom) state.linkFrom = entity(id);
     else {
       const from = state.linkFrom;
-      cancelTool();
-      connectNodes(from, entity(id));
+      connectNodes(from,[entity(id)]);
     }
     updateToolbar();
     return;
@@ -2779,8 +2796,7 @@ function finishPointer(event, cancelled) {
     canvas.classList.remove('invalid-target');
     const target=connectionTarget(event);
     if(drag.moved && !cancelled && target && relationshipChoices(drag.node,target,activeProfile(),state.sheet.nodes).length){
-      cancelTool();
-      connectNodes(drag.node,target,drag.anchor,modelPoint(event),event.altKey);
+      connectNodes(drag.node,[target],{anchor:drag.anchor,drop:modelPoint(event),free:event.altKey});
     }
   } else if (drag.type === 'resize') {
     if (cancelled) {Object.assign(drag.node,drag.before);for(const p of drag.peers)Object.assign(p.n,{x:p.x,y:p.y,width:p.width,height:p.height})}
@@ -2828,15 +2844,18 @@ function finishPointer(event, cancelled) {
 canvas.onpointerup = event => finishPointer(event, false);
 canvas.onpointercancel = event => finishPointer(event, true);
 
-$('connect').onclick = () => {
-  if (!canEdit()) return;
-  if (state.tool === 'link') cancelTool();
-  else {
-    state.tool = 'link';
-    state.linkFrom = selection.size === 1 ? entity(selection.values().next().value) : null;
+function startConnection(preferredKind=''){
+  if(!canEdit())return;
+  if(state.tool==='link' && !preferredKind)cancelTool();
+  else{
+    requestedLinkType=preferredKind;
+    const [source,...targets]=Array.from(selection,entity);
+    if(targets.length)connectNodes(source,targets,{selectionOnly:true});
+    else{state.tool='link';state.linkFrom=source??null}
   }
   updateToolbar();renderCanvas();
-};
+}
+$('connect').onclick=()=>startConnection();
 function commitModelEdit(model,plan){
   const expected=Object.fromEntries(state.sheets.filter(s=>s.modelId===model).map(s=>[s.id,s.revision]));
   captureDrafts(plan,null,expected);
@@ -3166,6 +3185,14 @@ canvas.oncontextmenu = event => {
 document.addEventListener('pointerdown', event => {
   if (!event.target.closest('#context-menu')) $('context-menu').hidden = true;
 });
+
+// Preserve the platform's editing menu even inside a container with a custom menu.
+document.addEventListener('contextmenu',event=>{
+  const target=event.target;
+  if(target instanceof Element && (target.isContentEditable || target.closest('textarea,input:not([type]),input:is([type=text],[type=search],[type=email],[type=url],[type=tel],[type=password],[type=number])'))){
+    event.stopPropagation();
+  }else event.preventDefault();
+},true);
 
 function editingText(target) { return target instanceof Element && !!target.closest('input,textarea,select,[contenteditable]'); }
 function copyNodes(picks=treePicks) {
@@ -3711,8 +3738,7 @@ function renderTools(){
   }
   if(relationships.length && entries.length)bar.append(html('span',null,{class:'tool-separator'}));
   for(const kind of relationships){
-    const b=button(null,()=>{if(!canEdit())return;state.tool='link';requestedLinkType=kind;
-      state.linkFrom=selection.size===1?entity(selection.values().next().value):null;updateToolbar();renderCanvas()},
+    const b=button(null,()=>startConnection(kind),
       {class:'recent-kind',title:t('connect.using.arg0', title(kind)),'aria-label':t('connect.using.arg0', title(kind))});
     b.append(relationshipIcon(kind));bar.append(b);
   }

@@ -1300,5 +1300,9 @@
   "confirm.delete.from.model": "Delete from model?",
   "action.delete.from.model": "Delete from model",
   "confirm.delete.view": "Delete view?",
-  "action.delete.view": "Delete view"
+  "action.delete.view": "Delete view",
+  "connect.first.to.rest": "First → others",
+  "connect.rest.to.first": "Others → first",
+  "connect.create.many": "Create relationships ({0})",
+  "connect.no.common.type": "No relationship type is available for every selected target in this direction."
 }

@@ -7,7 +7,7 @@ try{
   page.setDefaultTimeout(8000);
   await page.goto(process.argv[2]+'/archistudio/workbench.html');
   await page.locator('#app-menus summary').first().waitFor();
-  const nodes=['Sender','Receiver'].map((name,i)=>({id:crypto.randomUUID(),concept:crypto.randomUUID(),name,kind:'ApplicationComponent',family:'application',x:i*224,y:80,width:158,height:72}));
+  const nodes=['Sender','Receiver','Employee'].map((name,i)=>({id:crypto.randomUUID(),concept:crypto.randomUUID(),name,kind:i===2?'BusinessActor':'ApplicationComponent',family:i===2?'business':'application',x:i%2*224,y:i===2?210:80,width:158,height:72}));
   const view={id:crypto.randomUUID(),modelId:crypto.randomUUID(),modelName:'Application',name:'Boundaries',archimateVersion:'4',nodes,links:[],folders:[],details:{folder:['Overview']},appearance:{grid:true}};
   const file={format:'archi-sirius-project',version:1,project:crypto.randomUUID(),name:'Selection',sheets:[view],documents:{revision:0,data:{}}};
   await page.locator('#project-file').setInputFiles({name:'Selection.archiproject',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
@@ -62,6 +62,7 @@ try{
   await clickNode(1);
   const picker=page.locator('#dialog .relationship-types');
   await picker.waitFor();
+  assert(await picker.locator('[data-kind=Flow]').evaluate(b=>b.querySelector('svg').getBoundingClientRect().bottom<=b.querySelector('span').getBoundingClientRect().top));
   for(const reverse of [false,true]){
     if(reverse)await page.locator('#dialog [data-direction=in]').click();
     assert.equal(await picker.locator('[data-kind]').count(),11);
@@ -82,5 +83,35 @@ try{
   await picker.locator('[data-kind=Triggering]').click();
   await page.locator('#dialog-confirm').click();
   await page.locator('#diagrams [data-relationship][aria-pressed=true]').waitFor();
+  // Start a batch in a different order to the stored node order. Check the
+  // intersection, reverse direction, per-target reuse and one-step undo.
+  async function selectGroup(){
+    await clickNode(1);
+    await page.keyboard.down('Shift');
+    try{await clickNode(0);await clickNode(2)}finally{await page.keyboard.up('Shift')}
+    await page.locator('#connect').click();
+    await picker.waitFor();
+  }
+  await selectGroup();
+  assert.deepEqual(await picker.locator('button').evaluateAll(items=>items.map(e=>e.dataset.kind)),['Association']);
+  await summaries.check();
+  assert(await picker.locator('[data-kind=Triggering]').isVisible());
+  await summaries.uncheck();
+  await page.locator('#dialog [data-direction=in]').click();
+  assert.match(await page.locator('#dialog-body p').innerText(),/Sender, Employee.*Receiver/);
+  await page.locator('#dialog-confirm').click();
+  assert.equal(await canvas.locator('[data-link]').count(),3);
+  await selectGroup();
+  await page.locator('#dialog [data-direction=in]').click();
+  assert.equal(await page.locator('#dialog select[name^=existing]').count(),2);
+  await page.locator('#dialog-confirm').click();
+  assert.equal(await canvas.locator('[data-link]').count(),3);
+  await page.evaluate(()=>window.studioCommand('undo'));
+  assert.equal(await canvas.locator('[data-link]').count(),1);
+  const contextAllowed=locator=>locator.evaluate(el=>el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})));
+  assert.equal(await contextAllowed(page.locator('#palette-search')),true);
+  assert.equal(await contextAllowed(page.locator('#palette-tabs')),false);
+  assert.equal(await page.locator('#palette-list > details > summary > .palette-group-icon').count(),domains.length);
+  console.log('Verified batch intersection, reversal, reuse, one-step undo and context menu handling.');
   console.log('Verified canvas selection tracking, view settings, palette and type-picker order, and direct, derived and unavailable connection types.');
 }finally{await browser.close()}

@@ -1300,5 +1300,9 @@
   "confirm.delete.from.model": "Удалить из модели?",
   "action.delete.from.model": "Удалить из модели",
   "confirm.delete.view": "Удалить представление?",
-  "action.delete.view": "Удалить представление"
+  "action.delete.view": "Удалить представление",
+  "connect.first.to.rest": "Первый → остальные",
+  "connect.rest.to.first": "Остальные → первый",
+  "connect.create.many": "Создать связи ({0})",
+  "connect.no.common.type": "В этом направлении нет типа связи, допустимого для всех выбранных целей."
 }

@@ -62,6 +62,14 @@ try {
   assert(before>0);await reveal(targetNodes.nth(1));
   assert.equal(await visual.evaluate(e=>e.scrollTop),before);
   assert.equal(await page.locator('#inspector input[name=name]').inputValue(),'Name');
+  await page.locator('#remove').click();
+  const scope=page.locator('.delete-options');
+  // Force wrapping as in a narrow Russian dialog and compare the clickable faces.
+  await scope.evaluate(el=>el.style.width='160px');
+  const heights=await scope.locator('.scope-option span').evaluateAll(faces=>faces.map(el=>el.getBoundingClientRect().height));
+  assert(heights[0]>0);assert.equal(heights[0],heights[1]);
+  assert(await scope.locator('input[value=view]').isChecked());
+  await page.locator('#dialog-cancel').click();
   await command('settings');await page.locator('[name=language]').selectOption('en');
   await page.getByRole('button',{name:'Done',exact:true}).click();
   assert.equal(await graph.locator('[data-node]').count(),4);
