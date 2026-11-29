@@ -125,7 +125,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     item.target = self
                 }
             }
-            for title in ["Project", "Edit", "Workspace", "View", "Window"] {
+            for title in ["Project", "Edit", "Library", "View", "Window"] {
                 let root = NSMenuItem()
                 let submenu = NSMenu(title: L(title == "View" ? "menu.view" : title.lowercased()))
                 menu.addItem(root)

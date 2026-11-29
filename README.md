@@ -12,15 +12,15 @@ The bundled database and logs (`server.log` and `postgres.log`) live in `~/Libra
 
 1. Click **+** in the **Projects** header and give it a name. This opens a single blank view named **Empty**. To add another view to the same model, right-click its name in **Projects** and choose **New view…**.
 2. Open **View → Palette**, choose a notation and drag an element type onto the canvas. You can also click a type and then click its location. The toolbar keeps the last twelve types per notation used in the current view. Drag from the project tree to reuse an existing element. Paste places another occurrence of the same concept in its model. Choose **Edit → Clone independently** to create new concepts and relationships.
-3. Double-click a shape to edit its name. In **Visual**, set a multiline **Label** to override the name in this view. Set the font family, size, emphasis, alignment, text color and background. In **Element**, custom properties appear below the description. Changing an element type applies its default appearance and converts relationships to compatible types where necessary.
-4. Select an element and drag a handle on its border to another element to connect them. Handles and bends snap to the per-view grid (8 units by default). Hold **Option** or **Alt** for pixel positioning, including when moving or resizing shapes. Select a connector to change its color, width, dash pattern, bends or label position. A connector can itself be a relationship endpoint. Select a view in **Projects** to edit its settings in **Visual**, including straight, orthogonal and obstacle-avoiding routes with square or rounded corners.
+3. Double-click a shape to edit its name. In **Appearance**, set a multiline **Label** to override the name in this view. Set the font family, size, emphasis, alignment, text color and background. In **Element**, custom properties appear below the description. Changing an element type applies its default appearance and converts relationships to compatible types where necessary.
+4. Select an element and drag a handle on its border to another element to connect them. Handles and bends snap to the per-view grid (8 units by default). Hold **Option** or **Alt** for pixel positioning, including when moving or resizing shapes. Select a connector to change its color, width, dash pattern, bends or label position. A connector can itself be a relationship endpoint. Select a view in **Projects** to edit its settings in **Appearance**, including straight, orthogonal and obstacle-avoiding routes with square or rounded corners.
 5. Drag on empty canvas to select a region. **Shift** adds to the selection. Move, arrange, fit or style the selection together. Pan with **Space** or the middle mouse button. To nest elements, drop on the intended container and choose the relationship or visual nesting. Extracting a child reveals its relationship to the former container. The context menu provides stacking, alignment and bend removal.
 
 ## Organize the workspace
 
 Right-click the model or a folder for **New folder…**. Right-click a folder to rename it or delete it and its contents after confirmation. Drag folders onto a parent folder or the notation heading to move them within that section. Dropping an element on a folder updates its model location across views. Selecting an element on the canvas reveals its folder in the tree. Selecting an element in the tree focuses an occurrence, opening its view when necessary.
 
-The project tree, palette, Open Items, Element, Visual and navigator panels float above the canvas. Drag their headers to move, drag their lower-right corners to resize, and use the header buttons to collapse or close them. Placement, size and visibility are remembered. Use **View** to reopen a panel or **Window → Reset window layout** to restore defaults. On macOS these commands are in the system menu bar.
+The project tree, palette, Open Items, Element, Appearance and navigator panels float above the canvas. Drag their headers to move, drag their lower-right corners to resize, and use the header buttons to collapse or close them. Placement, size and visibility are remembered. Use **View** to reopen a panel or **Window → Reset window layout** to restore defaults. On macOS these commands are in the system menu bar.
 
 See the [editing guide](docs/workbench.md) for view navigation, search, merging duplicates and text orientation.
 
@@ -33,22 +33,21 @@ Use **Project → Local storage** for folders and **Project → Database** for s
 - **SequenceDiagram.org** imports and exports participants, actors, messages, activations, notes and basic fragments as text. Use the native model file to preserve view-specific formatting and cross-notation relationships.
 - **PNG** exports the active view from **Project → Export view as PNG…**.
 
-## Project documents and system catalogs
+## Project documents
 
-Open **Project → Solutions**, **ADR** or **Standards & Guidelines**. Create a document, edit visually or in Markdown, insert model views, generate scope and inventories, and export to Word or PDF. Issued revisions keep their figures and generated tables in the project.
-
-Use **Project → Systems catalog** to create an organization catalog or load a retail, healthcare or logistics example. Select a record and choose **Place on active view**. The element carries a snapshot for offline use. **View → System catalog toolbox** opens a draggable hierarchy. [Authoring and catalog guide](docs/project-documents.md)
+Expand **Documents** in **Projects**. Right-click **Solutions**, **ADR** or **Standards & Guidelines** and choose **Manage documents…**. Double-click an existing document to edit it. Documents support Markdown and visual editing, diagram snapshots, generated inventories, issued revisions, Word and PDF. [Authoring guide](docs/project-documents.md)
 
 ## Examples
 
-Choose **Workspace → Examples…** to add an editable example to the current project.
+Choose **Library → Examples…** and pick a destination for a new local project. Browsers without writable directories download a project ZIP. Each copy has its own project identity.
 
-| Example | What to explore |
+| Project | What to explore |
 |---|---|
-| ArchiMate · Retail delivery | Strategy, motivation, business, application, technology, physical and implementation elements |
-| BPMN · Order and shipment | Three pools, four lanes, messages, branching, a timer and normal and error completion |
-| Sequence · Reservation | Client, API, inventory service and broker, with activations, synchronous calls, asynchronous messages and returns |
-| Mixed · Delivery confirmation | An architectural service, a BPMN process and a UML message exchange connected on one canvas |
+| Колос и печь | Fifteen ArchiMate 4 views of bakery production sharing 140 concepts and 152 relationships |
+| Mining operations | Ore sampling and assay release across ArchiMate 4, BPMN, sequence and mixed views |
+| Yoga school | Six BPMN processes spanning enrolment, training, certification and trainer oversight |
+| Clay cup marketplace | Four sequence diagrams for publication, ordering, Stripe checkout and shipping |
+| Summer weather diary | Four primitive flowcharts from site preparation to a school presentation |
 
 The BPMN palette groups start, intermediate catch, intermediate throw, boundary and end events. Use **Start Event** and **End Event** for plain endpoints. Use **Error End Event**, **Cancel End Event** or **Terminate End Event** for the corresponding exceptional outcomes.
 

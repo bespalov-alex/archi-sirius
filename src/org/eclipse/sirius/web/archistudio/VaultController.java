@@ -71,7 +71,7 @@ public class VaultController {
     }
     @GetMapping("/{id}") @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Snapshot load(@PathVariable("id") UUID id) {
-        return new Snapshot(project(id),workbench.snapshotProject(context(id)),library.get("documents",id));
+        return new Snapshot(project(id),workbench.snapshotProject(context(id)),library.get(id));
     }
     private void check(Properties p) {
         if(p==null||p.name()==null||p.name().isBlank()||p.name().length()>250||p.description()==null||p.description().length()>100000)
@@ -179,7 +179,7 @@ public class VaultController {
             persistence.persist(new org.eclipse.sirius.components.events.ICause.NoOp(),context);
         }
         var sheets=workbench.snapshotProject(context);
-        var docs=library.get("documents",id);
+        var docs=library.get(id);
         if(input.documents()!=null) {
             var data=json.valueToTree(input.documents().data());
             var ids=new HashMap<String,String>();
@@ -187,7 +187,7 @@ public class VaultController {
             sheets.forEach(s->byView.put(s.id(),s.modelId()));
             for(var u:updates)if(!u.deleted()&&u.sheet().modelId().startsWith("draft:"))ids.put(u.sheet().modelId(),byView.get(u.sheet().id()));
             if(!ids.isEmpty())for(var document:data.path("documents"))remapScope((ObjectNode)document,ids);
-            docs=library.write("documents",id,new LibraryController.Entry(id,input.documents().revision(),json.convertValue(data,MAP)));
+            docs=library.write(id,new LibraryController.Entry(id,input.documents().revision(),json.convertValue(data,MAP)));
         }
         var p=input.properties();
         if(!old.description().equals(p.description()))description(id,p.description());

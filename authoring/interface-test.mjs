@@ -42,6 +42,13 @@ try {
   const file={format:'archi-sirius-project',version:1,project:crypto.randomUUID(),name:'Name',sheets:[a,b],documents:{revision:0,data:{}}};
   await page.locator('#project-file').setInputFiles({name:'copy.archiproject',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
   const tree=page.locator('#diagrams');
+  const documents=tree.locator('summary[data-tree-key$="/Documents"]');
+  await documents.waitFor();assert.equal(await documents.evaluate(el=>el.parentElement.open),false);
+  await documents.click();
+  const adr=tree.locator('summary[data-tree-key$="/adr"]');
+  assert.equal(await adr.innerText(),'Реестр решений');
+  await adr.click();assert.equal(await adr.evaluate(el=>el.parentElement.open),false);
+  await documents.click();
   const row=tree.locator('[data-relationship="'+link.externalId+'"]').first();
   async function reveal(locator){
     await locator.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});

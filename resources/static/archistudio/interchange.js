@@ -89,17 +89,20 @@ export function readSequence(text, fallback) {
 }
 
 // The exchange schema represents opacity on colors and requires integral line widths.
-function exchangeStyle(item) {
+export function exchangeStyle(item) {
   const line=item.details?.line??{}, fill=item.style?.fill;
-  if (!fill && !line.color && line.width==null && line.opacity==null) return '';
+  const font={...item.style,...item.details?.text};
+  const fontStyle=['bold','italic','underline'].filter(k=>font[k]).join(' ');
+  if (!fill && !line.color && line.width==null && line.opacity==null && !font.ink && !font.font && !font.size && !fontStyle) return '';
   const alpha=line.opacity==null?'':' a="'+Math.round(line.opacity*100)+'"';
   function color(tag,hex) {
     const rgb=hex?.match(/^#([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})$/i);
     return rgb?'<'+tag+['r','g','b'].map((key,i)=>' '+key+'="'+parseInt(rgb[i+1],16)+'"').join('')+alpha+'/>':'';
   }
+  const fontTag=(font.ink||font.font||font.size||fontStyle||alpha)?'<font'+(font.font?' name="'+xml(font.font)+'"':'')+(font.size?' size="'+Math.max(1,Math.round(font.size*2)/2)+'"':'')+(fontStyle?' style="'+fontStyle+'"':'')+'>'+color('color',font.ink??(alpha?'#19324f':null))+'</font>':'';
   const defaults=item.family?tone(item.family,item.kind):[null,'#4c6481'];
   return '<style'+(line.width!=null?' lineWidth="'+Math.max(1,Math.round(line.width))+'"':'')+'>'+
-    color('lineColor',line.color??(alpha?defaults[1]:null))+color('fillColor',fill??(alpha?defaults[0]:null))+(alpha?'<font>'+color('color',item.details?.text?.ink??item.style?.ink??'#19324f')+'</font>':'')+'</style>';
+    color('lineColor',line.color??(alpha?defaults[1]:null))+color('fillColor',fill??(alpha?defaults[0]:null))+fontTag+'</style>';
 }
 function drawioPaint(item) {
   const line=item.details?.line??{};

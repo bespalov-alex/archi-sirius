@@ -1,7 +1,7 @@
 import {t} from './i18n.js';
 import {iconControl} from './icons.js';
 
-const names = ['diagrams','palette','inspector','navigator','visual','openviews','systems'];
+const names = ['diagrams','palette','inspector','navigator','visual','openviews'];
 const panels = new Map();
 const key = 'studio.panel-layout.v1';
 let timer;
@@ -37,7 +37,6 @@ function keepVisible(panel) {
   panel.style.top = Math.max(top, Math.min(Math.max(top,innerHeight-panel.offsetHeight), parseFloat(panel.style.top)))+'px';
 }
 function defaults(name) {
-  if(name==='systems')return {left:'12px',top:(canvasTop()+16)+'px',width:Math.min(318,innerWidth*.34)+'px',height:'310px',zIndex:'8'};
   const left = ['diagrams','palette','openviews'].includes(name);
   const stack = left ? [['diagrams',.38],['palette',.43],['openviews',.19]] : [['inspector',.34],['visual',.47],['navigator',.19]];
   const top=canvasTop()+6, space=Math.max(180,innerHeight-top-18);
@@ -58,7 +57,7 @@ function collapse(panel,value) {
 }
 export function resetPanels() {
   for (const [name,p] of panels) {
-    p.hidden=name==='systems'; collapse(p,false); Object.assign(p.style,defaults(name)); rememberAnchor(p);
+    p.hidden=false; collapse(p,false); Object.assign(p.style,defaults(name)); rememberAnchor(p);
   }
   persist();
 }
@@ -146,7 +145,7 @@ export function setupPanels() {
     p.classList.add('floating');
     Object.assign(p.style,defaults(name));
     if (old?.floating) for (const prop of ['left','top','width','height','zIndex']) if (old[prop]) p.style[prop]=old[prop];
-    collapse(p,!!old?.collapsed); p.hidden=old?.hidden??(name==='systems'); if(old?.anchor){anchors.set(p,old.anchor);placeAnchor(p)}else rememberAnchor(p);keepVisible(p);
+    collapse(p,!!old?.collapsed); p.hidden=old?.hidden??false; if(old?.anchor){anchors.set(p,old.anchor);placeAnchor(p)}else rememberAnchor(p);keepVisible(p);
     p.addEventListener('pointerdown',()=>bringForward(p),true);
     header.onpointerdown=e=>{
       if (e.button || e.target.closest('button')) return;

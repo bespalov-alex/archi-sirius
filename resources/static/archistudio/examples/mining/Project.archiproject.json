@@ -1,0 +1,19 @@
+{
+  "format": "archi-sirius-project",
+  "version": 3,
+  "project": "ad24e936-4ee9-520b-9ca0-bc967ba83f35",
+  "name": "Mining operations",
+  "description": "Follow ore sampling from mine planning through laboratory control and batch release.",
+  "revision": 0,
+  "files": [
+    {
+      "role": "model",
+      "id": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "name": "Mining operations",
+      "path": "models/Mining operations/Model.archisirius"
+    }
+  ],
+  "library": {},
+  "libraryKeys": [],
+  "hasAssets": false
+}

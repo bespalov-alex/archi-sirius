@@ -12,6 +12,7 @@
     ["export.project.archive", "export-project-zip"],
     ["export.model.file", "save-model"],
     ["export.archimate", "archimate-export"],
+    ["exchange.archi.file", "archi-export"],
     ["export.draw.io", "drawio-export"],
     ["export.sequencediagram.org", "sequence-export"],
     [],
@@ -49,18 +50,11 @@
     ["select.all", "all", "a"],
     ["find.and.replace", "find-element", "f"]
   ],
-  "Workspace": [
-    ["menu.examples", "examples"],
-    [],
-    ["solutions", "documents-0"],
-    ["adr", "documents-1"],
-    ["standards.guidelines", "documents-2"],
-    [],
-    ["menu.systems", "catalogs"]
+  "Library": [
+    ["menu.examples", "examples"]
   ],
   "View": [
     ["projects", "panel-diagrams"],
-    ["system.catalog.toolbox", "panel-systems"],
     ["palette", "panel-palette"],
     ["open.items", "panel-openviews"],
     ["element", "panel-inspector"],

@@ -1,3 +1,4 @@
+import {exchangeDocument,archiDocument} from './exchange-document.js';
 import {copyGraph,treeClipboard,preparePaste} from './clipboard.js';
 import {t, english, displayLabel, localizeMarkup, setLanguage} from './i18n.js';
 import {profileFor, typeFamily, migrationChoices, convertProfile} from './model-profiles.js';
@@ -5,10 +6,9 @@ import {projectDirectory,readDirectory,validateManifest,writeDirectory,readDirec
 import {packModels,unpackModels} from './model-archive.js';
 import {frame,sheetsOf,mergeProject,equal} from './project-sync.js';
 import {remapDocuments,digest} from './project-file.js';
-import {openCatalog} from './catalogs.js';
-import {openDocuments,sections,draftEditors} from './documents.js';
-import {library as serverLibrary, surface, action} from './library-ui.js';
-import {systemRef} from './inventories.js';
+import {sections,sectionType} from './document-sections.js';
+import {openDocuments,draftEditors} from './documents.js';
+import {surface, action} from './library-ui.js';
 import {setGridStep, defaultGridStep} from './lattice.js';
 import {isAnnotation,semanticItems,diagramOnlyIds,addModelRelationships,isInventory as isCatalog,preserveInInventory,removalSet,unusedModelObjects} from './model-operations.js';
 import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
@@ -95,7 +95,6 @@ function openSettings() {
       refreshPanelLabels();
       render();
       openSettings();
-      await systemPanel();
     }
   });
   preview();
@@ -208,7 +207,6 @@ function sessionFor(project,sheets=[],documents={revision:0,data:{}}){
   return session;
 }
 async function library(path,entry){
-  if(!path.startsWith('documents/'))return serverLibrary(path,entry);
   const session=sessions.get(path.slice('documents/'.length));
   if(!session)throw new Error(t('open.the.project.first'));
   if(entry){
@@ -783,8 +781,30 @@ $('examples').onclick = run(async () => {
   choice.onchange = () => { description.textContent = t('example.'+choice.value+'.description'); };
   showDialog(t('example.models'), [field(t('example'), choice), description], async () => {
     const example = selectedExample();
-    const file = new File([JSON.stringify(example.model)], filename(example.name) + '.archisirius', { type: 'application/json' });
-    await importModel(file, 'model');
+    const location=window.showDirectoryPicker||window.webkit?.messageHandlers?.projectDirectory ? await workingFolder() : {mode:'zip'};
+    if(!location)return;
+    const base='/archistudio/examples/'+example.id+'/';
+    const manifest=await request(base+'Project.archiproject.json');
+    const files=new Map();
+    const bundle=await readDirectory(manifest,async path=>{
+      const response=await fetch(base+path.split('/').map(encodeURIComponent).join('/')+'.json');
+      if(!response.ok)throw new Error(t('invalid.project.manifest'));
+      const text=await response.text();files.set(path,text);return text;
+    });
+    manifest.project=bundle.project=crypto.randomUUID();
+    manifest.modified=bundle.modified=new Date().toISOString();
+    let name='Project.archiproject';
+    if(location.mode==='folder')await writeDirectory(location.dir,name,manifest,files);
+    else if(location.mode==='native'){
+      const result=await window.webkit.messageHandlers.projectDirectory.postMessage({action:'save',name,token:location.token,
+        manifest:JSON.stringify(manifest,null,2),files:JSON.stringify(Object.fromEntries(files))});
+      if(!result)return;
+      location.token=result.token;name=result.name;
+    }else{
+      const {zipProject}=await import('./vendor/project-zip.js');
+      if(await saveFile(new Blob([zipProject(name,manifest,files)],{type:'application/zip'}),filename(bundle.name)+'.zip')===false)return;
+    }
+    await restoreProject(bundle,name,location);
   }, t('open'));
 });
 
@@ -1178,7 +1198,7 @@ function renderDiagramList() {
         event.preventDefault();
         const ids=treePicks ? pickedIds(modelId,false) : [...selectedConcepts];
         const picked=ids.includes(node.concept)?ids:[node.concept];
-        openTreeMenu(event,[contextAction(t('copy'),()=>copyTree({model:modelId,ids:picked,links:false,otherIds:selected?pickedIds(modelId,true):[]})),...(systemRef(node)?[contextAction(t('open.catalog.record'),run(()=>openCatalog(libraryApi,systemRef(node))))]:[]),contextAction(t('delete.from.model'),()=>deleteFromTree(modelId,picked,false)),contextAction(t('show.in.view'),()=>focusConcept(modelId,node.concept)),
+        openTreeMenu(event,[contextAction(t('copy'),()=>copyTree({model:modelId,ids:picked,links:false,otherIds:selected?pickedIds(modelId,true):[]})),contextAction(t('delete.from.model'),()=>deleteFromTree(modelId,picked,false)),contextAction(t('show.in.view'),()=>focusConcept(modelId,node.concept)),
           contextAction(t('merge.duplicates'),()=>mergeSelection(modelId,picked,null),picked.length<2),
           cleanupAction(modelId,t('selected.elements'),n=>n.family && picked.includes(n.concept))]);
       };
@@ -1214,14 +1234,15 @@ function renderDiagramList() {
       model.append(folderBranch(modelId, section, tree, 0, section==='archimate' ? domainOrder : []));
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
   }
-  function collection(name,children) {
-    const branch=html('details'),heading=html('summary',displayLabel(name));
+  function collection(name,children,expanded=true,label=displayLabel(name)) {
+    const branch=html('details'),heading=html('summary',label);
     heading.prepend(treeIcon('folder'));
     const key=state.project.id+'/'+name;
-    branch.open=!!query || (expandedModels.get(key)??true);
+    branch.open=children.length>0 && (!!query || (expandedModels.get(key)??expanded));
     branch.ontoggle=()=>{if(branch.isConnected&&!query)expandedModels.set(key,branch.open)};
     heading.dataset.treeKey=key;
-    heading.onclick=()=>inspectTree({kind:'section',name,key});
+    heading.onclick=event=>{if(!children.length)event.preventDefault();inspectTree({kind:'section',name:label,key})};
+    if(sections.includes(name))heading.oncontextmenu=event=>{event.preventDefault();openTreeMenu(event,[contextAction(t('documents.manage'),run(()=>openDocuments(libraryApi,name)))])};
     branch.append(heading,...children);
     return branch;
   }
@@ -1230,7 +1251,7 @@ function renderDiagramList() {
     list.length=0;
     list.push(models);
     const categories=sections.map(section=>{
-      const rows=(documentsByProject.get(state.project.id)??[]).filter(d=>d.section===section&&(!query||d.title.toLowerCase().includes(query))).map(d=>{
+      const rows=(documentsByProject.get(state.project.id)??[]).filter(d=>sectionType(d.section)===section&&(!query||d.title.toLowerCase().includes(query))).map(d=>{
         const open=run(()=>openDocuments(libraryApi,section,d.id));
         const row=button(d.title,event=>{if(event.detail===0)open();else inspectTree({kind:'document',id:d.id})});
         row.dataset.treeKey='document/'+d.id;
@@ -1238,9 +1259,9 @@ function renderDiagramList() {
         row.prepend(treeIcon('view'));
         return row;
       });
-      return collection(section,rows);
+      return collection(section,rows,false,t('documents.'+section));
     });
-    list.push(collection('Documents',categories));
+    list.push(collection('Documents',categories,false));
   }
   const roots=[];
   for(const id of openProjects){
@@ -1487,7 +1508,7 @@ async function setDocumentName(projectId,document,name) {
   const current=entry.data.documents.find(d=>d.id===document.id);
   if(!current || current.title!==document.title)throw new Error(t('document.changed.reload.the.project.before.renaming'));
   current.title=name;
-  if(current.section===sections[2] && current.status==='Active' && current.revisions?.length)current.status='Draft';
+  if(sectionType(current.section)===sections[2] && current.status==='Active' && current.revisions?.length)current.status='Draft';
   const saved=await library(path,{revision:entry.revision,data:entry.data});
   documentsByProject.set(projectId,saved.data.documents);
   if(state.project?.id===projectId){renderDiagramList();renderInspector()}
@@ -1692,8 +1713,9 @@ function renderPalette() {
 
 $('palette-search').oninput = renderPalette;
 $('palette-tabs').onclick = event => {
-  if (!event.target.dataset.mode) return;
-  state.palette = event.target.dataset.mode;
+  const mode=event.target.closest('button[data-mode]')?.dataset.mode;
+  if(!mode)return;
+  state.palette=mode;
   for (const tab of $('palette-tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', tab.dataset.mode === state.palette);
   renderPalette();
 };
@@ -2116,7 +2138,6 @@ function renderInspector() {
   for (const control of [...form.elements,...looks.elements]) if(!canEdit())control.disabled=true;
   visual.replaceChildren(looks);
   visual.scrollTop=scrollTop;
-  const ref=node&&systemRef(node);if(ref)form.prepend(button(t('open.catalog.record'),run(()=>openCatalog(libraryApi,ref))));
   area.replaceChildren(selected.length>1?html('p',t('selected.objects.arg0', selected.length),{class:'quiet'}):form);
 }
 function updateToolbar() {
@@ -2425,10 +2446,16 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex(),sel
     summaryField.hidden=derived.size===0;
     if(nesting)common.unshift(['',t('visual.nesting.only')]);
     types.replaceChildren(kind);
-    const columns=[['Composition','Aggregation'],['Triggering','Flow'],['Realization','Serving'],['Association','Specialization']];
+    const pairs=[['Composition','Aggregation'],['Triggering','Flow'],['Realization','Serving'],['Association','Specialization'],['Assignment','Access'],['Influence'],
+      ['SequenceFlow','ConditionalSequenceFlow'],['DefaultSequenceFlow','MessageFlow'],['DataAssociation','ConversationLink'],
+      ['SynchronousMessage','AsynchronousMessage'],['ReturnMessage','CreateMessage'],['DestroyMessage']];
     const allowed=new Set(common.filter(([k])=>summaries.checked || !derived.has(k)).map(([k])=>k));
     const choices=selectionOnly ? common.filter(([k])=>allowed.has(k)) : nesting ? common : relationshipVocabulary(parent,nodes[0],activeProfile());
     if(!nesting && types.isConnected)$('dialog-confirm').disabled=!allowed.size;
+    const visible=new Set(choices.map(([k])=>k));
+    const columns=pairs.map(pair=>pair.filter(k=>visible.has(k))).filter(pair=>pair.length);
+    const remaining=[...visible].filter(k=>k && !columns.flat().includes(k));
+    for(let i=0;i<remaining.length;i+=2)columns.push(remaining.slice(i,i+2));
     for(const [k,label] of choices){
       const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':displayLabel(label)});
       b.disabled=!allowed.has(k);
@@ -2436,11 +2463,9 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex(),sel
       else if(b.disabled)b.title=t('arg0.is.unavailable.for.these.endpoints.in.this.direction', label);
       const col=columns.findIndex(pair=>pair.includes(k));
       if(!k){b.style.gridColumn='1 / -1';b.style.gridRow='1'}
-      else if(!selectionOnly && col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
-      else if(!selectionOnly && choices.some(([key])=>columns.some(pair=>pair.includes(key)))){
-        const others=choices.filter(([key])=>key && !columns.some(pair=>pair.includes(key)));
-        const i=others.findIndex(([key])=>key===k);
-        b.style.gridRow=String((nesting?4:3)+Math.floor(i/4));b.style.gridColumn=String(i%4+1);
+      else if(col>=0){
+        b.style.gridColumn=String(col%2+1);
+        b.style.gridRow=String(Math.floor(col/2)*2+columns[col].indexOf(k)+(nesting?2:1));
       }
       b.append(relationshipIcon(k),html('span',displayLabel(label)));types.append(b)}
     for(const b of buttons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.direction===direction.value));
@@ -2489,7 +2514,7 @@ function nest(nodes, parent, dropped) {
   };
   if(parent.kind==='VisualGroup' || nodes.every(known)){apply(new Map([['kind','']]));return}
   showDialog(t('nest.elements'), [
-    html('p', t('nest.arg0.arg1.inside.arg2', nodes.length, nodes.length===1?' element':' elements', parent.name), { class: 'quiet' }),
+    html('p', t('nest.arg0.arg1.inside.arg2', nodes.length, displayLabel(nodes.length===1?'element':'elements'), parent.name), { class: 'quiet' }),
     ...picker.controls
   ], values=>{remember(recentLinkKey()+'.nest',picker.kind.value);apply(values)}, t('nest'));
 
@@ -2563,6 +2588,10 @@ function startRoute(event, element, link, moveSegment = false) {
 }
 
 let spaceHeld = false;
+function panCursor(held){
+  spaceHeld=held;
+  canvas.toggleAttribute('data-pan-ready',held);
+}
 let lastClick;
 let suppressSegmentMenu = false;
 canvas.onpointerdown = event => {
@@ -2571,6 +2600,7 @@ canvas.onpointerdown = event => {
   treePicks=null;
   if (!state.sheet) return;
   if (event.button === 1 || (spaceHeld && event.button === 0)) {
+    canvas.setAttribute('data-panning','');
     pointerEdit(event, 'pan', { px: event.clientX, py: event.clientY, camera: { ...state.camera } });
     return;
   }
@@ -2789,6 +2819,7 @@ function finishPointer(event, cancelled) {
   const drag = state.drag;
   if (!drag || drag.pointer !== event.pointerId) return;
   state.drag = null;
+  canvas.removeAttribute('data-panning');
   const parent = entity(state.hover);
   state.hover = null;
   if(drag.type==='label'){if(cancelled)drag.link.details=drag.before;else if(drag.moved)changed();}
@@ -2901,22 +2932,12 @@ function cleanupAction(model, scope, includes) {
 async function reviewUnused(model, scope, includes) {
   const project = state.project.id;
   async function candidates() {
-    const [documents, catalogs] = await Promise.all([library('documents/'+project), library('catalogs')]);
+    const documents = await library('documents/'+project);
     if (state.project?.id !== project) throw new Error(t('the.active.project.has.changed'));
     const sheets = modelViews(model);
     if (!sheets.length || sheets.some(s => s.readOnly)) throw new Error(t('this.model.is.unavailable.for.editing'));
     const nodes = new Set(), links = new Set();
-    function protectSystem(system) {
-      for (const p of system?.processMappings ?? []) if (p.project === project) nodes.add(p.concept);
-    }
-    for (const catalog of catalogs) for (const system of catalog.data.systems) protectSystem(system);
-    for (const sheet of visibleSheets()) for (const n of sheet.nodes) {
-      const ref = systemRef(n);
-      if (ref && sheet.modelId === model) nodes.add(n.concept);
-      protectSystem(ref);
-    }
     for (const doc of documents.data.documents ?? []) for (const revision of [doc, ...(doc.revisions ?? [])]) {
-      for (const system of revision.systems ?? []) protectSystem(system);
       for (const key of [...(revision.scopeObjects ?? []), ...Object.keys(revision.decisions ?? {})]) {
         if (key.startsWith(model+'/flow/')) links.add(key.slice(model.length+6));
         else if (key.startsWith(model+'/')) nodes.add(key.slice(model.length+1));
@@ -3176,7 +3197,8 @@ canvas.oncontextmenu = event => {
     contextAction(t('clear.selected.connector.bends'), () => resetRoutes(), !edit));
   if(link && !nodes.length)entries.push(contextAction(t('copy'),()=>$('copy').click()),contextAction(t('duplicate.independently'),run(()=>{if(copyNodes())pasteNodes(clipboard,false)}),!edit));
   if(!nodes.length)entries.push(contextAction(t('paste'), () => $('paste').click(), !edit));
-  entries.push(html('hr'),contextAction(t('clear.bends.in.diagram'), () => resetRoutes(true), !edit),html('hr'),
+  if(link && !nodes.length && object)entries.push(html('hr'),contextAction(t('clear.bends.in.diagram'), () => resetRoutes(true), !edit));
+  entries.push(html('hr'),
     contextAction(selection.size===1 && object?t('delete.arg0', link?t('relationship').toLowerCase():t('element').toLowerCase()):t('delete.selection'), removeSelection, !edit || !selection.size),
     html('hr'),contextAction(t('fit.diagram.to.window'), fit));
   openTreeMenu(event,entries);
@@ -3274,8 +3296,8 @@ document.addEventListener('paste', event => {
   run(()=>pasteNodes(data))();
 });
 
-document.addEventListener('keyup', event => { if (event.code === 'Space') spaceHeld = false; });
-window.addEventListener('blur', () => { spaceHeld = false; });
+document.addEventListener('keyup', event => { if (event.code === 'Space') panCursor(false); });
+window.addEventListener('blur', () => { panCursor(false);canvas.removeAttribute('data-panning'); });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     $('context-menu').hidden = true;
@@ -3310,7 +3332,7 @@ document.addEventListener('keydown', event => {
     renderSelection();
     return;
   }
-  if (event.code === 'Space' && (event.target===document.body || canvas.contains(event.target))) { event.preventDefault(); spaceHeld = true; }
+  if (event.code === 'Space' && (event.target===document.body || canvas.contains(event.target))) { event.preventDefault(); panCursor(true); }
   if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelection(); }
   if (event.key === 'F2' && selection.size === 1) { event.preventDefault(); renameOnCanvas(selection.values().next().value); }
 });
@@ -3357,6 +3379,7 @@ function viewSettings(sheet) {
   const interval=input('grid-step',appearance.gridStep??defaultGridStep,'number');
   Object.assign(interval,{min:'1',max:'64',step:'1',required:true});
   const grid = input('grid', appearance.grid, 'checkbox');
+  const typeNames=input('archimate-type-names',!!appearance.typeNames,'checkbox');
   const routeMode = select([['straight', t('straight')], ['orthogonal', t('orthogonal')],
     ['smart', t('automatic.obstacle.avoidance')], ['smooth', t('rounded.corners.with.obstacle.avoidance')]], routing(appearance), 'routing');
   settings.oninput = ({target}) => {
@@ -3368,6 +3391,7 @@ function viewSettings(sheet) {
       appearance.gridStep = interval.valueAsNumber;
       setGridStep(appearance.gridStep);
     } else if (target === grid) appearance.grid = grid.checked;
+    else if (target === typeNames) appearance.typeNames=typeNames.checked;
     else if (target === routeMode) {
       appearance.routing = routeMode.value;
       appearance.orthogonal = routeMode.value !== 'straight';
@@ -3377,7 +3401,7 @@ function viewSettings(sheet) {
     renderNavigator();
   };
   settings.append(
-    field(t('canvas.grid'), grid, 'check-field'),
+    field(t('canvas.grid'), grid, 'check-field'),field(t('show.archimate.type.names'),typeNames,'check-field'),
     field(t('grid.step.px'), interval), field(t('connector.routing'), routeMode),
     button(t('clear.all.manual.bends'), () => resetRoutes(true)),
     field(t('layout.spacing.px'), spacing),button(t('arrange.on.grid'),()=>applyArrangement('grid'))
@@ -3394,6 +3418,21 @@ function pick(title, options, initial, action) {
   showDialog(title,[field(t('selection'),control)],v=>action(v.get('choice')),t('choose'));
 }
 function exportView(format) {
+  if(format==='archimate'||format==='archi'){
+    const sheets=modelViews(inspectedTree?.model??state.sheet?.modelId??inspectedModel).map(draftTarget);
+    if(!sheets.length)return notice(t('no.options.available'));
+    const options=[['model',t('exchange.whole.model')],...sheets.filter(s=>!isCatalog(s)).map(s=>[s.id,s.name])];
+    const write=(views,id)=>{
+      const native=format==='archi',xml=native?archiDocument(views):exchangeDocument(views,id==='model'?null:id);
+      const name=id==='model'?views[0].modelName:views.find(s=>s.id===id).name;
+      return saveFile(new Blob([xml],{type:'application/xml'}),filename(name)+(native?'.archimate':'.xml'));
+    };
+    const save=id=>{
+      if(activeProfile(sheets[0]).version===state.catalog.defaultVersion)return write(sheets,id);
+      setTimeout(run(()=>convertWithReview(sheets,state.catalog.defaultVersion,v=>write(v,id),true)),0);
+    };
+    return pick(t('export.archimate'),format==='archi'?options.slice(0,1):options,'model',save);
+  }
   const exporters={sequence:[sequenceText,'txt'],archimate:[archimateXML,'xml'],drawio:[drawioXML,'drawio']};
   const sheets=modelSheets().filter(s=>!isCatalog(s)).filter(s=>format==='drawio'||s.nodes.some(n=>notation(n.family)===format || format==='archimate' && isAnnotation(n)));
   const preferred=sheets.find(s=>s.id===state.sheet?.id)??sheets[0];
@@ -3441,7 +3480,6 @@ window.studioCommand=run(async command=>{
   if(document.querySelector('dialog[open]') || state.busy)return;
   if(command==='save-changes')return saveChanges();
   if(command==='settings')return openSettings();
-  if(command==='catalogs')return openCatalog(libraryApi);
   if(command==='appearance' && state.sheet){
     selection.clear();treePicks=null;inspectedTree=null;
     renderSelection();showPanel('visual');
@@ -3458,7 +3496,6 @@ window.studioCommand=run(async command=>{
   if(command==='vault-save'||command==='reload-project')return synchronize(command==='vault-save');
   if(command==='export-project-zip')return saveProjectFile('zip',null,null,true);
   if(command==='open-project-zip')return $('project-file').click();
-  if(command==='panel-systems'&&document.querySelector('section.systems').hidden)await systemPanel();
   if(command.startsWith('panel-')) return togglePanel(command.slice(6));
   if(command.endsWith('-export')) return exportView(command.split('-')[0]);
   switch(command) {
@@ -3484,41 +3521,7 @@ function allProjectViews(){
 const libraryApi={
   documents:library,
   project:()=>state.project,allViews:allProjectViews,views:()=>allProjectViews().filter(s=>!isCatalog(s)),saveFile,filename,refreshTree:docs=>{documentsByProject.set(state.project.id,docs);renderDiagramList()},
-  refreshCatalog:systemPanel,
-  place(record,position){
-    if(!canEdit())throw new Error(t('open.an.editable.view.to.place.a.system'));
-    const existing=modelViews(state.sheet.modelId).flatMap(s=>s.nodes).find(n=>{
-      const ref=systemRef(n);return ref?.id===record.id&&ref.catalogId===record.catalogId;
-    });
-    const family=['Database','Broker','Cache'].includes(record.type)?'technology':'application';
-    const box=clearCanvasWidth(),pos={x:state.camera.x+(box.left+box.width/2)/state.camera.zoom,y:state.camera.y+canvas.clientHeight/2/state.camera.zoom};
-    const n=addNode({family,kind:family==='technology'?'SystemSoftware':'ApplicationComponent'},position??pos,false,null,true);
-    n.name=record.name;n.documentation=record.description??'';if(existing)n.concept=existing.concept;
-    n.details={properties:[{key:'catalog.system',value:JSON.stringify(record)}]};
-    selection.clear();selection.add(n.id);changed();render();
-  }
 };
-async function systemPanel(){
-  const panel=$('system-panel'),catalogs=await library('catalogs');
-  panel.replaceChildren(button(t('manage.catalogs'),run(()=>openCatalog(libraryApi))));
-  for(const c of catalogs){
-    const branch=html('details'),head=html('summary',c.data.organization+' / '+c.data.name);branch.append(head);
-    const active=c.data.systems.filter(s=>!s.archived),byId=new Map(active.map(s=>[s.id,s])),branches=new Map();
-    for(const s of active){
-      const tree=html('details'),header=html('summary',s.name);
-      header.draggable=true;header.ondragstart=e=>e.dataTransfer.setData('application/x-studio-system',JSON.stringify({...s,catalogId:c.id}));
-      tree.append(header,button(t('place.on.active.view'),run(()=>libraryApi.place({...s,catalogId:c.id}))),button(t('open.record'),run(()=>openCatalog(libraryApi,{...s,catalogId:c.id}))));
-      branches.set(s.id,tree);
-    }
-    for(const s of active)(byId.has(s.parent)?branches.get(s.parent):branch).append(branches.get(s.id));
-    panel.append(branch);
-  }
-}
-canvas.addEventListener('drop',run(async event=>{
-  const record=event.dataTransfer.getData('application/x-studio-system');
-  if(record){event.preventDefault();event.stopImmediatePropagation();libraryApi.place(JSON.parse(record),modelPoint(event))}
-}),true);
-canvas.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes('application/x-studio-system'))event.preventDefault()});
 function archive(operation,data){
   return operation==='pack'?packModels(data):unpackModels(data,state.catalog.profiles);
 }
@@ -3684,7 +3687,7 @@ async function setupMenus(refresh=false){
     return root;
   }
   $('app-menus').replaceChildren();
-  for(const name of ['Archi Sirius','Project','Edit','Workspace','View','Window'])$('app-menus').append(menuGroup(name==='View'?t('menu.view'):displayLabel(name),groups[name]));
+  for(const name of ['Archi Sirius','Project','Edit','Library','View','Window'])$('app-menus').append(menuGroup(name==='View'?t('menu.view'):displayLabel(name),groups[name]));
   lastMenuSource=null;updateProjectMenus();if(!refresh)setupPanels();
 }
 function chooseTool(kind, family) {
@@ -3747,5 +3750,5 @@ function renderTools(){
 run(async () => {
   state.catalog=await request('/api/archistudio/catalog');
   render();
-  await setupMenus();await systemPanel();fit();
+  await setupMenus();fit();
 })();

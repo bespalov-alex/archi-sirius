@@ -1,6 +1,6 @@
 # Modeling workbench and architecture catalog
 
-The modeling review below covers release 0.10.0. Release 0.11 adds a separate system catalog, Markdown project documents and portable project synchronization. See the [document and catalog guide](project-documents.md) and the [server diagram](shared-server.md). The relational schema below remains a design proposal. The 0.10 bundled server passed integration tests on an ARM64 macOS runner. [Verified build](https://github.com/bespalov-alex/archi-sirius/actions/runs/46164749309)
+The historical modeling review below covers release 0.10.0. Release 0.11 adds a separate system catalog, Markdown project documents and portable project synchronization. See the [document and catalog guide](project-documents.md) and the [server diagram](shared-server.md). The relational schema below remains a design proposal. The 0.10 bundled server passed integration tests on an ARM64 macOS runner. [Verified build](https://github.com/bespalov-alex/archi-sirius/actions/runs/46164749309)
 
 ## What the workbench represents
 
@@ -78,3 +78,5 @@ A system is an operated product with an owner and lifecycle. A business service 
 - A coverage report counts unique IT-supported steps with an active, approved service mapping against all steps requiring IT support in the agreed process revision. Show manual steps, pending proposals and gaps separately. Occurrence counts do not affect coverage.
 
 Pilot the inventory with system and service owners on one end-to-end process. Acceptance requires a reproducible list of business steps that depend on a selected system, their owners and supporting evidence. Reconcile with operations before automating contract ingestion and change reports.
+
+The separate systems catalog was retired in 0.14. Current project documentation and scope generation use project-owned model objects. [Project authoring](project-documents.md)

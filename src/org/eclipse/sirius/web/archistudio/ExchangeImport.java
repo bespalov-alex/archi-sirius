@@ -54,8 +54,9 @@ final class ExchangeImport {
         visitOrganization(child(model, "organizations"), List.of(), paths);
         var sheets = new ArrayList<EObject>();
         var report = new ArrayList<String>();
-        var overview = Model.create(Model.SHEET, label(model, "Architecture model"));
-        metadata(overview, model, model.getAttribute("identifier"));
+        var overview = Model.create(Model.CATALOG, label(model, "Architecture model"));
+        metadata(overview, model, Model.CATALOG_ID);
+        source(overview, model, "exchange");
         var nodes = new LinkedHashMap<String, EObject>();
         elements.forEach((id, element) -> {
             var node = addNode(overview, id, element, element);
@@ -84,6 +85,7 @@ final class ExchangeImport {
                     var occurrence = addNode(sheet, reference.isBlank() ? id : reference, concept, node);
                     setDetails(occurrence, concept == null ? node : concept, paths.get(reference));
                     visualStyle(occurrence, node);
+                    occurrenceId(occurrence, node);
                     occurrences.put(id, occurrence);
                 }
             }
@@ -104,6 +106,41 @@ final class ExchangeImport {
         return new Imported(label(model, "Architecture model"), sheets, report);
     }
 
+    static void source(EObject inventory, Element root, String format) {
+        try {
+            var factory = javax.xml.transform.TransformerFactory.newInstance();
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD,"");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET,"");
+            var writer = new java.io.StringWriter();
+            factory.newTransformer().transform(new javax.xml.transform.dom.DOMSource(root),new javax.xml.transform.stream.StreamResult(writer));
+            exchange(inventory,new Workbench.Exchange(root.getAttribute(format.equals("archi") ? "id" : "identifier"),writer.toString(),format,null));
+        } catch (javax.xml.transform.TransformerException ex) {
+            throw new IllegalArgumentException("Could not preserve the source model XML",ex);
+        }
+    }
+    static void exchange(EObject item, Workbench.Exchange metadata) {
+        var raw = Model.text(item,"details");
+        var details = raw.isBlank() ? new Workbench.Details(null,null,null,null) : JSON.readValue(raw,Workbench.Details.class);
+        Model.set(item,"details",JSON.writeValueAsString(details.withExchange(metadata)));
+    }
+    private void occurrenceId(EObject item,Element occurrence) {
+        var doc = child(occurrence,"documentation");
+        exchange(item,new Workbench.Exchange(occurrence.getAttribute("identifier"),null,"exchange",doc == null ? null : doc.getTextContent()));
+    }
+    private Workbench.Point point(Element p) {
+        return new Workbench.Point(Double.parseDouble(p.getAttribute("x")),Double.parseDouble(p.getAttribute("y")));
+    }
+    private Workbench.Anchor anchor(EObject endpoint,Element p) {
+        if (p == null || endpoint.eClass() != Model.NODE) return null;
+        var b=Model.text(endpoint,"exchangeBounds").split(", ");
+        if(b.length!=4)return null;
+        var a=point(p);
+        double x=(a.x()-Double.parseDouble(b[0]))/Math.max(1,Double.parseDouble(b[2])), y=(a.y()-Double.parseDouble(b[1]))/Math.max(1,Double.parseDouble(b[3]));
+        if (Math.min(Math.abs(x),Math.abs(1-x)) < Math.min(Math.abs(y),Math.abs(1-y)))
+            return new Workbench.Anchor(x < .5 ? "left" : "right",Math.clamp(y,0,1),true);
+        return new Workbench.Anchor(y < .5 ? "top" : "bottom",Math.clamp(x,0,1),true);
+    }
+
     private void visitOrganization(Element organization, List<String> path, Map<String, List<String>> paths) {
         for (var item : directChildren(organization, "item")) {
             var id = item.getAttribute("identifierRef");
@@ -116,8 +153,9 @@ final class ExchangeImport {
     }
 
     private void setDetails(EObject object, Element source, List<String> folder) {
-        var properties = items(source, "properties", "property").stream()
-            .map(property -> new Workbench.Property(property.getAttribute("propertyDefinitionRef"), directChildren(property, "value").stream().findFirst().map(Element::getTextContent).orElse(""))).toList();
+        var properties = new ArrayList<>(items(source, "properties", "property").stream()
+            .map(property -> new Workbench.Property(property.getAttribute("propertyDefinitionRef"), directChildren(property, "value").stream().findFirst().map(Element::getTextContent).orElse(""))).toList());
+        for (var key : List.of("accessType","modifier","isDirected")) if(source.hasAttribute(key)) properties.add(new Workbench.Property(key,source.getAttribute(key)));
         if (folder != null || !properties.isEmpty()) {
             Model.set(object, "details", JSON.writeValueAsString(new Workbench.Details(null, properties, folder, null)));
         }
@@ -132,10 +170,16 @@ final class ExchangeImport {
         var alpha = stroke != null && stroke.hasAttribute("a") ? stroke : fill;
         Double opacity = alpha != null && alpha.hasAttribute("a") ? Math.clamp(Double.parseDouble(alpha.getAttribute("a")) / 100, 0, 1) : null;
         Double width = style != null && style.hasAttribute("lineWidth") ? Math.clamp(Double.parseDouble(style.getAttribute("lineWidth")), .5, 12) : null;
+        var font = child(style,"font");
+        var fontColor = child(font,"color");
+        var fontStyle = font == null ? "" : font.getAttribute("style");
+        var text = font == null ? null : new Workbench.TextFormat(font.hasAttribute("name") ? font.getAttribute("name") : null,
+            font.hasAttribute("size") ? (int)Math.round(Double.parseDouble(font.getAttribute("size"))) : null,
+            fontStyle.contains("bold"),fontStyle.contains("italic"),rgb(fontColor),null,null,fontStyle.contains("underline"),null,null,null);
         var raw = Model.text(object, "details");
         var details = raw == null || raw.isBlank() ? new Workbench.Details(null,null,null,null) : JSON.readValue(raw, Workbench.Details.class);
         Model.set(object, "details", JSON.writeValueAsString(new Workbench.Details(label == null ? details.label() : label.getTextContent(),
-            details.properties(), details.folder(), details.z(), details.text(), null, null, new Workbench.LineStyle(rgb(stroke), width, null, opacity))));
+            details.properties(), details.folder(), details.z(), text, null, null, new Workbench.LineStyle(rgb(stroke), width, null, opacity))));
         if (fill != null && object.eClass() == Model.NODE) {
             Model.set(object, "style", JSON.writeValueAsString(new Workbench.Style(rgb(fill),null,null,null,null,null,null)));
         }
@@ -201,6 +245,12 @@ final class ExchangeImport {
                 String id = edge.getAttribute("identifier"), ref = edge.getAttribute("relationshipRef");
                 var link = addLink(sheet, ref.isBlank() ? id : ref, definitions.getOrDefault(ref, edge), source, target);
                 visualStyle(link, edge);
+                occurrenceId(link, edge);
+                var points = directChildren(edge, "bendpoint").stream().map(this::point).toList();
+                var start = anchor(source, child(edge,"sourceAttachment"));
+                var end = anchor(target, child(edge,"targetAttachment"));
+                if (!points.isEmpty() || start != null || end != null)
+                    Model.set(link, "route", JSON.writeValueAsString(new Workbench.Route(points,start,end,null,true)));
                 endpoints.put(id, link);
                 return true;
             });

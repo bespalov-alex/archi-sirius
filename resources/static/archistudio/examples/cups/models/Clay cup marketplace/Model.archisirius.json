@@ -1,0 +1,763 @@
+{
+  "format": "archi-sirius",
+  "version": 2,
+  "models": [
+    {
+      "id": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "name": "Clay cup marketplace",
+      "notations": {
+        "archimate": "4"
+      },
+      "objects": {
+        "element/6ef7277d-e6d0-5d49-9b69-b2c1f8571b4c": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Potter",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Storefront",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/e0b7307a-e17f-5ef0-ae5b-ce8092c47737": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Marketplace",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/4050c8f6-4784-5c31-8cb0-5149deda595f": {
+          "kind": "SynchronousMessage",
+          "name": "Publish glaze, photos and stock",
+          "documentation": "",
+          "externalId": "4050c8f6-4784-5c31-8cb0-5149deda595f",
+          "details": {},
+          "sourceObject": "element/6ef7277d-e6d0-5d49-9b69-b2c1f8571b4c",
+          "targetObject": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14"
+        },
+        "relationship/221d96c6-add5-547a-86ce-368d4ebd34b7": {
+          "kind": "SynchronousMessage",
+          "name": "Upsert product listing",
+          "documentation": "",
+          "externalId": "221d96c6-add5-547a-86ce-368d4ebd34b7",
+          "details": {},
+          "sourceObject": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14",
+          "targetObject": "element/e0b7307a-e17f-5ef0-ae5b-ce8092c47737"
+        },
+        "relationship/5ede2861-bf50-5bc0-92d9-50d9a7e3f367": {
+          "kind": "ReturnMessage",
+          "name": "Listing ID",
+          "documentation": "",
+          "externalId": "5ede2861-bf50-5bc0-92d9-50d9a7e3f367",
+          "details": {},
+          "sourceObject": "element/e0b7307a-e17f-5ef0-ae5b-ce8092c47737",
+          "targetObject": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14"
+        },
+        "relationship/f0b2c97c-ca18-574c-8a44-dd3c9f7d28f5": {
+          "kind": "ReturnMessage",
+          "name": "Listing published",
+          "documentation": "",
+          "externalId": "f0b2c97c-ca18-574c-8a44-dd3c9f7d28f5",
+          "details": {},
+          "sourceObject": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14",
+          "targetObject": "element/6ef7277d-e6d0-5d49-9b69-b2c1f8571b4c"
+        },
+        "element/e981197e-02c1-58a9-a506-e5b9d512ecff": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Order service",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/bf61dae2-fe3b-56b3-a031-5df2dad37684": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Inventory",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/571e515d-782a-5d59-b6fd-a99f5f69d44e": {
+          "kind": "AsynchronousMessage",
+          "name": "Order received",
+          "documentation": "",
+          "externalId": "571e515d-782a-5d59-b6fd-a99f5f69d44e",
+          "details": {},
+          "sourceObject": "element/e0b7307a-e17f-5ef0-ae5b-ce8092c47737",
+          "targetObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff"
+        },
+        "relationship/2b5cb115-fcdc-501c-9cf7-4530cc272e56": {
+          "kind": "SynchronousMessage",
+          "name": "Reserve cup SKU",
+          "documentation": "",
+          "externalId": "2b5cb115-fcdc-501c-9cf7-4530cc272e56",
+          "details": {},
+          "sourceObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff",
+          "targetObject": "element/bf61dae2-fe3b-56b3-a031-5df2dad37684"
+        },
+        "relationship/d0b866a7-3a16-54ae-a12d-11440b8f4dd1": {
+          "kind": "ReturnMessage",
+          "name": "Reservation confirmed",
+          "documentation": "",
+          "externalId": "d0b866a7-3a16-54ae-a12d-11440b8f4dd1",
+          "details": {},
+          "sourceObject": "element/bf61dae2-fe3b-56b3-a031-5df2dad37684",
+          "targetObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff"
+        },
+        "relationship/aeead4bb-c7b7-501a-98eb-dc764d8db3c7": {
+          "kind": "SynchronousMessage",
+          "name": "Accept order",
+          "documentation": "",
+          "externalId": "aeead4bb-c7b7-501a-98eb-dc764d8db3c7",
+          "details": {},
+          "sourceObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff",
+          "targetObject": "element/e0b7307a-e17f-5ef0-ae5b-ce8092c47737"
+        },
+        "element/5dd67157-8cad-516e-94fd-e42e72187e49": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Buyer",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/18299f68-2552-5b2f-9278-57abb760c316": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Stripe",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/b8cb83fd-bb49-59ba-922e-4f52edaef68e": {
+          "kind": "SynchronousMessage",
+          "name": "Start checkout",
+          "documentation": "",
+          "externalId": "b8cb83fd-bb49-59ba-922e-4f52edaef68e",
+          "details": {},
+          "sourceObject": "element/5dd67157-8cad-516e-94fd-e42e72187e49",
+          "targetObject": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14"
+        },
+        "relationship/9864e98d-2013-547a-84d9-afe58e7ceabd": {
+          "kind": "SynchronousMessage",
+          "name": "Create checkout session",
+          "documentation": "",
+          "externalId": "9864e98d-2013-547a-84d9-afe58e7ceabd",
+          "details": {},
+          "sourceObject": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14",
+          "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+        },
+        "relationship/423cd1b1-d4ac-5ec9-886d-7b411c0d82cc": {
+          "kind": "ReturnMessage",
+          "name": "Checkout URL",
+          "documentation": "",
+          "externalId": "423cd1b1-d4ac-5ec9-886d-7b411c0d82cc",
+          "details": {},
+          "sourceObject": "element/18299f68-2552-5b2f-9278-57abb760c316",
+          "targetObject": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14"
+        },
+        "relationship/83ae56fd-7fc1-5f64-b10f-b199f53166fb": {
+          "kind": "SynchronousMessage",
+          "name": "Confirm payment",
+          "documentation": "",
+          "externalId": "83ae56fd-7fc1-5f64-b10f-b199f53166fb",
+          "details": {},
+          "sourceObject": "element/5dd67157-8cad-516e-94fd-e42e72187e49",
+          "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+        },
+        "relationship/821d2856-9c6d-53ea-a91e-fc44eb1acaa2": {
+          "kind": "AsynchronousMessage",
+          "name": "checkout.session.completed",
+          "documentation": "",
+          "externalId": "821d2856-9c6d-53ea-a91e-fc44eb1acaa2",
+          "details": {},
+          "sourceObject": "element/18299f68-2552-5b2f-9278-57abb760c316",
+          "targetObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff"
+        },
+        "relationship/bde6bd6f-5a9b-5f38-9fa1-66e3dbfffd03": {
+          "kind": "ReturnMessage",
+          "name": "Event acknowledged",
+          "documentation": "",
+          "externalId": "bde6bd6f-5a9b-5f38-9fa1-66e3dbfffd03",
+          "details": {},
+          "sourceObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff",
+          "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+        },
+        "element/93479d15-e00f-5a3b-b61d-ced02440b873": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Studio",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/d9f827d2-7335-531d-a7d5-25e8872b5186": {
+          "kind": "Lifeline",
+          "family": "sequence",
+          "name": "Carrier",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/9b3a9c87-3fae-5623-bece-1b3e961d5a5c": {
+          "kind": "AsynchronousMessage",
+          "name": "Paid order ready",
+          "documentation": "",
+          "externalId": "9b3a9c87-3fae-5623-bece-1b3e961d5a5c",
+          "details": {},
+          "sourceObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff",
+          "targetObject": "element/93479d15-e00f-5a3b-b61d-ced02440b873"
+        },
+        "relationship/ffdab859-a4b7-561c-94cd-f4de4cc0d5e4": {
+          "kind": "SynchronousMessage",
+          "name": "Book tracked parcel",
+          "documentation": "",
+          "externalId": "ffdab859-a4b7-561c-94cd-f4de4cc0d5e4",
+          "details": {},
+          "sourceObject": "element/93479d15-e00f-5a3b-b61d-ced02440b873",
+          "targetObject": "element/d9f827d2-7335-531d-a7d5-25e8872b5186"
+        },
+        "relationship/ccfc8186-6b56-54f5-b459-c1929250380c": {
+          "kind": "ReturnMessage",
+          "name": "Tracking number",
+          "documentation": "",
+          "externalId": "ccfc8186-6b56-54f5-b459-c1929250380c",
+          "details": {},
+          "sourceObject": "element/d9f827d2-7335-531d-a7d5-25e8872b5186",
+          "targetObject": "element/93479d15-e00f-5a3b-b61d-ced02440b873"
+        },
+        "relationship/6ee1ad73-81cc-570e-96b7-c197617ac114": {
+          "kind": "AsynchronousMessage",
+          "name": "Parcel handed over",
+          "documentation": "",
+          "externalId": "6ee1ad73-81cc-570e-96b7-c197617ac114",
+          "details": {},
+          "sourceObject": "element/93479d15-e00f-5a3b-b61d-ced02440b873",
+          "targetObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff"
+        },
+        "relationship/7b4a7188-d696-5b00-af73-ace29ae739e0": {
+          "kind": "AsynchronousMessage",
+          "name": "Shipping notification",
+          "documentation": "",
+          "externalId": "7b4a7188-d696-5b00-af73-ace29ae739e0",
+          "details": {},
+          "sourceObject": "element/e981197e-02c1-58a9-a506-e5b9d512ecff",
+          "targetObject": "element/5dd67157-8cad-516e-94fd-e42e72187e49"
+        }
+      },
+      "views": [
+        {
+          "id": "fa4c2fdb-98b5-5c1a-9c7b-67f19b133233",
+          "name": "01 · Publish the catalogue",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "a9ae34ed-c68f-54f6-999d-44c5c07e5062",
+              "parent": null,
+              "x": 64,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "6ef7277d-e6d0-5d49-9b69-b2c1f8571b4c",
+              "details": {},
+              "object": "element/6ef7277d-e6d0-5d49-9b69-b2c1f8571b4c"
+            },
+            {
+              "id": "3c73f801-781b-519e-a87c-eb4a5728eec9",
+              "parent": null,
+              "x": 320,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "4e677481-b32d-5bd0-bbe6-c8cf008e1e14",
+              "details": {},
+              "object": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14"
+            },
+            {
+              "id": "1270b141-65c3-5d13-8f90-d40cf3084ce0",
+              "parent": null,
+              "x": 576,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "e0b7307a-e17f-5ef0-ae5b-ce8092c47737",
+              "details": {},
+              "object": "element/e0b7307a-e17f-5ef0-ae5b-ce8092c47737"
+            }
+          ],
+          "links": [
+            {
+              "id": "14de23e0-7916-54d8-aec5-670791d8f750",
+              "source": "a9ae34ed-c68f-54f6-999d-44c5c07e5062",
+              "target": "3c73f801-781b-519e-a87c-eb4a5728eec9",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 32
+              },
+              "details": {},
+              "object": "relationship/4050c8f6-4784-5c31-8cb0-5149deda595f"
+            },
+            {
+              "id": "c7a361da-d548-5439-a8c6-ffbb8ba35ec9",
+              "source": "3c73f801-781b-519e-a87c-eb4a5728eec9",
+              "target": "1270b141-65c3-5d13-8f90-d40cf3084ce0",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 80
+              },
+              "details": {},
+              "object": "relationship/221d96c6-add5-547a-86ce-368d4ebd34b7"
+            },
+            {
+              "id": "e7e78af5-e86b-59fa-a562-f91c9e2cb98f",
+              "source": "1270b141-65c3-5d13-8f90-d40cf3084ce0",
+              "target": "3c73f801-781b-519e-a87c-eb4a5728eec9",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 128
+              },
+              "details": {},
+              "object": "relationship/5ede2861-bf50-5bc0-92d9-50d9a7e3f367"
+            },
+            {
+              "id": "894d2148-5cce-595d-89e2-296514478dd6",
+              "source": "3c73f801-781b-519e-a87c-eb4a5728eec9",
+              "target": "a9ae34ed-c68f-54f6-999d-44c5c07e5062",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 176
+              },
+              "details": {},
+              "object": "relationship/f0b2c97c-ca18-574c-8a44-dd3c9f7d28f5"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "4a26f5d7-2693-5d72-ad6e-729c91a96672",
+          "name": "02 · Marketplace order",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "c25231f0-fdff-56a2-a6ac-0058108d2264",
+              "parent": null,
+              "x": 64,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "e0b7307a-e17f-5ef0-ae5b-ce8092c47737",
+              "details": {},
+              "object": "element/e0b7307a-e17f-5ef0-ae5b-ce8092c47737"
+            },
+            {
+              "id": "8792ce20-4627-5291-a4e3-5dc17b25d20b",
+              "parent": null,
+              "x": 320,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "e981197e-02c1-58a9-a506-e5b9d512ecff",
+              "details": {},
+              "object": "element/e981197e-02c1-58a9-a506-e5b9d512ecff"
+            },
+            {
+              "id": "1f1bd753-0261-5456-b1e7-97c8d6a0cec5",
+              "parent": null,
+              "x": 576,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "bf61dae2-fe3b-56b3-a031-5df2dad37684",
+              "details": {},
+              "object": "element/bf61dae2-fe3b-56b3-a031-5df2dad37684"
+            }
+          ],
+          "links": [
+            {
+              "id": "ae119b98-f8cb-57dd-8a79-0c9a0c745615",
+              "source": "c25231f0-fdff-56a2-a6ac-0058108d2264",
+              "target": "8792ce20-4627-5291-a4e3-5dc17b25d20b",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 32
+              },
+              "details": {},
+              "object": "relationship/571e515d-782a-5d59-b6fd-a99f5f69d44e"
+            },
+            {
+              "id": "30cc46f7-ca28-594f-8cdd-4f52431aa9b7",
+              "source": "8792ce20-4627-5291-a4e3-5dc17b25d20b",
+              "target": "1f1bd753-0261-5456-b1e7-97c8d6a0cec5",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 80
+              },
+              "details": {},
+              "object": "relationship/2b5cb115-fcdc-501c-9cf7-4530cc272e56"
+            },
+            {
+              "id": "9d9fb08e-9860-5339-98a1-45049e522b56",
+              "source": "1f1bd753-0261-5456-b1e7-97c8d6a0cec5",
+              "target": "8792ce20-4627-5291-a4e3-5dc17b25d20b",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 128
+              },
+              "details": {},
+              "object": "relationship/d0b866a7-3a16-54ae-a12d-11440b8f4dd1"
+            },
+            {
+              "id": "311299eb-780a-58a6-a8d4-a7046550930a",
+              "source": "8792ce20-4627-5291-a4e3-5dc17b25d20b",
+              "target": "c25231f0-fdff-56a2-a6ac-0058108d2264",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 176
+              },
+              "details": {},
+              "object": "relationship/aeead4bb-c7b7-501a-98eb-dc764d8db3c7"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "560b8300-c3a4-5c8a-8321-cf1359094f8b",
+          "name": "03 · Stripe checkout",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "3b644e2c-684c-5c91-93e7-c3f3aea08fcf",
+              "parent": null,
+              "x": 64,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "5dd67157-8cad-516e-94fd-e42e72187e49",
+              "details": {},
+              "object": "element/5dd67157-8cad-516e-94fd-e42e72187e49"
+            },
+            {
+              "id": "f3aa4f56-4deb-52fe-a1f4-00064725c9a0",
+              "parent": null,
+              "x": 320,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "4e677481-b32d-5bd0-bbe6-c8cf008e1e14",
+              "details": {},
+              "object": "element/4e677481-b32d-5bd0-bbe6-c8cf008e1e14"
+            },
+            {
+              "id": "eee7c186-3b07-52a2-a828-59b3d25c1ee7",
+              "parent": null,
+              "x": 576,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "18299f68-2552-5b2f-9278-57abb760c316",
+              "details": {},
+              "object": "element/18299f68-2552-5b2f-9278-57abb760c316"
+            },
+            {
+              "id": "c049db0c-8898-57ad-b809-a1933a9bf555",
+              "parent": null,
+              "x": 832,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "e981197e-02c1-58a9-a506-e5b9d512ecff",
+              "details": {},
+              "object": "element/e981197e-02c1-58a9-a506-e5b9d512ecff"
+            }
+          ],
+          "links": [
+            {
+              "id": "fda3e480-21ce-5074-8dab-332902032fc0",
+              "source": "3b644e2c-684c-5c91-93e7-c3f3aea08fcf",
+              "target": "f3aa4f56-4deb-52fe-a1f4-00064725c9a0",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 32
+              },
+              "details": {},
+              "object": "relationship/b8cb83fd-bb49-59ba-922e-4f52edaef68e"
+            },
+            {
+              "id": "7dd37855-12ec-5335-94ac-4aae05b88f0f",
+              "source": "f3aa4f56-4deb-52fe-a1f4-00064725c9a0",
+              "target": "eee7c186-3b07-52a2-a828-59b3d25c1ee7",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 80
+              },
+              "details": {},
+              "object": "relationship/9864e98d-2013-547a-84d9-afe58e7ceabd"
+            },
+            {
+              "id": "78c1e2bb-8fc9-5604-b631-ccd4a9bd5065",
+              "source": "eee7c186-3b07-52a2-a828-59b3d25c1ee7",
+              "target": "f3aa4f56-4deb-52fe-a1f4-00064725c9a0",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 128
+              },
+              "details": {},
+              "object": "relationship/423cd1b1-d4ac-5ec9-886d-7b411c0d82cc"
+            },
+            {
+              "id": "1b0d28e1-8982-5b22-8bbb-8d9766830025",
+              "source": "3b644e2c-684c-5c91-93e7-c3f3aea08fcf",
+              "target": "eee7c186-3b07-52a2-a828-59b3d25c1ee7",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 176
+              },
+              "details": {},
+              "object": "relationship/83ae56fd-7fc1-5f64-b10f-b199f53166fb"
+            },
+            {
+              "id": "53914077-38b5-59b1-a721-f51e5ebcf186",
+              "source": "eee7c186-3b07-52a2-a828-59b3d25c1ee7",
+              "target": "c049db0c-8898-57ad-b809-a1933a9bf555",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 224
+              },
+              "details": {},
+              "object": "relationship/821d2856-9c6d-53ea-a91e-fc44eb1acaa2"
+            },
+            {
+              "id": "cf385ad4-4c66-5ee8-bcaf-a618ff844e29",
+              "source": "c049db0c-8898-57ad-b809-a1933a9bf555",
+              "target": "eee7c186-3b07-52a2-a828-59b3d25c1ee7",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 272
+              },
+              "details": {},
+              "object": "relationship/bde6bd6f-5a9b-5f38-9fa1-66e3dbfffd03"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "1fbffbdd-90d2-5dbc-98ef-cc85ba3a1af4",
+          "name": "04 · Ship the cups",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "64081ba4-024e-53c7-87d4-b1c7568ad839",
+              "parent": null,
+              "x": 64,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "e981197e-02c1-58a9-a506-e5b9d512ecff",
+              "details": {},
+              "object": "element/e981197e-02c1-58a9-a506-e5b9d512ecff"
+            },
+            {
+              "id": "5f71fc81-6c7f-59aa-aac7-bc86eb69f576",
+              "parent": null,
+              "x": 320,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "93479d15-e00f-5a3b-b61d-ced02440b873",
+              "details": {},
+              "object": "element/93479d15-e00f-5a3b-b61d-ced02440b873"
+            },
+            {
+              "id": "43e94799-9a8d-577c-9659-4fa0524d77a9",
+              "parent": null,
+              "x": 576,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "d9f827d2-7335-531d-a7d5-25e8872b5186",
+              "details": {},
+              "object": "element/d9f827d2-7335-531d-a7d5-25e8872b5186"
+            },
+            {
+              "id": "33a88b25-b75e-52ef-9ee4-3dd8ce160148",
+              "parent": null,
+              "x": 832,
+              "y": 48,
+              "width": 168,
+              "height": 384,
+              "presentation": "",
+              "style": null,
+              "concept": "5dd67157-8cad-516e-94fd-e42e72187e49",
+              "details": {},
+              "object": "element/5dd67157-8cad-516e-94fd-e42e72187e49"
+            }
+          ],
+          "links": [
+            {
+              "id": "c4416004-c18e-59d2-bd31-127dd7b9c5c7",
+              "source": "64081ba4-024e-53c7-87d4-b1c7568ad839",
+              "target": "5f71fc81-6c7f-59aa-aac7-bc86eb69f576",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 32
+              },
+              "details": {},
+              "object": "relationship/9b3a9c87-3fae-5623-bece-1b3e961d5a5c"
+            },
+            {
+              "id": "573d4d0b-e8be-5176-932b-691d75579d83",
+              "source": "5f71fc81-6c7f-59aa-aac7-bc86eb69f576",
+              "target": "43e94799-9a8d-577c-9659-4fa0524d77a9",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 80
+              },
+              "details": {},
+              "object": "relationship/ffdab859-a4b7-561c-94cd-f4de4cc0d5e4"
+            },
+            {
+              "id": "261fbd15-68b3-5e2a-9504-7a3dad2d6f47",
+              "source": "43e94799-9a8d-577c-9659-4fa0524d77a9",
+              "target": "5f71fc81-6c7f-59aa-aac7-bc86eb69f576",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 128
+              },
+              "details": {},
+              "object": "relationship/ccfc8186-6b56-54f5-b459-c1929250380c"
+            },
+            {
+              "id": "92d4c382-d2c0-57f0-9e4f-39cfac4c28ee",
+              "source": "5f71fc81-6c7f-59aa-aac7-bc86eb69f576",
+              "target": "64081ba4-024e-53c7-87d4-b1c7568ad839",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 176
+              },
+              "details": {},
+              "object": "relationship/6ee1ad73-81cc-570e-96b7-c197617ac114"
+            },
+            {
+              "id": "92ce6ad8-5f40-58e1-9448-bc5c095a3651",
+              "source": "64081ba4-024e-53c7-87d4-b1c7568ad839",
+              "target": "33a88b25-b75e-52ef-9ee4-3dd8ce160148",
+              "nested": false,
+              "route": {
+                "points": [],
+                "messageOffset": 224
+              },
+              "details": {},
+              "object": "relationship/7b4a7188-d696-5b00-af73-ace29ae739e0"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        }
+      ],
+      "inventories": []
+    }
+  ]
+}

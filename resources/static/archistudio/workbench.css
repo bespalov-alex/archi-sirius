@@ -321,7 +321,7 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .view-settings {display:grid;gap:10px;min-width:0;margin:0;padding:0;border:0}
 #recent-tools button {flex:none}
 #recent-tools .recent-kind span {display:none}
-.relationship-types {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.relationship-types {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .relationship-types button {min-width:0;display:grid;grid-template-rows:20px auto;align-content:start;justify-items:center;text-align:center}
 .relationship-types button span {max-width:100%;overflow-wrap:anywhere;line-height:1.2}
 
@@ -379,3 +379,21 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 #app-menus .storage-submenu > summary::after { content:' ▸'; }
 #app-menus .storage-submenu[open] > summary::after { content:' ▾'; }
 #app-menus .storage-submenu > .menu { position:static; box-shadow:none; border:0; margin-left:12px; }
+
+#dialog:has(.relationship-types){width:min(34rem,94vw);max-height:90vh;overflow:auto}
+.relationship-types button{padding:7px;min-height:52px}
+.segmented:has([data-mode]){gap:0;padding:0;border:1px solid var(--stroke);overflow:hidden}
+.segmented [data-mode]{border-radius:0;display:grid;place-items:center}
+.segmented [data-mode]+button{border-inline-start:1px solid var(--stroke)}
+.segmented [data-mode] svg{width:25px;height:25px;pointer-events:none}
+.segmented [data-mode][aria-pressed=true]{background:var(--soft-blue);box-shadow:inset 0 -2px var(--blue)}
+.palette-list details > .palette-item,.palette-list details > details{margin-inline-start:16px}
+.palette-list details > .palette-item{width:calc(100% - 16px)}
+.align-controls .symbol-toggle{gap:0}
+.align-controls .symbol-toggle button{margin:0;border-radius:0}
+.align-controls .symbol-toggle button+button{margin-inline-start:-1px}
+.align-controls .symbol-toggle button:first-child{border-radius:6px 0 0 6px}
+.align-controls .symbol-toggle button:last-child{border-radius:0 6px 6px 0}
+#diagram:not([data-tool]),#diagram:not([data-tool]) [data-node]{cursor:default}
+#diagram[data-pan-ready],#diagram[data-pan-ready] *{cursor:grab!important}
+#diagram[data-panning],#diagram[data-panning] *{cursor:grabbing!important}

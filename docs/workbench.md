@@ -1,4 +1,4 @@
-# Editing in Archi Sirius 0.13.0
+# Editing in Archi Sirius 0.14.0
 
 **Archi Sirius → Settings… → Interface → Language** switches between English (the default) and Russian while the project stays open. The profile remembers language, theme and panel opacity. Model content, catalog identifiers and document text retain their original values.
 
@@ -26,7 +26,7 @@ Open **Archi Sirius → Settings… → Interface** to choose a light or dark wo
 
 Right-click a model, notation folder, relationship folder or selected objects in **Projects** and choose **Delete unused objects…**. Review the list before confirming. The editor checks every view, including closed views, and retains references from other relationships, containment, document scope and catalog mappings. Cleanup evaluates the selection before deletion, so removing an unused relationship preserves its endpoints during that operation. **Edit → Undo** restores the removed objects.
 
-Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Visual** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
+Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Appearance** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
 Each open project has a root in **Projects**. Click a root to activate its working copy. **Project → Local storage** opens or creates a file project. **Project → Database** browses, creates and uploads projects, and pulls or pushes changes. **Project → Close selected project…** acts on the active root. The storage guide describes folders, archive exchange and conflict choices. [Project storage](project-storage.md)
 
@@ -64,7 +64,7 @@ The first element keeps its identity, name, folder and external ID. Unique descr
 
 In the macOS app, **Visual → Font → Choose Font…** opens the system font panel. Click **Choose** to apply the family, size and style to the selected occurrences. Relationship labels support left, center and right alignment, including multiline labels.
 
-In **Visual**, the font selector, size and four emphasis buttons share a row. Choose the **Vertical text** icon for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
+In **Appearance**, the font selector, size and four emphasis buttons share a row. Choose the **Vertical text** icon for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
 
 | Format | Text orientation |
 |---|---|
@@ -117,7 +117,7 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **Arrange → ArchiMate · connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
-Select a view in **Projects** or **Open Items** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. New views default to **Rounded corners with obstacle avoidance**, which routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+Select a view in **Projects** or **Open Items** to edit its name and description in **Element** and its view settings in **Appearance**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Appearance** to apply a layout to an existing manual diagram. New views default to **Rounded corners with obstacle avoidance**, which routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
 ## Organize a model
 

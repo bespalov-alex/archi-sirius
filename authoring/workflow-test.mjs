@@ -33,7 +33,9 @@ const upload=await created;ownedProject=(await upload.json()).project.id;
 const replay=await fetch(vault+'/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:upload.request().postData()});
 assert(replay.ok);assert.equal((await replay.json()).project.id,ownedProject);
 const initial=await (await fetch(vault+'/'+ownedProject)).json();
-await cmd('examples');await page.locator('#dialog-confirm').click();await page.locator('#dialog').waitFor({state:'hidden'});
+const imported=page.waitForResponse(r=>r.url().endsWith('/archive/preview'));
+await page.locator('#xml-file').setInputFiles(new URL('../examples/order.xml',import.meta.url).pathname);await imported;
+await page.waitForFunction(()=>!document.querySelector('#xml-file').disabled);
 await cmd('documents-0');
 let pane=page.locator('dialog.library-dialog').last();const click=name=>pane.getByRole('button',{name,exact:true}).click();
 await click('New document');await pane.getByLabel('Title',{exact:true}).fill('Inventory transition');
@@ -43,12 +45,11 @@ await click('Apply draft to project');await click('Issue revision');await pane.g
 for(const format of ['DOCX','PDF']){
 const promise=page.waitForEvent('download');await click('Export '+format);await (await promise).saveAs(output(format.toLowerCase()));
 }
-await click('Close');await cmd('catalogs');await pane.getByLabel('Example catalog').selectOption('Retail');await click('Create');
-await pane.getByRole('button',{name:'Order management',exact:true}).click();await click('Place on active view');
+await click('Close');
 assert.deepEqual((await (await fetch(vault+'/'+ownedProject)).json()).project,initial.project);
 await cmd('vault-save');await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved');
 const file=page.waitForEvent('download');await cmd('export-project-zip');await (await file).saveAs(output('zip'));
-const bundle=await readBundle(output('zip'));assert.equal(bundle.documents.data.documents.length,1);assert.ok(bundle.sheets.some(s=>s.nodes.some(n=>n.details?.properties?.some(p=>p.key==='catalog.system'))));
+const bundle=await readBundle(output('zip'));assert.equal(bundle.documents.data.documents.length,1);assert.ok(bundle.sheets.some(s=>s.nodes.length>0));
 page.removeAllListeners('dialog');page.on('dialog',d=>d.dismiss());
 await cmd('close-project');
 await page.locator('#project-file').setInputFiles(output('zip'));
@@ -88,7 +89,20 @@ await cmd('copy');await cmd('paste');assert.equal(await view.locator('[data-node
 const journal=page.waitForEvent('download');await cmd('export-project-zip');const edited=await readBundle(await (await journal).path());
 const notes=edited.sheets.flatMap(s=>s.nodes).filter(n=>n.kind==='Note');
 assert.equal(notes.length,3);assert(notes.every(n=>n.concept===n.id),'Notes are view-owned annotations.');
-console.log('Verified catalog placement, project bundle, scope generation, immutable revision, DOCX and PDF.');
+assert.deepEqual(new Set(updated.documents.data.documents.map(d=>d.section)),new Set(['solutions','adr','standards']));
+const copies=[];
+for(let i=0;i<2;i++){
+  const folder='bakery-copy-'+i;
+  await page.evaluate(folder=>{window.showDirectoryPicker=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle(folder,{create:true})},folder);
+  await cmd('examples');await page.locator('#dialog-confirm').click();await page.locator('#dialog').waitFor({state:'hidden'});
+  copies.push(await page.evaluate(async folder=>{
+    const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle(folder);
+    const file=await (await dir.getFileHandle('Project.archiproject')).getFile();
+    return JSON.parse(await file.text()).project;
+  },folder));
+}
+assert.notEqual(copies[0],copies[1]);
+console.log('Verified independent project copies, typed document folders, immutable revisions, DOCX and PDF.');
  }catch(error){console.log('Workbench message:',await page.locator('#toast').textContent());throw error}finally{
 if(ownedProject){
   const project=(await (await fetch(vault+'/'+ownedProject)).json()).project;

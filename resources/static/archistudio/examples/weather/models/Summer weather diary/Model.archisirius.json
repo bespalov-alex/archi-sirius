@@ -1,0 +1,890 @@
+{
+  "format": "archi-sirius",
+  "version": 2,
+  "models": [
+    {
+      "id": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "name": "Summer weather diary",
+      "notations": {
+        "archimate": "4"
+      },
+      "objects": {
+        "element/f01e5a4c-cd0c-5e4c-969b-da611da2b157": {
+          "kind": "RoundedRectangle",
+          "family": "free",
+          "name": "Choose observation site",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/56f9dbf3-c990-51c7-8e12-fc140b4ec95f": {
+          "kind": "Rectangle",
+          "family": "free",
+          "name": "Set up thermometer and rain gauge",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/ec2c0593-2325-5dc0-94bb-2dc2293c8083": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Record baseline",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/6037b98a-9d2b-56af-b88c-35a07d429b41": {
+          "kind": "Document",
+          "family": "free",
+          "name": "Post daily schedule",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/b8e9d2ba-940e-5873-8248-a79f12aa4cf1": {
+          "kind": "Diamond",
+          "family": "free",
+          "name": "Safe site?",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/eb407316-73eb-50ee-a08f-20667001e6d1": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "eb407316-73eb-50ee-a08f-20667001e6d1",
+          "details": {},
+          "sourceObject": "element/f01e5a4c-cd0c-5e4c-969b-da611da2b157",
+          "targetObject": "element/56f9dbf3-c990-51c7-8e12-fc140b4ec95f"
+        },
+        "relationship/5dc46efc-583c-5714-8e50-1b3236896a85": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "5dc46efc-583c-5714-8e50-1b3236896a85",
+          "details": {},
+          "sourceObject": "element/56f9dbf3-c990-51c7-8e12-fc140b4ec95f",
+          "targetObject": "element/b8e9d2ba-940e-5873-8248-a79f12aa4cf1"
+        },
+        "relationship/f0bc2ab2-81d9-51f0-b160-dfec4644906c": {
+          "kind": "Flow",
+          "name": "Yes",
+          "documentation": "",
+          "externalId": "f0bc2ab2-81d9-51f0-b160-dfec4644906c",
+          "details": {},
+          "sourceObject": "element/b8e9d2ba-940e-5873-8248-a79f12aa4cf1",
+          "targetObject": "element/ec2c0593-2325-5dc0-94bb-2dc2293c8083"
+        },
+        "relationship/664c1e24-eb85-5bff-ac38-29957e712b10": {
+          "kind": "Flow",
+          "name": "Review",
+          "documentation": "",
+          "externalId": "664c1e24-eb85-5bff-ac38-29957e712b10",
+          "details": {},
+          "sourceObject": "element/b8e9d2ba-940e-5873-8248-a79f12aa4cf1",
+          "targetObject": "element/56f9dbf3-c990-51c7-8e12-fc140b4ec95f"
+        },
+        "relationship/43b3996d-def3-514c-aeba-2442324026a3": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "43b3996d-def3-514c-aeba-2442324026a3",
+          "details": {},
+          "sourceObject": "element/ec2c0593-2325-5dc0-94bb-2dc2293c8083",
+          "targetObject": "element/6037b98a-9d2b-56af-b88c-35a07d429b41"
+        },
+        "element/0aee766c-170a-5651-8087-d2782358304c": {
+          "kind": "RoundedRectangle",
+          "family": "free",
+          "name": "Read morning temperature",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/4b670ce4-fcde-5c7c-8f5a-e28d2fa2f68b": {
+          "kind": "Rectangle",
+          "family": "free",
+          "name": "Measure rainfall and cloud cover",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/9e2ad919-0523-5ad6-b99d-764f2c990692": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Record units and date",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/c4fc8d54-65ca-5046-80e9-32d7665306b9": {
+          "kind": "Document",
+          "family": "free",
+          "name": "File daily entry",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/6458009b-ddaa-5adc-97ef-835d1fac4670": {
+          "kind": "Diamond",
+          "family": "free",
+          "name": "Reading credible?",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/aaa53153-d605-5f7d-93c0-02ff052ea82f": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "aaa53153-d605-5f7d-93c0-02ff052ea82f",
+          "details": {},
+          "sourceObject": "element/0aee766c-170a-5651-8087-d2782358304c",
+          "targetObject": "element/4b670ce4-fcde-5c7c-8f5a-e28d2fa2f68b"
+        },
+        "relationship/1594bd37-626b-5146-83c6-24dcba641252": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "1594bd37-626b-5146-83c6-24dcba641252",
+          "details": {},
+          "sourceObject": "element/4b670ce4-fcde-5c7c-8f5a-e28d2fa2f68b",
+          "targetObject": "element/6458009b-ddaa-5adc-97ef-835d1fac4670"
+        },
+        "relationship/87895dc1-b68a-54db-88ff-9c121a27b174": {
+          "kind": "Flow",
+          "name": "Yes",
+          "documentation": "",
+          "externalId": "87895dc1-b68a-54db-88ff-9c121a27b174",
+          "details": {},
+          "sourceObject": "element/6458009b-ddaa-5adc-97ef-835d1fac4670",
+          "targetObject": "element/9e2ad919-0523-5ad6-b99d-764f2c990692"
+        },
+        "relationship/28d2c903-7fdf-544b-8199-24ea6d228fc7": {
+          "kind": "Flow",
+          "name": "Review",
+          "documentation": "",
+          "externalId": "28d2c903-7fdf-544b-8199-24ea6d228fc7",
+          "details": {},
+          "sourceObject": "element/6458009b-ddaa-5adc-97ef-835d1fac4670",
+          "targetObject": "element/4b670ce4-fcde-5c7c-8f5a-e28d2fa2f68b"
+        },
+        "relationship/1878963f-9151-519c-8402-dcedaf2be4da": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "1878963f-9151-519c-8402-dcedaf2be4da",
+          "details": {},
+          "sourceObject": "element/9e2ad919-0523-5ad6-b99d-764f2c990692",
+          "targetObject": "element/c4fc8d54-65ca-5046-80e9-32d7665306b9"
+        },
+        "element/f0ccb5da-2ca9-5e35-9621-bee39ffe4085": {
+          "kind": "RoundedRectangle",
+          "family": "free",
+          "name": "Collect weekly entries",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/85f0bfaa-1e34-5274-a1b6-fe5898a8f98b": {
+          "kind": "Rectangle",
+          "family": "free",
+          "name": "Calculate temperature range",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/35991baf-3dec-56d4-84e7-11dab8abe0d4": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Plot rainfall and cloud cover",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/92d6f076-1d5e-5f6c-9819-bd73c7a21a1a": {
+          "kind": "Document",
+          "family": "free",
+          "name": "Summarize patterns",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/ad703b41-92bb-5e21-8729-75be7a2f7527": {
+          "kind": "Diamond",
+          "family": "free",
+          "name": "All days covered?",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/ac793910-e79a-57ba-a671-e1485ac26a93": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "ac793910-e79a-57ba-a671-e1485ac26a93",
+          "details": {},
+          "sourceObject": "element/f0ccb5da-2ca9-5e35-9621-bee39ffe4085",
+          "targetObject": "element/85f0bfaa-1e34-5274-a1b6-fe5898a8f98b"
+        },
+        "relationship/5a407671-eba6-5730-abcb-5ef9f02508ba": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "5a407671-eba6-5730-abcb-5ef9f02508ba",
+          "details": {},
+          "sourceObject": "element/85f0bfaa-1e34-5274-a1b6-fe5898a8f98b",
+          "targetObject": "element/ad703b41-92bb-5e21-8729-75be7a2f7527"
+        },
+        "relationship/cf0587c9-d2e2-521f-a468-bda30258ea17": {
+          "kind": "Flow",
+          "name": "Yes",
+          "documentation": "",
+          "externalId": "cf0587c9-d2e2-521f-a468-bda30258ea17",
+          "details": {},
+          "sourceObject": "element/ad703b41-92bb-5e21-8729-75be7a2f7527",
+          "targetObject": "element/35991baf-3dec-56d4-84e7-11dab8abe0d4"
+        },
+        "relationship/0a7a42bf-fc35-5c5c-b560-fb940c1c8d4f": {
+          "kind": "Flow",
+          "name": "Review",
+          "documentation": "",
+          "externalId": "0a7a42bf-fc35-5c5c-b560-fb940c1c8d4f",
+          "details": {},
+          "sourceObject": "element/ad703b41-92bb-5e21-8729-75be7a2f7527",
+          "targetObject": "element/85f0bfaa-1e34-5274-a1b6-fe5898a8f98b"
+        },
+        "relationship/28fec86e-5408-512e-8e17-80638974666b": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "28fec86e-5408-512e-8e17-80638974666b",
+          "details": {},
+          "sourceObject": "element/35991baf-3dec-56d4-84e7-11dab8abe0d4",
+          "targetObject": "element/92d6f076-1d5e-5f6c-9819-bd73c7a21a1a"
+        },
+        "element/720f1ef9-6636-56c6-bc45-48eb2e5e081a": {
+          "kind": "RoundedRectangle",
+          "family": "free",
+          "name": "Select key findings",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/db2f557b-5ac7-5852-abca-91296a7dc85f": {
+          "kind": "Rectangle",
+          "family": "free",
+          "name": "Build charts and slides",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/d4abcab0-985f-57d8-af21-311575c87187": {
+          "kind": "Parallelogram",
+          "family": "free",
+          "name": "Rehearse presentation",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/bee510c9-594f-55a7-8c2a-2784e7b3d2f3": {
+          "kind": "Document",
+          "family": "free",
+          "name": "Share the weather diary",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "element/fb4b8c3f-ab2a-56bf-8801-6a4514b91e06": {
+          "kind": "Diamond",
+          "family": "free",
+          "name": "Charts legible?",
+          "documentation": "",
+          "externalId": "",
+          "details": {}
+        },
+        "relationship/b66de08c-1f8f-5cda-baf8-c0f80b2ec1a1": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "b66de08c-1f8f-5cda-baf8-c0f80b2ec1a1",
+          "details": {},
+          "sourceObject": "element/720f1ef9-6636-56c6-bc45-48eb2e5e081a",
+          "targetObject": "element/db2f557b-5ac7-5852-abca-91296a7dc85f"
+        },
+        "relationship/bf24bfff-1c48-5123-aceb-2d0516dc2225": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "bf24bfff-1c48-5123-aceb-2d0516dc2225",
+          "details": {},
+          "sourceObject": "element/db2f557b-5ac7-5852-abca-91296a7dc85f",
+          "targetObject": "element/fb4b8c3f-ab2a-56bf-8801-6a4514b91e06"
+        },
+        "relationship/adff4559-59ef-51a3-82e3-c299eee7daf3": {
+          "kind": "Flow",
+          "name": "Yes",
+          "documentation": "",
+          "externalId": "adff4559-59ef-51a3-82e3-c299eee7daf3",
+          "details": {},
+          "sourceObject": "element/fb4b8c3f-ab2a-56bf-8801-6a4514b91e06",
+          "targetObject": "element/d4abcab0-985f-57d8-af21-311575c87187"
+        },
+        "relationship/983c116c-1d5e-5474-a47e-cd6417fbd91e": {
+          "kind": "Flow",
+          "name": "Review",
+          "documentation": "",
+          "externalId": "983c116c-1d5e-5474-a47e-cd6417fbd91e",
+          "details": {},
+          "sourceObject": "element/fb4b8c3f-ab2a-56bf-8801-6a4514b91e06",
+          "targetObject": "element/db2f557b-5ac7-5852-abca-91296a7dc85f"
+        },
+        "relationship/8905afa0-b279-5f43-85ca-1c1234351e73": {
+          "kind": "Flow",
+          "name": "",
+          "documentation": "",
+          "externalId": "8905afa0-b279-5f43-85ca-1c1234351e73",
+          "details": {},
+          "sourceObject": "element/d4abcab0-985f-57d8-af21-311575c87187",
+          "targetObject": "element/bee510c9-594f-55a7-8c2a-2784e7b3d2f3"
+        }
+      },
+      "views": [
+        {
+          "id": "0af15c84-6455-5db8-b5df-fecce1b2eba6",
+          "name": "01 · Set up the diary",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "4c3a6269-59c9-59bb-9d29-ae439fad7e53",
+              "parent": null,
+              "x": 48,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "f01e5a4c-cd0c-5e4c-969b-da611da2b157",
+              "details": {},
+              "object": "element/f01e5a4c-cd0c-5e4c-969b-da611da2b157"
+            },
+            {
+              "id": "9c89bda3-62c4-5603-8d74-adfa3a44f702",
+              "parent": null,
+              "x": 296,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "56f9dbf3-c990-51c7-8e12-fc140b4ec95f",
+              "details": {},
+              "object": "element/56f9dbf3-c990-51c7-8e12-fc140b4ec95f"
+            },
+            {
+              "id": "71046f47-e028-51f4-853b-e145c0f0faa8",
+              "parent": null,
+              "x": 544,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "ec2c0593-2325-5dc0-94bb-2dc2293c8083",
+              "details": {},
+              "object": "element/ec2c0593-2325-5dc0-94bb-2dc2293c8083"
+            },
+            {
+              "id": "e1f9b07a-879a-5f23-97fa-d46e1e2e0315",
+              "parent": null,
+              "x": 792,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "6037b98a-9d2b-56af-b88c-35a07d429b41",
+              "details": {},
+              "object": "element/6037b98a-9d2b-56af-b88c-35a07d429b41"
+            },
+            {
+              "id": "9de35b74-d1a1-5c76-86a8-3cd8eb2f46f3",
+              "parent": null,
+              "x": 448,
+              "y": 232,
+              "width": 168,
+              "height": 96,
+              "presentation": "",
+              "style": null,
+              "concept": "b8e9d2ba-940e-5873-8248-a79f12aa4cf1",
+              "details": {},
+              "object": "element/b8e9d2ba-940e-5873-8248-a79f12aa4cf1"
+            }
+          ],
+          "links": [
+            {
+              "id": "b02dd1a8-d6da-51eb-9b5d-172b02296b97",
+              "source": "4c3a6269-59c9-59bb-9d29-ae439fad7e53",
+              "target": "9c89bda3-62c4-5603-8d74-adfa3a44f702",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/eb407316-73eb-50ee-a08f-20667001e6d1"
+            },
+            {
+              "id": "fb3e5b81-59bf-58e7-b338-770102ac2781",
+              "source": "9c89bda3-62c4-5603-8d74-adfa3a44f702",
+              "target": "9de35b74-d1a1-5c76-86a8-3cd8eb2f46f3",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/5dc46efc-583c-5714-8e50-1b3236896a85"
+            },
+            {
+              "id": "c55ceaa3-1752-52ac-80d9-744e78a912a3",
+              "source": "9de35b74-d1a1-5c76-86a8-3cd8eb2f46f3",
+              "target": "71046f47-e028-51f4-853b-e145c0f0faa8",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/f0bc2ab2-81d9-51f0-b160-dfec4644906c"
+            },
+            {
+              "id": "7b3df13f-679e-5767-a5a8-692a53446deb",
+              "source": "9de35b74-d1a1-5c76-86a8-3cd8eb2f46f3",
+              "target": "9c89bda3-62c4-5603-8d74-adfa3a44f702",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/664c1e24-eb85-5bff-ac38-29957e712b10"
+            },
+            {
+              "id": "a9d7a968-73ba-56a1-a3fa-af66d4dea9ad",
+              "source": "71046f47-e028-51f4-853b-e145c0f0faa8",
+              "target": "e1f9b07a-879a-5f23-97fa-d46e1e2e0315",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/43b3996d-def3-514c-aeba-2442324026a3"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "3c448f5e-8713-5a3c-9f88-d9f7e66650be",
+          "name": "02 · Collect observations",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "44755eb4-0719-5d28-8838-2304b76da9c9",
+              "parent": null,
+              "x": 48,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "0aee766c-170a-5651-8087-d2782358304c",
+              "details": {},
+              "object": "element/0aee766c-170a-5651-8087-d2782358304c"
+            },
+            {
+              "id": "1df3fc85-9c60-5a6d-9710-5a4e88ac0f42",
+              "parent": null,
+              "x": 296,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "4b670ce4-fcde-5c7c-8f5a-e28d2fa2f68b",
+              "details": {},
+              "object": "element/4b670ce4-fcde-5c7c-8f5a-e28d2fa2f68b"
+            },
+            {
+              "id": "14b866a7-46a5-5ecd-a03e-4dbe8174dd08",
+              "parent": null,
+              "x": 544,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "9e2ad919-0523-5ad6-b99d-764f2c990692",
+              "details": {},
+              "object": "element/9e2ad919-0523-5ad6-b99d-764f2c990692"
+            },
+            {
+              "id": "31bc1068-8dfa-5140-a445-860273569e42",
+              "parent": null,
+              "x": 792,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "c4fc8d54-65ca-5046-80e9-32d7665306b9",
+              "details": {},
+              "object": "element/c4fc8d54-65ca-5046-80e9-32d7665306b9"
+            },
+            {
+              "id": "f20a023c-4f1d-5f5f-84be-c76477320252",
+              "parent": null,
+              "x": 448,
+              "y": 232,
+              "width": 168,
+              "height": 96,
+              "presentation": "",
+              "style": null,
+              "concept": "6458009b-ddaa-5adc-97ef-835d1fac4670",
+              "details": {},
+              "object": "element/6458009b-ddaa-5adc-97ef-835d1fac4670"
+            }
+          ],
+          "links": [
+            {
+              "id": "e21aab30-85d7-5f38-9c19-213dcd5bba41",
+              "source": "44755eb4-0719-5d28-8838-2304b76da9c9",
+              "target": "1df3fc85-9c60-5a6d-9710-5a4e88ac0f42",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/aaa53153-d605-5f7d-93c0-02ff052ea82f"
+            },
+            {
+              "id": "30d1e72e-513a-593b-9bca-80f67d790779",
+              "source": "1df3fc85-9c60-5a6d-9710-5a4e88ac0f42",
+              "target": "f20a023c-4f1d-5f5f-84be-c76477320252",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/1594bd37-626b-5146-83c6-24dcba641252"
+            },
+            {
+              "id": "efe0e7df-0612-5150-9f13-ee4bc51f3577",
+              "source": "f20a023c-4f1d-5f5f-84be-c76477320252",
+              "target": "14b866a7-46a5-5ecd-a03e-4dbe8174dd08",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/87895dc1-b68a-54db-88ff-9c121a27b174"
+            },
+            {
+              "id": "36db8fb7-8a76-5e0f-95cd-f1fb4d77dfbb",
+              "source": "f20a023c-4f1d-5f5f-84be-c76477320252",
+              "target": "1df3fc85-9c60-5a6d-9710-5a4e88ac0f42",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/28d2c903-7fdf-544b-8199-24ea6d228fc7"
+            },
+            {
+              "id": "e5eca34e-5f67-5822-a200-52498f6317d3",
+              "source": "14b866a7-46a5-5ecd-a03e-4dbe8174dd08",
+              "target": "31bc1068-8dfa-5140-a445-860273569e42",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/1878963f-9151-519c-8402-dcedaf2be4da"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "a7eb38b1-e7c0-5c3e-98bd-0c25323711b5",
+          "name": "03 · Analyse the summer",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "1b179777-f335-5831-b8bb-fc6df31fc172",
+              "parent": null,
+              "x": 48,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "f0ccb5da-2ca9-5e35-9621-bee39ffe4085",
+              "details": {},
+              "object": "element/f0ccb5da-2ca9-5e35-9621-bee39ffe4085"
+            },
+            {
+              "id": "009d4091-5cb4-5fc4-a5c1-721ff50c1fbb",
+              "parent": null,
+              "x": 296,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "85f0bfaa-1e34-5274-a1b6-fe5898a8f98b",
+              "details": {},
+              "object": "element/85f0bfaa-1e34-5274-a1b6-fe5898a8f98b"
+            },
+            {
+              "id": "5a1ab766-0a34-5de5-97cd-bcbb9ba0f6ed",
+              "parent": null,
+              "x": 544,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "35991baf-3dec-56d4-84e7-11dab8abe0d4",
+              "details": {},
+              "object": "element/35991baf-3dec-56d4-84e7-11dab8abe0d4"
+            },
+            {
+              "id": "e69dcd87-46e9-514f-843e-230097c08119",
+              "parent": null,
+              "x": 792,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "92d6f076-1d5e-5f6c-9819-bd73c7a21a1a",
+              "details": {},
+              "object": "element/92d6f076-1d5e-5f6c-9819-bd73c7a21a1a"
+            },
+            {
+              "id": "9bd5e459-2f63-53f7-a53e-1eee0fdba2e6",
+              "parent": null,
+              "x": 448,
+              "y": 232,
+              "width": 168,
+              "height": 96,
+              "presentation": "",
+              "style": null,
+              "concept": "ad703b41-92bb-5e21-8729-75be7a2f7527",
+              "details": {},
+              "object": "element/ad703b41-92bb-5e21-8729-75be7a2f7527"
+            }
+          ],
+          "links": [
+            {
+              "id": "07c254f8-6889-50d2-8d04-c73ced331c0f",
+              "source": "1b179777-f335-5831-b8bb-fc6df31fc172",
+              "target": "009d4091-5cb4-5fc4-a5c1-721ff50c1fbb",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/ac793910-e79a-57ba-a671-e1485ac26a93"
+            },
+            {
+              "id": "03da5a57-452e-57ce-a50e-c33902148133",
+              "source": "009d4091-5cb4-5fc4-a5c1-721ff50c1fbb",
+              "target": "9bd5e459-2f63-53f7-a53e-1eee0fdba2e6",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/5a407671-eba6-5730-abcb-5ef9f02508ba"
+            },
+            {
+              "id": "83bf0454-b0db-512f-836a-c801ad516c86",
+              "source": "9bd5e459-2f63-53f7-a53e-1eee0fdba2e6",
+              "target": "5a1ab766-0a34-5de5-97cd-bcbb9ba0f6ed",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/cf0587c9-d2e2-521f-a468-bda30258ea17"
+            },
+            {
+              "id": "f7b4e0d3-486c-570f-99dd-49b6cdb35e65",
+              "source": "9bd5e459-2f63-53f7-a53e-1eee0fdba2e6",
+              "target": "009d4091-5cb4-5fc4-a5c1-721ff50c1fbb",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/0a7a42bf-fc35-5c5c-b560-fb940c1c8d4f"
+            },
+            {
+              "id": "e07ff82c-dfe4-5c39-81f9-0913a0f3fd8b",
+              "source": "5a1ab766-0a34-5de5-97cd-bcbb9ba0f6ed",
+              "target": "e69dcd87-46e9-514f-843e-230097c08119",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/28fec86e-5408-512e-8e17-80638974666b"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        },
+        {
+          "id": "2bc3285b-884c-5d75-9b3b-a52f216552ef",
+          "name": "04 · Present at school",
+          "documentation": "",
+          "externalId": "",
+          "readOnly": false,
+          "appearance": {
+            "mode": "classic",
+            "captions": true,
+            "grid": true,
+            "orthogonal": true,
+            "spacing": 44,
+            "routing": "smooth",
+            "gridStep": 8
+          },
+          "nodes": [
+            {
+              "id": "57662985-ded5-532c-95cb-9b7b4a5664a0",
+              "parent": null,
+              "x": 48,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "720f1ef9-6636-56c6-bc45-48eb2e5e081a",
+              "details": {},
+              "object": "element/720f1ef9-6636-56c6-bc45-48eb2e5e081a"
+            },
+            {
+              "id": "2975168c-0609-563e-9fd0-fd0c2a3b7cd1",
+              "parent": null,
+              "x": 296,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "db2f557b-5ac7-5852-abca-91296a7dc85f",
+              "details": {},
+              "object": "element/db2f557b-5ac7-5852-abca-91296a7dc85f"
+            },
+            {
+              "id": "e43f60ff-41d7-5985-95fd-77a69ad1bfe3",
+              "parent": null,
+              "x": 544,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "d4abcab0-985f-57d8-af21-311575c87187",
+              "details": {},
+              "object": "element/d4abcab0-985f-57d8-af21-311575c87187"
+            },
+            {
+              "id": "2c9e618a-7cd6-5bd0-a821-2b1bcfe982ed",
+              "parent": null,
+              "x": 792,
+              "y": 64,
+              "width": 160,
+              "height": 64,
+              "presentation": "",
+              "style": null,
+              "concept": "bee510c9-594f-55a7-8c2a-2784e7b3d2f3",
+              "details": {},
+              "object": "element/bee510c9-594f-55a7-8c2a-2784e7b3d2f3"
+            },
+            {
+              "id": "0d432ac3-74e3-5fd8-a1a4-630f751ea256",
+              "parent": null,
+              "x": 448,
+              "y": 232,
+              "width": 168,
+              "height": 96,
+              "presentation": "",
+              "style": null,
+              "concept": "fb4b8c3f-ab2a-56bf-8801-6a4514b91e06",
+              "details": {},
+              "object": "element/fb4b8c3f-ab2a-56bf-8801-6a4514b91e06"
+            }
+          ],
+          "links": [
+            {
+              "id": "e78b79cf-f5bd-5cd2-ac0d-849185d2e147",
+              "source": "57662985-ded5-532c-95cb-9b7b4a5664a0",
+              "target": "2975168c-0609-563e-9fd0-fd0c2a3b7cd1",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/b66de08c-1f8f-5cda-baf8-c0f80b2ec1a1"
+            },
+            {
+              "id": "38f4f9ca-fc35-5c88-aa9f-bde279b58363",
+              "source": "2975168c-0609-563e-9fd0-fd0c2a3b7cd1",
+              "target": "0d432ac3-74e3-5fd8-a1a4-630f751ea256",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/bf24bfff-1c48-5123-aceb-2d0516dc2225"
+            },
+            {
+              "id": "6f3e75b5-0c9a-521c-9e2f-d1034b4f3bb4",
+              "source": "0d432ac3-74e3-5fd8-a1a4-630f751ea256",
+              "target": "e43f60ff-41d7-5985-95fd-77a69ad1bfe3",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/adff4559-59ef-51a3-82e3-c299eee7daf3"
+            },
+            {
+              "id": "4dac8eb9-1a32-5dee-863d-fec8e0f88217",
+              "source": "0d432ac3-74e3-5fd8-a1a4-630f751ea256",
+              "target": "2975168c-0609-563e-9fd0-fd0c2a3b7cd1",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/983c116c-1d5e-5474-a47e-cd6417fbd91e"
+            },
+            {
+              "id": "70e3063b-0b01-52ef-8836-7f7b98aea1cc",
+              "source": "e43f60ff-41d7-5985-95fd-77a69ad1bfe3",
+              "target": "2c9e618a-7cd6-5bd0-a821-2b1bcfe982ed",
+              "nested": false,
+              "route": null,
+              "details": {},
+              "object": "relationship/8905afa0-b279-5f43-85ca-1c1234351e73"
+            }
+          ],
+          "revision": "",
+          "details": {},
+          "folders": []
+        }
+      ],
+      "inventories": []
+    }
+  ]
+}

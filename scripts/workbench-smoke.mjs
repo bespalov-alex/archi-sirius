@@ -244,25 +244,25 @@ assert.equal((await upload(context, 'xml', 'diagram.xml', graph)).report[0], 'Dr
 
 const examples = await json('/archistudio/examples.json');
 catalog.matrix = await json('/archistudio/relationships.json');
-assert.deepEqual(examples.map(item => item.id), ['archimate', 'bpmn', 'sequence', 'mixed']);
-for (const example of examples) {
-    const result = await upload(context, 'model', example.name + '.archisirius', JSON.stringify(example.model));
-    const importedExample = result.sheets.find(item => item.id === result.active);
-    const original = example.model.sheets[0];
-    assert.equal(importedExample.name, original.name);
-    assert.equal(importedExample.nodes.length, original.nodes.length);
-    assert.equal(importedExample.links.length, original.links.length);
-    const nodes = new Map(importedExample.nodes.map(node => [node.id, node]));
-    for (const edge of importedExample.links) {
-        const options = relationshipChoices(nodes.get(edge.source), nodes.get(edge.target), catalog, importedExample.nodes);
-        assert(options.some(([type]) => type === edge.kind), example.id + ' ' + edge.kind);
+assert.deepEqual(examples.map(item => item.id), ['bakery','mining','yoga','cups','weather']);
+for (const {id} of examples) {
+    const base='/archistudio/examples/'+id+'/';
+    const manifest=await json(base+'Project.archiproject.json');
+    const file=await json(base+manifest.files[0].path.split('/').map(encodeURIComponent).join('/')+'.json');
+    const sheets=await json('/api/archistudio/archive/unpack','POST',file.models);
+    assert.equal(sheets.length,{bakery:15,mining:4,yoga:6,cups:4,weather:4}[id]);
+    for(const sheet of sheets){
+        const ids=new Set(sheet.nodes.map(n=>n.id));
+        assert(sheet.links.every(l=>ids.has(l.source)&&ids.has(l.target)));
+    }
+    if(id==='bakery'){
+        const objects=Object.keys(file.models[0].objects);
+        assert.equal(objects.filter(k=>k.startsWith('element/')).length,140);
+        assert.equal(objects.filter(k=>k.startsWith('relationship/')).length,152);
+        assert.equal(sheets.flatMap(s=>s.links).length,154);
     }
 }
-assert.equal(new Set(examples[0].model.sheets[0].nodes.map(node => node.family)).size, 7);
-assert(examples[1].model.sheets[0].nodes.filter(node => node.kind === 'Lane').length >= 4);
-assert(examples[2].model.sheets[0].links.some(link => link.kind === 'ReturnMessage'));
-assert(examples[3].model.sheets[0].links.some(link => link.kind === 'Trace'));
-console.log('Verified grid ports and orthogonal routing, BPMN event variants, Draw.io XML and compressed pages, and four example models.');
+console.log('Verified five independent project templates and shared bakery concepts and relationships.');
 
 const lifeline={id:'life',kind:'Lifeline',x:0,y:0,width:132,height:330};
 const execution={id:'exec',kind:'Activation',parent:'life',x:55,y:44,width:22,height:154};

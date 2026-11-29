@@ -34,12 +34,24 @@
       <label class="form-field tree-filter"><input id="tree-search" type="search" data-i18n-placeholder="find.by.element.name" data-i18n-aria-label="find.by.element.name" data-i18n-title="find.by.element.name"></label>
       <div id="diagrams" class="diagram-list"></div>
     </section>
-    <section class="systems" hidden><div class="panel-header"><h2 data-i18n="system.catalog"></h2></div><div id="system-panel"></div></section>
     <section class="openviews"><div class="panel-header"><h2 data-i18n="open.items"></h2></div><div id="open-views"></div></section>
     <section class="palette">
       <div class="panel-header"><h2 data-i18n="palette"></h2></div>
       <div class="segmented" id="palette-tabs" data-i18n-aria-label="palette.notation">
-        <button data-mode="archimate" aria-pressed="true" data-i18n="archimate"></button><button data-mode="bpmn" aria-pressed="false" data-i18n="bpmn"></button><button data-mode="sequence" aria-pressed="false" data-i18n="sequence"></button><button data-mode="free" aria-pressed="false" data-i18n="primitives"></button>
+        <button data-mode="archimate" aria-pressed="true" data-i18n-aria-label="archimate" data-i18n-title="archimate"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="#203650" stroke-width="2"><path d="m6 29 16-8 16 8-16 8z" fill="#bce89e" />
+      <path d="m6 22 16-8 16 8-16 8z" fill="#a9def4" />
+      <path d="m6 15 16-8 16 8-16 8z" fill="#ffeb72" />
+    </svg></button><button data-mode="bpmn" aria-pressed="false" data-i18n-aria-label="bpmn" data-i18n-title="bpmn"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="#203650" stroke-width="2"><path d="M10 22h23m-4-3 3 3-3 3" />
+      <circle cx="9" cy="22" r="4" fill="#82dec4" />
+      <path d="m19 22 5-6 5 6-5 6z" fill="#ffce69" />
+      <rect x="33" y="17" width="7" height="10" rx="1.5" fill="#85c8ff" />
+    </svg></button><button data-mode="sequence" aria-pressed="false" data-i18n-aria-label="sequence" data-i18n-title="sequence"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="#203650" stroke-width="2"><path d="M11 15v22m22-22v22" stroke-dasharray="3 3" />
+      <path d="M11 22h21l-4-3m4 3-4 3m5 6H12l4-3m-4 3 4 3" />
+      <path d="M6 8h10v7H6zm22 0h10v7H28z" fill="#cbdcff" />
+    </svg></button><button data-mode="free" aria-pressed="false" data-i18n-aria-label="primitives" data-i18n-title="primitives"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="#203650" stroke-width="2"><path d="m9 22 9-15 9 15z" fill="#fedc91" />
+      <rect x="7" y="25" width="12" height="12" fill="#cbdcff" />
+      <circle cx="30" cy="29" r="7.5" fill="#82dec4" />
+    </svg></button>
       </div>
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="m14 14 4 4"/></svg><input id="palette-search" type="search" data-i18n-placeholder="find.element.type" data-i18n-aria-label="find.element.type"></label>
       <div id="palette-list" class="palette-list"></div>

@@ -1,11 +1,12 @@
 import {displayLabel,t} from './i18n.js';
-import {el,bar,action,field,control,surface,library} from './library-ui.js';
+import {el,bar,action,field,control,surface} from './library-ui.js';
 import {collectInventory,inventoryMarkdown} from './inventories.js';
 import {digest,sheetContent} from './project-file.js';
 import {png} from './diagram.js';
 
 export const draftEditors=new Map();
-export const sections=['Solutions','ADR','Standards & Guidelines'];
+import {sections,sectionType} from './document-sections.js';
+const sectionName = value => t('documents.'+sectionType(value));
 const templates=[
   ['Goal','Scope and exclusions','As-Is','To-Be','Gaps and work packages','Acceptance criteria'],
   ['Context','Alternatives','Decision','Consequences'],
@@ -16,13 +17,14 @@ const start='## Generated inventory',end='## End of inventory';
 const id=()=>crypto.randomUUID();
 const asData=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});
 export async function openDocuments(api,section,selected){
+  section=sectionType(section);
   const project=api.project();
   if(!project)throw new Error(t('create.or.open.a.project.first'));
   const path='documents/'+project.id;
   let entry=await api.documents(path);
   const {editMarkdown,exportDocument}=await import('./vendor/editor.js');
   if(api.project()?.id!==project.id)return;
-  const {dialog,body,heading}=surface(displayLabel(section));
+  const {dialog,body,heading}=surface(sectionName(section));
   dialog.dataset.documentProject=project.id;
   api.refreshTree(entry.data.documents??[]);
   let editor,dirty=false,doc;
@@ -39,12 +41,12 @@ export async function openDocuments(api,section,selected){
     api.refreshTree(entry.data.documents??[]);
   }
   function list(){
-    clean();draftEditors.delete(dialog);heading.textContent=displayLabel(section);
+    clean();draftEditors.delete(dialog);heading.textContent=sectionName(section);
     const filter=control(t('search.title.body.owner.or.applicability'),''),status=control(t('status'),'All',['All',...statuses[sections.indexOf(section)]].map(v=>[v,displayLabel(v)])),rows=el('div');
     const show=()=>{
       rows.replaceChildren();
       for(const d of entry.data.documents??[]){
-        if(d.section!==section||status.value!=='All'&&status.value!==d.status||![d.title,d.body,d.owner,d.applicability,d.kind].join(' ').toLowerCase().includes(filter.value.toLowerCase()))continue;
+        if(sectionType(d.section)!==section||status.value!=='All'&&status.value!==d.status||![d.title,d.body,d.owner,d.applicability,d.kind].join(' ').toLowerCase().includes(filter.value.toLowerCase()))continue;
         rows.append(action(d.title+' · '+displayLabel(d.status),()=>edit(d)));
       }
     };
@@ -56,12 +58,12 @@ export async function openDocuments(api,section,selected){
     clean();
     const index=sections.indexOf(section);
     doc=structuredClone(original??{id:id(),section,title:t('untitled.arg0', ['solution','ADR','standard'][index]),status:statuses[index][0],
-      body:templates[index].map(h=>'## '+displayLabel(h)+'\n').join('\n'),views:[],systems:[],decisions:{},citations:[],revisions:[]});
+      body:templates[index].map(h=>'## '+displayLabel(h)+'\n').join('\n'),views:[],decisions:{},citations:[],revisions:[]});
     let assets={...entry.data.assets};
     if(original&&await refreshFigures()){
       await save({...entry.data,assets,documents:entry.data.documents.map(d=>d.id===doc.id?doc:d)});
     }
-    heading.textContent=displayLabel(section);
+    heading.textContent=sectionName(section);
     const title=control(t('title'),doc.title),owner=control(t('owner'),doc.owner),status=control(t('status'),doc.status,statuses[index].map(v=>[v,displayLabel(v)]));
     const meta=bar(field(t('title'),title),field(t('owner'),owner),field(t('status'),status));
     const inputs={title,owner,status};
@@ -135,19 +137,6 @@ export async function openDocuments(api,section,selected){
         const c=el('input',null,{type:'checkbox'});c.checked=doc.views.some(v=>v.id===sheet.id)||(doc.scopeViews??[]).includes(sheet.id);
         picksBox.append(field(sheet.modelName+' / '+sheet.name,c));picks.push([sheet,c]);
       }
-      const catalogs=await library('catalogs');
-      const systemPicks=[];
-      const extra=el('details');extra.append(el('summary',t('additional.catalog.systems')));
-      for(const cat of catalogs)for(const s of cat.data.systems??[]){
-        if(s.archived)continue;
-        const record={...s,catalogId:cat.id},c=el('input',null,{type:'checkbox'});
-        c.checked=doc.systems.some(x=>x.id===s.id&&x.catalogId===cat.id);
-        extra.append(field(cat.data.name+' / '+s.name,c));systemPicks.push([record,c]);
-      }
-      for(const saved of doc.systems){
-        if(systemPicks.some(([s])=>s.id===saved.id&&s.catalogId===saved.catalogId))continue;
-        const c=el('input',null,{type:'checkbox'});c.checked=true;extra.append(field(t('arg0.project.snapshot', saved.name),c));systemPicks.push([saved,c]);
-      }
       const modelObjects=el('details'),objectSelect=el('select',null,{multiple:'',size:8,'aria-label':t('additional.model.objects')});
       modelObjects.append(el('summary',t('additional.model.objects')),objectSelect);
       const candidates=new Map();
@@ -157,8 +146,8 @@ export async function openDocuments(api,section,selected){
         candidates.set(key,{node,sheet});
         const option=el('option',sheet.modelName+' / '+node.name+' · '+node.kind,{value:key});option.selected=doc.scopeObjects?.includes(key)??false;objectSelect.append(option);
       }
-      sub.body.append(extra,modelObjects,action(t('review.scope'),()=>{
-        const selected=picks.filter(([,c])=>c.checked).map(([s])=>s),systems=systemPicks.filter(([,c])=>c.checked).map(([s])=>s);
+      sub.body.append(modelObjects,action(t('review.scope'),()=>{
+        const selected=picks.filter(([,c])=>c.checked).map(([s])=>s);
         const stages=new Map();
         for(const v of doc.views){if(!stages.has(v.id))stages.set(v.id,new Set());stages.get(v.id).add(v.role)}
         const objectKeys=[...objectSelect.selectedOptions].map(o=>o.value),partial=new Map();
@@ -173,7 +162,7 @@ export async function openDocuments(api,section,selected){
           do{previous=ids.size;for(const n of sheet.nodes)if(ids.has(n.parent))ids.add(n.id)}while(ids.size!==previous);
           sources.push({...sheet,name:'Selected objects · '+sheet.modelName,nodes:sheet.nodes.filter(n=>ids.has(n.id)),links:sheet.links.filter(l=>ids.has(l.source)&&ids.has(l.target))});
         }
-        const rows=collectInventory(sources,systems,stages),decisions=structuredClone(doc.decisions),controls=[];
+        const rows=collectInventory(sources,stages),decisions=structuredClone(doc.decisions),controls=[];
         sub.body.replaceChildren();
         for(const r of rows){
           const role=control(t('role'),decisions[r.key]?.role??'Needs review',['Needs review','In scope','Out of scope','External dependency'].map(v=>[v,displayLabel(v)]));
@@ -184,7 +173,7 @@ export async function openDocuments(api,section,selected){
         if(removed.length)sub.body.prepend(el('p',t('evidence.removed.arg0', removed.map(k=>decisions[k].name||k).join(', '))));
         sub.body.append(action(t('insert.or.refresh.tables'),()=>{
           for(const [key,role,reason,acceptance] of controls)decisions[key]={role:role.value,reason:reason.value,acceptance:acceptance.value,name:rows.find(r=>r.key===key).name};
-          Object.assign(doc,{decisions,systems,scopeObjects:objectKeys,scopeViews:selected.map(s=>s.id)});
+          Object.assign(doc,{decisions,scopeObjects:objectKeys,scopeViews:selected.map(s=>s.id)});
           const text=start+'\n\n'+inventoryMarkdown(rows,decisions)+'\n\n'+end;
           const source=editor.getMarkdown(),a=source.indexOf(start),b=source.indexOf(end,a);
           if(a>=0&&b>=a)editor.setMarkdown(source.slice(0,a)+text+source.slice(b+end.length));else insert(text);
@@ -195,7 +184,7 @@ export async function openDocuments(api,section,selected){
     async function cite(){
       const other=(entry.data.documents??[]).filter(d=>d.id!==doc.id);
       if(!other.length)throw new Error(t('create.another.project.document.to.cite'));
-      const sub=surface(t('cite.project.document')),target=control(t('document'),other[0].id,other.map(d=>[d.id,d.section+' / '+d.title]));
+      const sub=surface(t('cite.project.document')),target=control(t('document'),other[0].id,other.map(d=>[d.id,sectionName(d.section)+' / '+d.title]));
       const rule=el('select',null,{'aria-label':t('rule')}),revision=el('select',null,{'aria-label':t('revision')}),relation=control(t('relationship'),'Cites',['Cites','Applies rule','Requests exception','Supersedes'].map(v=>[v,displayLabel(v)]));
       function selectRevision(){
         const d=other.find(d=>d.id===target.value),source=revision.value==='draft'?d:d.revisions.find(r=>r.number===Number(revision.value));

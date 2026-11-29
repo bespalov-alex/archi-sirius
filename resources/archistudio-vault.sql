@@ -67,3 +67,6 @@ BEGIN
         CREATE UNIQUE INDEX IF NOT EXISTS studio_project_name_unique ON project(lower(trim(name)));
     END IF;
 END $$;
+
+-- The independent systems catalog was retired in 0.14. Project records are separate.
+DROP TABLE IF EXISTS studio_system_catalog;

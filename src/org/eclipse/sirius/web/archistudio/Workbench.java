@@ -29,8 +29,8 @@ public class Workbench implements IEditingContextEventHandler {
         }
     }
     record Result(UUID id, List<Sheet> sheets, String active, List<String> report) implements IPayload {}
-    record Appearance(String mode, boolean captions, boolean grid, boolean orthogonal, int spacing, String routing, Integer gridStep, String layout) {
-        static Appearance defaults() { return new Appearance("classic", true, true, true, 44, "smooth", 8, null); }
+    record Appearance(String mode, boolean captions, boolean grid, boolean orthogonal, int spacing, String routing, Integer gridStep, String layout, Boolean typeNames) {
+        static Appearance defaults() { return new Appearance("classic", true, true, true, 44, "smooth", 8, null, null); }
     }
     record Node(String id, String name, String documentation, String externalId, String kind, String family,
                 String parent, Double x, Double y, Double width, Double height, String presentation, Style style, String concept, Details details) {}
@@ -72,7 +72,14 @@ public class Workbench implements IEditingContextEventHandler {
     record LineStyle(String color, Double width, String pattern, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Double opacity) {
         LineStyle(String color, Double width, String pattern) { this(color, width, pattern, null); }
     }
-    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind) {
+    record Exchange(String id, String sourceXml, String format, String documentation) {}
+    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Exchange exchange) {
+        Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line, String legacyKind) {
+            this(label,properties,folder,z,text,description,tools,line,legacyKind,null);
+        }
+        Details withExchange(Exchange data) {
+            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,data);
+        }
         Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line) {
             this(label, properties, folder, z, text, description, tools, line, null);
         }
@@ -184,7 +191,7 @@ public class Workbench implements IEditingContextEventHandler {
         }
         var imported = importer.read(root);
         addResource(emf, imported.name(), imported.sheets());
-        return new ImportResult(identity.getId(imported.sheets().getLast()), imported.report());
+        return new ImportResult(imported.sheets().stream().filter(s -> s.eClass() == Model.SHEET).findFirst().map(identity::getId).orElse(null), imported.report());
     }
 
     Result preview(IEMFEditingContext temporary, Input input) throws IOException, SAXException, ParserConfigurationException {
@@ -227,7 +234,7 @@ public class Workbench implements IEditingContextEventHandler {
             addResource(emf, names.get(entry.getKey()), entry.getValue());
             setVersion(entry.getValue().getFirst().eResource(), versions.get(entry.getKey()));
         }
-        return identity.getId(models.firstEntry().getValue().getFirst());
+        return models.values().stream().flatMap(List::stream).filter(s -> s.eClass() == Model.SHEET).findFirst().map(identity::getId).orElse(null);
     }
 
     private void commit(IEditingContext context, IEMFEditingContext emf, List<EObject> roots, List<Update> updates) {
@@ -443,7 +450,7 @@ public class Workbench implements IEditingContextEventHandler {
                     Model.set(node, "family", updated.family());
                     var local = readJson(node, "details", Details.class);
                     var semantic = conceptDetails(updated.details());
-                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line(), updated.details() == null ? null : updated.details().legacyKind()));
+                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line(), updated.details() == null ? null : updated.details().legacyKind(), local == null ? null : local.exchange()));
                 }
             }
         }

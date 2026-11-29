@@ -1,6 +1,6 @@
 # Project tree and editor changes
 
-## Next release
+## 0.14 implementation and acceptance criteria
 
 1. **Preserve the model’s view list.** Importing a model, loading a project from a file or database, and subsequent model or project operations must never generate, save or open an implicit overview containing every model element. Keep unplaced elements and relationships available in Project Tree. Preserve views supplied by the source and their membership, including an intentionally authored overview.
 
@@ -81,6 +81,8 @@ The view canvas cursor is also part of this review. Verify the selection arrow, 
     **Deduplicate the Колос и печь model across all 15 views.** Reuse one model element per shared `modelId`. Review elements with different IDs for genuine duplicates by type, meaning and properties before merging them. Redirect every occurrence and relationship endpoint to the retained element. Match connectors after resolving their endpoints to model elements. Compare relationship type, direction, access mode and semantic description to distinguish parallel relationships. The 154 source connectors contain two repeated endpoint-and-label combinations: `settle → schedule` (Access · read) and `nodea → image` (Association · создан из образа). Verify that confirmed duplicates share one model relationship and that every original view still shows its occurrences with their positions, labels and connector routes.
 
 26. **Retire the system catalog throughout the application.** Remove its toolbox and management UI, example catalogs, server endpoints, persistence code, catalog-specific database schema and migrations for active installations, and dependencies in documents, imports, exports, tests and documentation. Check clean installation and upgrade separately. Existing projects must still open with their models, views, relationships and documents, including projects that previously referenced catalog entries. Scope the database change to system-catalog storage; project storage and the notation type registry serve independent purposes.
+
+27. **Typed document categories.** Documents and its categories start collapsed. The Russian display label for ADR is «Реестр решений». Projects store category identifiers and user-authored titles independently of the interface language. Older category identifiers remain readable.
 
 ## Released in 0.12.0
 

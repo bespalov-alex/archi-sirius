@@ -1,3 +1,9 @@
+# Archi Sirius 0.14.0
+
+Library opens five independent, editable project examples. Document categories start collapsed and keep language-independent identifiers. The Russian name for ADR is «Реестр решений». The standalone system catalog and its database table have been retired. Project archives retain authored model properties and documents.
+
+Appearance adds per-view localized ArchiMate type names. Junction captions appear beneath their symbols. The Palette uses notation icons and indented groups. Connect and Nest share a two-column relationship picker with room for translated names.
+
 # Archi Sirius 0.13.0
 
 Projects now use a working folder that can be local-only or linked to PostgreSQL. The Project menu groups local storage, database access, project archives, model exchange and PNG export. The Projects toolbox selects the active working copy.

@@ -7,7 +7,7 @@ import { bpmnActivityMarker, bpmnContainer, eventSpec } from './bpmn.js';
 import { drawFreeShape, drawioAttributes } from './free-shapes.js';
 
 const GAP = 21;
-export const caption = item => item?.details?.label?.trim() ? item.details.label : item?.name ?? '';
+export const caption = item => (item?.kind==='Note' && item.details?.label!=null || item?.details?.label?.trim()) ? item.details.label : item?.name ?? '';
 export const routing = appearance => appearance.routing ?? (appearance.orthogonal ? 'orthogonal' : 'straight');
 export function bounds(nodes) {
   if (!nodes.length) return { x: 0, y: 0, width: 600, height: 380 };
@@ -171,7 +171,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const tooltip = svg('title');
   tooltip.textContent = node.name + ' · ' + title(kind);
   group.append(tooltip);
-  if(mode==='symbol'&&notation(family)==='archimate'){
+  if(mode==='symbol'&&notation(family)==='archimate' && !kind.endsWith('Junction')){
     group.append(svg('rect',{x,y,width,height,fill:'transparent'}));
     const symbol=glyph(kind,family),labelHeight=appearance.captions?Math.min(height*.32,(textStyle(node).size??13)*1.8):0;
     for(const [k,v] of Object.entries({x,y,width,height:height-labelHeight}))symbol.setAttribute(k,v);
@@ -272,7 +272,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
     transform: 'translate(' + (x + width / 2 - 8) + ' ' + (y + height - 18) + ')',
     fill: 'none', stroke, 'stroke-width': 1.3, 'pointer-events': 'none' }));
   if (appearance.captions && !activation) {
-    if (event || family === 'gateway') {
+    if (event || family === 'gateway' || kind.endsWith('Junction')) {
       const above = event?.phase === 'BoundaryEvent' && parent && y + height / 2 <= parent.y + parent.height / 2;
       const style=textStyle(node),size=style.size??13;
       const lines=wrapText(caption(node),metrics(style),()=>Math.max(8,width+82));
@@ -470,7 +470,18 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   const containers=new Map();
   for (const node of ordered) {
     const group=containers.get(node.parent)??scene;
-    group.append(draw(node));
+    const shape=draw(node);
+    group.append(shape);
+    if(sheet.appearance.typeNames && notation(node.family)==='archimate'){
+      const width=Math.max(0,node.width-38);
+      if(width>0){
+        const id='type-label-'+node.id;
+        const y=node.kind.endsWith('Junction')?node.y-15:node.y;
+        shape.append(svg('clipPath',{id},svg('rect',{x:node.x,y,width,height:16})));
+        const label=svg('text',{x:node.x+5,y:y+12,'clip-path':'url(#'+id+')','font-size':10,fill:'#24374b','pointer-events':'none'});
+        label.textContent=title(node.kind);shape.append(label);
+      }
+    }
     if(parents.has(node.id)){
       const id='children-'+node.id;
       const children=svg('g',{'clip-path':'url(#'+id+')'});

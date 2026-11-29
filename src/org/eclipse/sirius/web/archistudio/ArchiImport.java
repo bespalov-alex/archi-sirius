@@ -34,8 +34,9 @@ final class ArchiImport {
         }
 
         var sheets = new ArrayList<EObject>();
-        var overview = Model.create(Model.SHEET, name(model, "Archi model"));
-        metadata(overview, model, model.getAttribute("id"));
+        var overview = Model.create(Model.CATALOG, name(model, "Archi model"));
+        metadata(overview, model, Model.CATALOG_ID);
+        ExchangeImport.source(overview,model,"archi");
         var canonical = new LinkedHashMap<String, EObject>();
         concepts.forEach((id, item) -> canonical.put(id, addNode(overview, item, type(item), id)));
         var folders = new ArrayList<Workbench.Folder>();
@@ -105,6 +106,7 @@ final class ArchiImport {
                     }
                     if (start != null || !points.isEmpty()) Model.set(link, "route", JSON.writeValueAsString(new Workbench.Route(points, start, end, null, true)));
                 }
+                ExchangeImport.exchange(link,new Workbench.Exchange(edge.getAttribute("id"),null,"archi",null));
                 iterator.remove();
             }
             if (pending.size() == prior) break;
@@ -140,7 +142,10 @@ final class ArchiImport {
             var node = addNode(sheet, definition == null ? child : definition, kind, definition == null ? id : reference);
             if (definition == null && "Note".equals(type(child))) {
                 var content = children(child, "content").stream().findFirst().map(Element::getTextContent).orElse("");
-                Model.set(node, "name", content);
+                Model.set(node, "name", child.hasAttribute("name") ? child.getAttribute("name") : content);
+                var details = Model.text(node,"details");
+                var d = details.isBlank() ? new Workbench.Details(null,null,null,null) : JSON.readValue(details,Workbench.Details.class);
+                Model.set(node,"details",JSON.writeValueAsString(new Workbench.Details(content,d.properties(),d.folder(),d.z())));
             }
             var bounds = children(child, "bounds").stream().findFirst().orElse(null);
             var x = number(bounds, "x", 0) + (container == null ? 0 : container.x());
@@ -159,6 +164,7 @@ final class ArchiImport {
             var style = new Workbench.Style(color(fill), color(ink), null, null, horizontal, switch(child.getAttribute("textPosition")) { case "1" -> "middle"; case "2" -> "bottom"; default -> "top"; }, null);
             Model.set(node, "style", JSON.writeValueAsString(style));
             outline(node, child);
+            ExchangeImport.exchange(node,new Workbench.Exchange(id,null,"archi",null));
             if ("1".equals(child.getAttribute("type"))) Model.set(node, "presentation", "symbol");
             var occurrence = new Occurrence(node, x, y, width, height);
             if (!id.isBlank()) occurrences.put(id, occurrence);
