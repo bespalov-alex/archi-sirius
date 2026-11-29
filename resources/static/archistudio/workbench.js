@@ -352,6 +352,12 @@ async function flushSave() {
     const result = await saving;
     historyAfterSave(state.sheets, result.sheets, pending);
     state.sheets = result.sheets;
+    for(const {sheet} of pending){
+      if(!sheet.modelId.startsWith('draft:'))continue;
+      const saved=state.sheets.find(s=>s.id===sheet.id);
+      const chosen=recall(fileNameKey(state.project.id,sheet.modelId));
+      if(saved && chosen)remember(fileNameKey(state.project.id,saved.modelId),chosen);
+    }
     if(inspectedTree?.model?.startsWith('draft:')){
       const original=pending.find(entry=>entry.sheet.modelId===inspectedTree.model);
       const saved=state.sheets.find(sheet=>sheet.id===original?.sheet.id);
@@ -464,12 +470,13 @@ async function openFile(control, format) {
   const path=window.studioPickedPath??file.name;
   if (/\.drawio$/i.test(file.name)) format = 'drawio';
   else if (/\.(archimate|xml)$/i.test(file.name)) format = 'xml';
-  await importModel(file, format, file.name.replace(/\.[^.]+$/, '') || 'Import');
+  await importModel(file, format);
+  if(format==='model' && /\.archisirius$/i.test(file.name))remember(fileNameKey(state.project.id,state.sheet.modelId),file.name);
   for(const s of modelSheets())remember('path.'+s.id,path);
 }
 
-async function importModel(file, format, name) {
-  if (!state.project) await createProject(name, false);
+async function importModel(file, format) {
+  if (!state.project) await createProject('Imported project', false);
   state.busy = true;
   render();
   try {
@@ -500,7 +507,7 @@ $('examples').onclick = run(async () => {
   showDialog('Example models', [field('Example', choice), description], async () => {
     const example = selectedExample();
     const file = new File([JSON.stringify(example.model)], filename(example.name) + '.archisirius', { type: 'application/json' });
-    await importModel(file, 'model', example.name);
+    await importModel(file, 'model');
   }, 'Open');
 });
 
@@ -522,6 +529,32 @@ async function saveFile(blob, name) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+function fileNameKey(project,model=null){return 'path.filename.'+project+(model?'/'+model:'')}
+function bundleFilename(project,model=null){
+  const chosen=recall(fileNameKey(project,model));
+  if(chosen)return chosen;
+  if(!model)return 'Project.archiproject';
+  const previous=modelViews(model).map(s=>recall('path.'+s.id)).find(path=>path && /[.]archisirius$/i.test(path));
+  return previous?.split(/[\\/]/).at(-1) || 'Model.archisirius';
+}
+function fileNameField(project,model=null){
+  const control=input('file-name',bundleFilename(project,model));
+  control.maxLength=125;
+  control.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();control.blur()}};
+  control.onchange=()=>{
+    const ext=model?'.archisirius':'.archiproject';
+    const raw=control.value.trim();
+    const base=raw.toLowerCase().endsWith(ext)?raw.slice(0,-ext.length):raw;
+    control.value=base?filename(base)+ext:bundleFilename(project,model);
+    remember(fileNameKey(project,model),control.value);
+  };
+  return field('File name',control);
+}
+async function saveBundle(blob,project,model=null){
+  const result=await saveFile(blob,bundleFilename(project,model));
+  if(typeof result==='string')remember(fileNameKey(project,model),result.split('/').at(-1));
+  return result;
+}
 function filename(label) { return (label || 'archi-sirius').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100); }
 $('new-project').onclick = () => namedDialog('New project', '', createProject);
 $('new-diagram').onclick = () => namedDialog('New model', '', newDiagram);
@@ -530,9 +563,10 @@ $('xml-file').onchange = run(() => openFile($('xml-file'), 'xml'));
 $('model-file').onchange = run(() => openFile($('model-file'), 'model'));
 $('save-model').onclick = run(async () => {
   if(!state.sheet && !inspectedModel)return;
-  const sheets=modelViews(state.sheet?.modelId??inspectedModel).map(draftTarget);
+  const sheets=modelViews(inspectedTree?.model??state.sheet?.modelId??inspectedModel).map(draftTarget);
+  if(!sheets.length)return;
   const file = { format: 'archi-sirius', version: 1, sheets:sheets.filter(s=>!isCatalog(s)), catalogs:sheets.filter(isCatalog) };
-  const saved = await saveFile(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }), filename(sheets[0]?.modelName) + '.archisirius');
+  const saved = await saveBundle(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),state.project.id,sheets[0].modelId);
   if(typeof saved==='string') for(const sheet of sheets)remember('path.'+sheet.id,saved);
   if (saved !== false) notice('Model file saved.');
 });
@@ -1152,6 +1186,7 @@ function renderTreeData(target,area) {
   let nameField,action;
   if(kind==='project'){
     nameField=treeNameField(target.project.name,name=>setProjectName(target.project,name));
+    action=fileNameField(target.project.id);
   }else if(kind==='document'){
     const projectId=state.project.id;
     const doc=documentsByProject.get(projectId)?.find(d=>d.id===id);
@@ -1186,7 +1221,7 @@ function modelInspector(id){
     for(const view of views)view.details={...view.details,modelDescription:notes.value};
     captureDrafts(views,'model-description:'+id)};
   $('visual-properties').replaceChildren(html('p','Select an element or relationship to edit its appearance.',{class:'quiet'}));
-  $('inspector').replaceChildren(html('h3','Model'),treeNameField(first.modelName,name=>setModelName(id,name),sheets.some(s=>s.readOnly)),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
+  $('inspector').replaceChildren(html('h3','Model'),treeNameField(first.modelName,name=>setModelName(id,name),sheets.some(s=>s.readOnly)),fileNameField(state.project.id,id),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
 }
 function paletteItem(kind, family, label, handler, className) {
   const item = button(null, handler, { class: className, title: label });
@@ -1502,7 +1537,7 @@ function renderInspector() {
     const archimate=selected.filter(n=>n.family && notation(n.family)==='archimate');
     if(archimate.length) {
       const modes=html('div',null,{class:'symbol-toggle',role:'group','aria-label':'Symbol'});
-      for(const [value,text] of [['classic','Card with icon'],['symbol','Large symbol']]){
+      for(const [value,text] of [['classic','Block'],['symbol','Symbol']]){
         const control=button(text,()=>{
           for(const n of archimate)n.presentation=value;
           update();renderInspector();
@@ -1544,7 +1579,7 @@ function renderInspector() {
         set(key,value);
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(values[i][0]===value)));
       },{'aria-pressed':String(value===initial)}),value,title));
-      const row=html('div',null,{class:'format-buttons',role:'group','aria-label':label});row.append(...buttons);return row;
+      const row=html('div',null,{class:'format-buttons symbol-toggle',role:'group','aria-label':label});row.append(...buttons);return row;
     };
     const fontRow=html('div',null,{class:'font-row'});
     size.title='Font size';size.setAttribute('aria-label','Size');
@@ -1582,12 +1617,17 @@ function renderInspector() {
     const setLine=(key,value)=>{for(const item of selectedLinks)item.details={...item.details,line:{...item.details?.line,[key]:value}};update()};
     const width=input('line-width',line.width??1.65,'number');Object.assign(width,{min:'0.5',max:'12',step:'any',required:true});
     width.oninput=()=>{if(width.checkValidity())setLine('width',width.valueAsNumber)};
-    const pattern=select([['','Notation default'],['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']],line.pattern??'','line-pattern');
-    pattern.onchange=()=>setLine('pattern',pattern.value||null);
-    looks.append(colorField('Line color',line.color,'#4c6481',v=>setLine('color',v)),field('Line width',width),field('Line pattern',pattern));
+    const pattern=html('div',null,{class:'symbol-toggle line-pattern',role:'group','aria-label':'Line style'});
+    for(const [key,label] of [['','Default'],['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']]){
+      pattern.append(button(label,()=>{
+        setLine('pattern',key||null);
+        for(const option of pattern.children)option.setAttribute('aria-pressed',String(option.dataset.pattern===key));
+      },{'data-pattern':key,'aria-pressed':String(selectedLinks.every(l=>(l.details?.line?.pattern??'')===key))}));
+    }
+    looks.append(colorField('Line color',line.color,'#4c6481',v=>setLine('color',v)));
     const pos=input('position',Math.round((link.details?.text?.position??.5)*100),'range');
     pos.oninput=()=>{for(const item of selectedLinks)item.details={...item.details,text:{...item.details?.text,position:Number(pos.value)/100}};update('position')};
-    looks.append(field('Label position along connector',pos));
+    looks.firstElementChild.after(pattern,field('Line width',width),field('Label position along connector',pos));
     const source = entity(link.source);
     const target = entity(link.target);
     const choices = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
@@ -1770,23 +1810,56 @@ function makeLink(source, target, kind, nested = false) {
 function entity(id) {
   return state.sheet.nodes.find(node => node.id === id) ?? state.sheet.links.find(link => link.id === id);
 }
+// Endpoints in a view are occurrence IDs. Compare their model identities across views.
+function endpointIdentity(item){
+  return item.family?'node:'+ (item.concept||item.externalId||item.id):'link:'+linkKey(item);
+}
+function relationshipIndex(){
+  const index=new Map();
+  for(const view of [state.sheet,...modelViews(state.sheet.modelId).filter(v=>v.id!==state.sheet.id)]){
+    const items=new Map([...view.nodes,...view.links].map(item=>[item.id,endpointIdentity(item)]));
+    for(const link of view.links){
+      const key=JSON.stringify([link.kind,items.get(link.source),items.get(link.target)]);
+      if(!index.has(key))index.set(key,new Map());
+      const byId=index.get(key);
+      if(!byId.has(linkKey(link)))byId.set(linkKey(link),link);
+    }
+  }
+  return (from,to,kind)=>index.get(JSON.stringify([kind,endpointIdentity(from),endpointIdentity(to)]));
+}
+function placeRelationship(from,to,kind,existing,nested=false){
+  if(existing){
+    const shown=state.sheet.links.find(l=>linkKey(l)===linkKey(existing) && l.source===from.id && l.target===to.id);
+    if(shown)return {link:shown,added:false};
+  }
+  const link=makeLink(from.id,to.id,kind,nested);
+  if(existing){
+    link.externalId=linkKey(existing);
+    link.name=existing.name;
+    link.documentation=existing.documentation;
+    if(existing.details)link.details={properties:structuredClone(existing.details.properties),folder:structuredClone(existing.details.folder)};
+  }
+  state.sheet.links.push(link);
+  return {link,added:true};
+}
 function connectNodes(source, target, anchor = null, drop = null, free = false) {
   const picker=relationshipPicker(source,[target],false);
   showDialog('Connect elements',picker.controls,values=>{
     const reverse=values.get('direction')==='in';
-    const link = makeLink(reverse?target.id:source.id, reverse?source.id:target.id, String(values.get('kind')));
-    if (drop) {
+    const [from,to]=reverse?[target,source]:[source,target];
+    const kind=String(values.get('kind'));
+    const {link,added}=placeRelationship(from,to,kind,picker.existing(target,from,to,kind,values));
+    if (added && drop) {
       if (message(link.kind)) link.route = { ...emptyRoute(), free, messageOffset: Math.max(0, snap(drop.y, free) - timeBase(source, target)) };
       else {
         const end=target.family?nearestSide(target,drop,free):null;
         link.route={...emptyRoute(),source:reverse?end:anchor,target:reverse?anchor:end};
       }
     }
-    state.sheet.links.push(link);
-    if (message(link.kind)) extendLifelines(state.sheet);
+    if (added && message(link.kind)) extendLifelines(state.sheet);
     selection.clear();
     selection.add(link.id);
-    changed();
+    if(added)changed();
     renderSelection();
   }, 'Create relationship');
 }
@@ -1818,15 +1891,29 @@ function relationshipIcon(kind) {
   }
   return icon;
 }
-function relationshipPicker(parent,nodes,nesting){
+function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
   const direction=input('direction','out','hidden'),kind=input('kind','','hidden');
   const buttons=html('div',null,{class:'symbol-toggle',role:'group','aria-label':'Relationship direction'});
   const types=html('div',null,{class:'relationship-types',role:'group','aria-label':'Relationship type'}),explain=html('p');
   const names=nodes.map(n=>caption(n)||title(n.kind)).join(', '),container=caption(parent)||title(parent.kind);
   const verbs={Triggering:'triggers',Aggregation:'aggregates',Composition:'contains',Assignment:'is assigned to',Access:'accesses',Realization:'realizes',Association:'is associated with',Serving:'serves',Flow:'sends a flow to',Specialization:'specializes',Influence:'influences'};
+  const reuse=html('div',null,{class:'reuse-relationships'});
+  function existing(node,from,to,type,values){
+    return matches(from,to,type)?.get(values.get('existing-'+node.id));
+  }
   function selectKind(value){
     kind.value=value;
     for(const b of types.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.kind===value));
+    reuse.replaceChildren();
+    for(const n of nodes){
+      const [from,to]=direction.value==='out'?[parent,n]:[n,parent];
+      const found=matches(from,to,value);
+      if(!found?.size)continue;
+      const options=[...found].map(([id,l])=>[id,'Reuse '+(l.name||title(l.kind))+(found.size>1?' · '+id:'')]);
+      options.push(['','Create independent relationship']);
+      reuse.append(field('Model relationship · '+(caption(from)||title(from.kind))+' → '+(caption(to)||title(to.kind)),
+        select(options,options[0][0],'existing-'+n.id)));
+    }
     const [a,b]=direction.value==='out'?[container,names]:[names,container];
     explain.textContent=value?a+' '+(verbs[value]??('connects via '+title(value)+' to'))+' '+b+'.':names+' will be placed inside '+container+'.';
   }
@@ -1852,16 +1939,17 @@ function relationshipPicker(parent,nodes,nesting){
   for(const [key,label] of [['out',nesting?'Container → element':'First → second'],['in',nesting?'Element → container':'Second → first']]){
     buttons.append(button(label,()=>{direction.value=key;refresh()},{'data-direction':key}));
   }
-  refresh();return {controls:[buttons,types,explain],kind};
+  refresh();return {controls:[buttons,types,explain,reuse],kind,existing};
 }
 function nest(nodes, parent, dropped) {
-  const picker=relationshipPicker(parent,nodes,true);
-  const related=new Set();
-  for(const view of modelSheets()){
-    const concepts=new Map(view.nodes.map(n=>[n.id,n.concept??n.id]));
-    for(const l of view.links) if(['Aggregation','Composition'].includes(l.kind)&&concepts.get(l.source)===(parent.concept??parent.id)) related.add(concepts.get(l.target));
-  }
-  const known=node=>related.has(node.concept??node.id);
+  const matches=relationshipIndex();
+  const known=node=>{
+    for(const type of ['Composition','Aggregation']){
+      const match=matches(parent,node,type)?.values().next().value;
+      if(match)return match;
+    }
+  };
+  const picker=relationshipPicker(parent,nodes,true,matches);
   const apply=values=>{
     const frame = bounds(nodes.map(node => ({ ...node, ...dropped.get(node.id) })));
     const dx = Math.max(0, snap(parent.x + 22 - frame.x, false));
@@ -1876,11 +1964,11 @@ function nest(nodes, parent, dropped) {
       } else moveBranch(state.sheet, node.id, point.x + dx - node.x, point.y + dy - node.y);
       expandContainers(state.sheet, node.id);
       const relationship = String(values.get('kind'));
-      if (relationship && !known(node)) {
-        const [from, to] = values.get('direction') === 'out' ? [parent, node] : [node, parent];
-        if (!state.sheet.links.some(link => link.source === from.id && link.target === to.id && link.kind === relationship)) {
-          state.sheet.links.push(makeLink(from.id, to.id, relationship, true));
-        }
+      const structural=known(node);
+      if(structural)placeRelationship(parent,node,structural.kind,structural,true);
+      else if(relationship){
+        const [from,to]=values.get('direction')==='out'?[parent,node]:[node,parent];
+        placeRelationship(from,to,relationship,picker.existing(node,from,to,relationship,values),true);
       }
     }
     changed();
@@ -2273,7 +2361,8 @@ function removeSelection() {
   const active=state.sheet,views=modelViews(active.modelId);
   const scope=html('fieldset',null,{class:'delete-scope'});scope.append(html('legend','Remove from'));
   const current=input('scope','view','radio'),entire=input('scope','model','radio');current.checked=true;
-  scope.append(field('Current view only',current,'scope-option'),field('Entire model',entire,'scope-option'));
+  const options=html('div',null,{class:'delete-options'});
+  options.append(field('Current view only',current,'scope-option'),field('Entire model',entire,'scope-option'));scope.append(options);
   const nested=input('nested',false,'checkbox');
   showDialog('Delete selection',[scope,field('Include nested elements',nested)],()=>{
     const local=removalSet(active,selection,nested.checked);
@@ -2654,7 +2743,7 @@ $('appearance').onclick = () => {
   Object.assign(spacing, { min: '16', max: '160', required: true });
   const interval=input('grid-step',appearance.gridStep??defaultGridStep,'number');
   Object.assign(interval,{min:'1',max:'64',step:'1',required:true});
-  const mode = select([['classic', 'Card with icon'], ['symbol', 'Large symbol']], appearance.mode, 'mode');
+  const mode = select([['classic', 'Block'], ['symbol', 'Symbol']], appearance.mode, 'mode');
   const captions = input('captions', appearance.captions, 'checkbox');
   const grid = input('grid', appearance.grid, 'checkbox');
   const routeMode = select([['straight', 'Straight'], ['orthogonal', 'Orthogonal'],
@@ -2701,8 +2790,8 @@ function exportView(format) {
 $('sequence-file').onchange=run(async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file)return;
   if(file.size>3000000) throw new Error('Text diagram exceeds 3 MB.');
-  const model=readSequence(await file.text(),file.name);
-  await importModel(new File([JSON.stringify(model)],file.name+'.archisirius'),'model',model.sheets[0].name);
+  const model=readSequence(await file.text(),'Sequence diagram');
+  await importModel(new File([JSON.stringify(model)],file.name+'.archisirius'),'model');
   remember('path.'+state.sheet.id,window.studioPickedPath??file.name);
 });
 function cutSelection() {
@@ -2800,7 +2889,7 @@ async function saveProjectFile(){
   const sheets=allProjectViews().map(s=>({...s,modelId:models[s.modelId]??s.modelId}));
   const base=transport?.base??{sheets:Object.fromEntries(await Promise.all(sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:await digest(documents)};
   const bundle={format:'archi-sirius-project',version:1,project,name:state.project.name,sheets,documents:{revision:entry.revision,data:documents},base};
-  await saveFile(new Blob([JSON.stringify(bundle)],{type:'application/json'}),filename(bundle.name)+'.archiproject');
+  await saveBundle(new Blob([JSON.stringify(bundle)],{type:'application/json'}),state.project.id);
 }
 $('project-file').onchange=run(async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -2849,6 +2938,7 @@ $('project-file').onchange=run(async e=>{
     if(!sync)data.transport={project:b.project,models:Object.fromEntries(Object.entries(modelIds).map(([a,b])=>[b,a])),base:b.base??{sheets:Object.fromEntries(await Promise.all(b.sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:incomingDoc}};
     await library(path,{revision:current.revision,data});
   }
+  remember(fileNameKey(state.project.id),file.name);
   documentsByProject.set(state.project.id,data.documents??[]);chooseSheet(state.sheets.find(s=>!isCatalog(s)));notice('Project opened.');
   }finally{state.busy=false;render()}
 });

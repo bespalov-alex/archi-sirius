@@ -92,7 +92,7 @@ const explorer = expanded => snapshot(explorerQuery, {
 }, 'explorerEvent');
 const label = item => item.label.styledStringFragments.map(part => part.text).join('');
 const documents = (await explorer([])).tree.children;
-const imported = documents.find(item => label(item).includes('order.xml'));
+const imported = documents.find(item => label(item).includes('Order fulfilment'));
 assert(imported, JSON.stringify(documents));
 const expanded = (await explorer([imported.id])).tree.children.find(item => item.id === imported.id);
 const importedSheet = expanded.children.find(item => label(item) === 'Operations');

@@ -4,7 +4,7 @@
 
 1. Click **+** in the **Project Tree** header. Enter a name to create the model and its first view. For a second diagram of the same model, right-click the model in **Project Tree** and choose **New view…**.
 2. Open **View → Palette**, choose **ArchiMate** and expand a domain such as **Business**. Drag **Business Process** onto the canvas. Double-click the figure to rename it.
-3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type when prompted.
+3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type and direction. If the model already contains a matching relationship between the same source and target, the picker defaults to reusing it. Choose **Create independent relationship** for a separate model identity. Reusing a relationship already placed between those occurrences selects the existing connector.
 4. Choose **File → Save changes** to commit edits to the Sirius project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
 
 A **project** is the workspace that stores models. A **model** groups concepts, relationships and views. A **view** is one drawing of those concepts. For example, a service on two views shares a model identity and name, while each drawing has its own position, fill and display label.
@@ -16,6 +16,8 @@ Use **View** to open or close an individual panel. **Element data** edits identi
 Each open project has a root in **Project Tree**. Choose **File → New project…** to create a project in the database, or **File → Open project from database…** to select an existing one. Click a project root to activate it. Right-click its name and choose **Rename project…** to update its stored name. **File → Close project** closes the active project and keeps the other projects open.
 
 Select a project, model, stored folder, view, model element, relationship or document in the tree to edit its name in **Element Data**. Press Enter or leave the name field to finish editing. Generated sections such as **Models** and **Documents** have fixed names.
+
+Select a project or model in **Project Tree** to edit **Name** and **File name** separately in **Element Data**. **Name** is stored inside the project or model. **File name** is the local filename suggested for its next portable export.
 
 Right-click a model under the project’s **Models** branch to rename it, create a view or delete the model. Renaming preserves its identity. Deletion asks for confirmation and takes effect in storage when you save the project. A new model opens with one blank view named **Empty**.
 
@@ -97,7 +99,7 @@ The **Relationships** branch mirrors the folder path of each relationship's sour
 
 ## Appearance and panels
 
-Select several figures or connectors to apply an appearance change to all compatible selections. Label, font and direction work across both. Symbol and fill apply to figures. Connector width, dash, color and label position apply to relationships. Each color control remembers nine recent custom colors. Nesting offers icon buttons for compatible relationship types and remembers the last confirmed type during the session. Floating panels retain their relative positions as the window expands or contracts.
+Select several figures or connectors to apply an appearance change to all compatible selections. Label, font and direction work across both. Choose **Block** or **Symbol** for ArchiMate elements. For a relationship, the controls below **Label** set line style, width and label position. Use the groups in **Font** to set alignment and text rotation. Each color control remembers nine recent custom colors. Nesting offers icon buttons for compatible relationship types and remembers the last confirmed type during the session. Floating panels retain their relative positions as the window expands or contracts.
 
 ## Canvas navigation and notes
 

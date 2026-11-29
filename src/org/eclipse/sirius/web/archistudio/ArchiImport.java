@@ -66,7 +66,7 @@ final class ArchiImport {
         report.add("Imported Archi " + version + ": " + concepts.size() + " elements, " + relations.size()
             + " relationships, " + views.size() + " views.");
         if (skipped > 0) report.add("Skipped " + skipped + " connections whose endpoints are unsupported or missing.");
-        return new ExchangeImport.Imported(sheets, report);
+        return new ExchangeImport.Imported(name(model, "Archi model"), sheets, report);
     }
 
     private int connect(EObject sheet, List<Pending> links, Map<String, EObject> endpoints, Map<String, Occurrence> positions) {

@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class ExchangeImport {
     private static final String EXCHANGE_NAMESPACE = "http://www.opengroup.org/xsd/archimate/";
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    record Imported(List<EObject> sheets, List<String> report) {}
+    record Imported(String name, List<EObject> sheets, List<String> report) {}
 
     static Element parseXml(InputStream input) throws IOException, SAXException, ParserConfigurationException {
         var factory = DocumentBuilderFactory.newInstance();
@@ -107,7 +107,7 @@ final class ExchangeImport {
         if (sheets.size() > 1) {
             report.add("Sirius Web arranges imported diagrams. Source bounds are recorded as element properties.");
         }
-        return new Imported(sheets, report);
+        return new Imported(label(model, "Architecture model"), sheets, report);
     }
 
     private void visitOrganization(Element organization, List<String> path, Map<String, List<String>> paths) {

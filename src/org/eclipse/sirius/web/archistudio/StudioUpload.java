@@ -39,7 +39,7 @@ public class StudioUpload implements IUploadFileLoader {
         try (var stream = file.getInputStream()) {
             var imported = new ExchangeImport().read(stream);
             var resource = new JSONResourceFactory().createResourceFromPath(UUID.randomUUID().toString());
-            resource.eAdapters().add(new ResourceMetadataAdapter(file.getName(), readOnly));
+            resource.eAdapters().add(new ResourceMetadataAdapter(imported.name(), readOnly));
             resource.getContents().addAll(imported.sheets());
             context.getDomain().getResourceSet().getResources().add(resource);
             return new Success<>(new UploadedResource(resource, Map.of(), new LoadingReport(imported.report())));

@@ -65,9 +65,9 @@ final class DrawioImport {
     }
     private record Edge(Cell cell, String id, String source, String target, Workbench.Point origin) {}
 
-    Result read(Element root, String name) throws IOException, SAXException, ParserConfigurationException {
+    Result read(Element root) throws IOException, SAXException, ParserConfigurationException {
         var sheets = new ArrayList<Workbench.Sheet>();
-        var modelName = limit(name.replaceFirst("(?i)\\.(drawio|xml)$", ""), 250);
+        var modelName = limit(root.getAttribute("name"),250);
         if (modelName.isBlank()) modelName = "Draw.io";
         var modelId = id();
         int[] skipped = { 0 };

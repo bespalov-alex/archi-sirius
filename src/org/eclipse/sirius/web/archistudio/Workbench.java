@@ -110,17 +110,17 @@ public class Workbench implements IEditingContextEventHandler {
                     var importer = new ExchangeImport();
                     var root = importer.readRoot(new ByteArrayInputStream(request.xml()));
                     if (request.command().equals("drawio") || Set.of("mxfile", "mxGraphModel").contains(root.getTagName())) {
-                        var imported = new DrawioImport().read(root, request.name());
-                        active = openModel(emf, imported.model(), request.name());
+                        var imported = new DrawioImport().read(root);
+                        active = openModel(emf, imported.model());
                         report = imported.report();
                     } else {
                         var imported = importer.read(root);
-                        addResource(emf, request.name(), imported.sheets());
+                        addResource(emf, imported.name(), imported.sheets());
                         active = identity.getId(imported.sheets().getLast());
                         report = imported.report();
                     }
                 }
-                case "open" -> active = openModel(emf, request.file(), request.name());
+                case "open" -> active = openModel(emf, request.file());
                 case "commit" -> {
                     commit(context, emf, roots, request.batch());
                     active = request.sheet();
@@ -156,7 +156,7 @@ public class Workbench implements IEditingContextEventHandler {
         }
     }
 
-    private String openModel(IEMFEditingContext emf, ModelFile file, String defaultName) {
+    private String openModel(IEMFEditingContext emf, ModelFile file) {
         require(file != null && "archi-sirius".equals(file.format()) && file.version() == 1
             && file.sheets() != null && file.sheets().size() <= 100 && (!file.sheets().isEmpty() || file.catalogs() != null && !file.catalogs().isEmpty()),
             "Choose an Archi Sirius model file (version 1).");
@@ -174,7 +174,7 @@ public class Workbench implements IEditingContextEventHandler {
             var key = Objects.toString(incoming.modelId(), "");
             models.computeIfAbsent(key, ignored -> new ArrayList<>()).add(sheet);
             var name = incoming.modelName();
-            names.putIfAbsent(key, name == null || name.isBlank() ? defaultName : checked(name, 500, "model name"));
+            names.putIfAbsent(key, name == null || name.isBlank() ? "Imported model" : checked(name, 500, "model name"));
         }
         for (var entry : models.entrySet()) addResource(emf, names.get(entry.getKey()), entry.getValue());
         return identity.getId(models.firstEntry().getValue().getFirst());
