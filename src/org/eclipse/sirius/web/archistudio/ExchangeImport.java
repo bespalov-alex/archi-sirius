@@ -62,8 +62,7 @@ final class ExchangeImport {
             setDetails(node, element, paths.get(id));
             nodes.put(id, node);
         });
-        relationships.forEach((id, link) -> addLink(overview, id, link, nodes.get(link.getAttribute("source")),
-            nodes.get(link.getAttribute("target")), report));
+        connect(overview, new ArrayList<>(relationships.values()), relationships, nodes, report);
         sheets.add(overview);
 
         for (var view : items(child(model, "views"), "diagrams", "view")) {
@@ -84,6 +83,7 @@ final class ExchangeImport {
                 if (!id.isBlank()) {
                     var occurrence = addNode(sheet, reference.isBlank() ? id : reference, concept, node);
                     setDetails(occurrence, concept == null ? node : concept, paths.get(reference));
+                    visualStyle(occurrence, node);
                     occurrences.put(id, occurrence);
                 }
             }
@@ -94,12 +94,7 @@ final class ExchangeImport {
                     if (container != null) Model.set(occurrence, "parent", container);
                 }
             }
-            for (var connection : descendants(view, "connection")) {
-                var reference = connection.getAttribute("relationshipRef");
-                var link = relationships.getOrDefault(reference, connection);
-                addLink(sheet, reference.isBlank() ? connection.getAttribute("identifier") : reference, link,
-                    occurrences.get(connection.getAttribute("source")), occurrences.get(connection.getAttribute("target")), report);
-            }
+            connect(sheet, descendants(view, "connection"), relationships, occurrences, report);
             sheets.add(sheet);
         }
         report.addFirst("Imported " + elements.size() + " elements, " + relationships.size() + " relationships and "
@@ -129,6 +124,29 @@ final class ExchangeImport {
         }
     }
 
+    private void visualStyle(EObject object, Element occurrence) {
+        var style = child(occurrence, "style");
+        var label = child(occurrence, "label");
+        if (style == null && label == null) return;
+        var stroke = child(style, "lineColor");
+        var fill = child(style, "fillColor");
+        var alpha = stroke != null && stroke.hasAttribute("a") ? stroke : fill;
+        Double opacity = alpha != null && alpha.hasAttribute("a") ? Math.clamp(Double.parseDouble(alpha.getAttribute("a")) / 100, 0, 1) : null;
+        Double width = style != null && style.hasAttribute("lineWidth") ? Math.clamp(Double.parseDouble(style.getAttribute("lineWidth")), .5, 12) : null;
+        var raw = Model.text(object, "details");
+        var details = raw == null || raw.isBlank() ? new Workbench.Details(null,null,null,null) : JSON.readValue(raw, Workbench.Details.class);
+        Model.set(object, "details", JSON.writeValueAsString(new Workbench.Details(label == null ? details.label() : label.getTextContent(),
+            details.properties(), details.folder(), details.z(), details.text(), null, null, new Workbench.LineStyle(rgb(stroke), width, null, opacity))));
+        if (fill != null && object.eClass() == Model.NODE) {
+            Model.set(object, "style", JSON.writeValueAsString(new Workbench.Style(rgb(fill),null,null,null,null,null,null)));
+        }
+    }
+
+    private String rgb(Element color) {
+        if (color == null) return null;
+        return "#%02x%02x%02x".formatted(Integer.parseInt(color.getAttribute("r")),Integer.parseInt(color.getAttribute("g")),Integer.parseInt(color.getAttribute("b")));
+    }
+
     private InputStream modelXml(InputStream input) throws IOException {
         var buffered = new BufferedInputStream(input);
         buffered.mark(4);
@@ -154,10 +172,16 @@ final class ExchangeImport {
     private EObject addNode(EObject sheet, String id, Element concept, Element occurrence) {
         var definition = concept == null ? occurrence : concept;
         var kind = type(definition, "Grouping");
+        if (concept == null) kind = switch (kind) {
+            case "Label" -> "Note";
+            case "Container" -> "VisualGroup";
+            default -> kind;
+        };
         var node = Model.create(Model.NODE, label(definition, Notation.title(kind)));
+        if ("Note".equals(kind) && child(definition, "label") != null) Model.set(node, "name", child(definition, "label").getTextContent());
         metadata(node, definition, id);
         Model.set(node, "kind", kind);
-        Model.set(node, "family", Notation.archimateFamily(kind));
+        Model.set(node, "family", Notation.annotation(kind) ? "annotation" : Notation.archimateFamily(kind));
         if (occurrence.hasAttribute("x")) {
             Model.set(node, "exchangeBounds", String.join(", ", occurrence.getAttribute("x"),
                 occurrence.getAttribute("y"), occurrence.getAttribute("w"), occurrence.getAttribute("h")));
@@ -166,20 +190,37 @@ final class ExchangeImport {
         return node;
     }
 
-    private void addLink(EObject sheet, String id, Element definition, EObject source, EObject target, List<String> report) {
-        if (source == null || target == null) {
-            report.add("Relationship " + id + " has an unsupported or missing endpoint.");
-            return;
+    private void connect(EObject sheet, List<Element> connections, Map<String,Element> definitions,
+                         Map<String,EObject> endpoints, List<String> report) {
+        var pending = new ArrayList<>(connections);
+        while (!pending.isEmpty()) {
+            int previous = pending.size();
+            pending.removeIf(edge -> {
+                var source = endpoints.get(edge.getAttribute("source"));
+                var target = endpoints.get(edge.getAttribute("target"));
+                if (source == null || target == null) return false;
+                String id = edge.getAttribute("identifier"), ref = edge.getAttribute("relationshipRef");
+                var link = addLink(sheet, ref.isBlank() ? id : ref, definitions.getOrDefault(ref, edge), source, target);
+                visualStyle(link, edge);
+                endpoints.put(id, link);
+                return true;
+            });
+            if (pending.size() == previous) break;
         }
+        for (var edge : pending) report.add("Relationship " + edge.getAttribute("identifier") + " has an unsupported or missing endpoint.");
+    }
+
+    private EObject addLink(EObject sheet, String id, Element definition, EObject source, EObject target) {
         var originalKind = type(definition, "Association").replaceFirst("Relationship$", "");
-        var kind = Notation.ARCHIMATE_LINKS.contains(originalKind) ? originalKind : "Other";
+        var kind = originalKind.equals("Line") ? "Association" : Notation.ARCHIMATE_LINKS.contains(originalKind) ? originalKind : "Other";
         var link = Model.create(Model.LINK, label(definition, ""));
         metadata(link, definition, id);
         setDetails(link, definition, null);
         Model.set(link, "kind", kind);
-        Model.set(link, "source", source);
-        Model.set(link, "target", target);
+        Model.set(link, source.eClass() == Model.LINK ? "sourceLink" : "source", source);
+        Model.set(link, target.eClass() == Model.LINK ? "targetLink" : "target", target);
         Model.children(sheet, "relationships").add(link);
+        return link;
     }
 
     private void metadata(EObject object, Element element, String id) {

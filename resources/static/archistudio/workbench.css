@@ -358,3 +358,9 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 :root[data-theme=dark] .library-error {background:#522d2c;color:#ffcdc6}
 :root[data-theme=dark] #diagram {--connector-ink:#acc3df;--canvas-label:#e5eaf0;--label-halo:var(--canvas)}
 :root[data-theme=dark] #canvas-grid circle {fill:#718198;opacity:.5}
+
+.connector-metrics,.opacity-row {display:grid;gap:8px;align-items:end}
+.connector-metrics {grid-template-columns:max-content minmax(0,1fr)}
+.connector-metrics input[type=number],input[name=outline-width] {width:44px;box-sizing:border-box;padding:4px}
+.connector-metrics input[type=range],.opacity-row input {width:100%;min-width:0}
+.opacity-row {grid-template-columns:minmax(0,1fr) 4ch}

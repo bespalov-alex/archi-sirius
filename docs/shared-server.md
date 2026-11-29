@@ -6,7 +6,7 @@ The macOS app starts Sirius Web and PostgreSQL on loopback. The browser workbenc
 flowchart LR
     Mac[Desktop WebKit] --> Local[Bundled Sirius Web]
     Local --> LocalDB[(Local PostgreSQL)]
-    Mac <-->|Import or save project| File[Portable project file]
+    Mac <-->|Import or save project| File[Project manifest and folders]
     File <-->|Import or synchronize| Browser[Team browsers]
     Browser --> Proxy[HTTPS and team sign-in]
     Proxy --> Server[Shared Sirius Web]

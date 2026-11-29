@@ -351,3 +351,29 @@ const libraryConflict=await json(libraryPath,'PUT',{revision:initial.revision,da
 assert.match(libraryConflict.error,/revision/i);
 assert.deepEqual(await json(libraryPath),docEntry);
 console.log('Verified stale library writes return an actionable conflict and preserve the saved document collection.');
+
+const exampleNode=(kind,family,x)=>({id:crypto.randomUUID(),concept:crypto.randomUUID(),externalId:'',name:kind,documentation:'',
+    kind,family,parent:null,x,y:24,width:120,height:48,presentation:'classic',style:null,details:{line:{color:'#abcdef',width:3,opacity:.4}}});
+const actor=exampleNode('BusinessActor','business',24),note=exampleNode('Note','annotation',200);
+const annotationLink={id:crypto.randomUUID(),externalId:'',kind:'Association',name:'Context',documentation:'',source:actor.id,target:note.id,
+    manual:false,route:null,details:{line:{color:'#123456',width:2,opacity:0}}};
+const paintView={...created.sheets.find(s=>s.id===created.active),name:'Paint exchange',nodes:[actor,note],links:[annotationLink]};
+for(const [format,encode] of [['xml',archimateXML],['drawio',drawioXML]]){
+    const result=await upload(context,'xml','Paint.'+format,encode(paintView));
+    const styled=result.sheets.find(s=>s.id===result.active);
+    assert.equal(styled.nodes.find(n=>n.kind==='Note').details.line.opacity,.4);
+    assert.equal(styled.links[0].details.line.opacity,0);
+    assert.equal(styled.links[0].details.line.color,'#123456');
+}
+const profiled={...paintView,archimateVersion:'4',nodes:[{...actor,kind:'Service',family:'common'},note]};
+const modelData=await json('/api/archistudio/archive/pack','POST',[profiled]);
+assert.equal(modelData[0].notations.archimate,'4');
+assert.equal(Object.keys(modelData[0].objects).length,1);
+const unpackedProfile=await json('/api/archistudio/archive/unpack','POST',modelData);
+assert.equal(unpackedProfile[0].nodes[0].id,actor.id);
+assert.equal(unpackedProfile[0].links[0].details.line.opacity,0);
+const modernDrawio=await upload(context,'xml','Version4.drawio',drawioXML(profiled));
+const modernView=modernDrawio.sheets.find(s=>s.id===modernDrawio.active);
+assert.equal(modernView.archimateVersion,'4');
+assert.equal(modernView.nodes[0].kind,'Service');
+console.log('Verified per-occurrence paint, annotation links, versioned model archives and Draw.io notation profiles.');

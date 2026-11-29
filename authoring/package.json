@@ -6,12 +6,13 @@
     "docx": "9.16.2",
     "dompurify": "3.5.0",
     "esbuild": "0.25.12",
+    "fflate": "0.8.3",
     "marked": "15.0.12",
     "pdfmake": "0.2.23"
   },
   "private": true,
   "scripts": {
-    "build": "esbuild editor.js --bundle --target=safari17,chrome119,firefox120 --format=esm --outdir=../resources/static/archistudio/vendor --minify --legal-comments=linked --loader:.png=dataurl"
+    "build": "esbuild editor.js project-zip.js --bundle --target=safari17,chrome119,firefox120 --format=esm --outdir=../resources/static/archistudio/vendor --minify --legal-comments=linked --loader:.png=dataurl"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

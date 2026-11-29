@@ -33,7 +33,11 @@ export function drawFreeShape(node, outline) {
       svg('path', { ...attrs, d: 'M' + x + ' ' + (y + cap) + 'v' + (h - 2*cap) + 'a' + w/2 + ' ' + cap + ' 0 0 0 ' + w + ' 0v' + -(h-2*cap) + 'Z' }),
       svg('ellipse', { ...attrs, cx: x+w/2, cy: y+cap, rx: w/2, ry: cap }));
   }
-  const style = kind === 'Text' ? { fill: 'transparent', stroke: 'none' }
+  if (kind === 'VisualGroup') {
+    const tab = Math.min(w * .5, 56), depth = Math.min(h * .2, 12);
+    return svg('path', {...attrs, d:'M'+x+' '+y+'h'+tab+'l'+depth+' '+depth+'h'+(w-tab-depth)+'v'+(h-depth)+'h'+(-w)+'Z'});
+  }
+  const style = kind === 'Text' ? { fill: 'transparent', stroke: node.details?.line?.color || 'none' }
     : kind === 'GroupFrame' ? { fill: 'transparent', 'stroke-dasharray': '7 5' } : {};
   return svg('rect', { ...attrs, ...style, x, y, width: w, height: h, rx: kind === 'RoundedRectangle' ? rx : 0 });
 }

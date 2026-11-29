@@ -2,11 +2,23 @@
 const identity=l=>l.externalId||l.id;
 export const isInventory = sheet => sheet?.externalId === 'archi-sirius:inventory';
 
+export const isAnnotation = item => item?.family === 'annotation' || (item?.family === 'free' && item.kind === 'Note');
+
+export function diagramOnlyIds(sheet) {
+  return removalSet(sheet, sheet.nodes.filter(isAnnotation).map(n=>n.id), false);
+}
+
+export function semanticItems(sheet) {
+  const local = diagramOnlyIds(sheet);
+  return {nodes:sheet.nodes.filter(n=>!local.has(n.id)), links:sheet.links.filter(l=>!local.has(l.id))};
+}
+
 // Usage is model-wide, even when the cleanup command targets a single folder or row.
 export function unusedModelObjects(sheets, includes, referencedNodes = new Set(), referencedLinks = new Set()) {
   const elements = new Map(), relationships = new Map();
   const usedNodes = new Set(referencedNodes), usedLinks = new Set(referencedLinks);
-  for (const sheet of sheets) {
+  for (const raw of sheets) {
+    const sheet = {...raw, ...semanticItems(raw)};
     const index = new Map([...sheet.nodes, ...sheet.links].map(item => [item.id, item]));
     const inventory = isInventory(sheet);
     function mark(item) {
@@ -39,7 +51,8 @@ export function addModelRelationships(view,views,selection) {
   const key=(id,a,b)=>JSON.stringify([id,a,b]);
   const existing=new Set(view.links.map(l=>key(identity(l),l.source,l.target)));
   let added=0;
-  for(const source of views){
+  for(const raw of views){
+    const source=semanticItems(raw);
     const nodes=new Map(source.nodes.map(n=>[n.id,n.concept]));
     for(const l of [...source.links]){
       const a=placed.get(nodes.get(l.source)),b=placed.get(nodes.get(l.target));
@@ -69,9 +82,11 @@ export function removalSet(view,selected,children) {
 }
 
 export function preserveInInventory(source,inventory,removed) {
+  const local=diagramOnlyIds(source);
   const all=new Map([...source.nodes,...source.links].map(item=>[item.id,item]));
   const mapped=new Map(),nodes=new Map(inventory.nodes.map(n=>[n.concept,n])),links=new Map(inventory.links.map(l=>[identity(l),l]));
   function preserve(id){
+    if(local.has(id))return null;
     if(mapped.has(id))return mapped.get(id);
     const item=all.get(id);
     const index=item.family?nodes:links,key=item.family?item.concept:identity(item);

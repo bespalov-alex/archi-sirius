@@ -3,6 +3,7 @@ package org.eclipse.sirius.web.archistudio;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import org.eclipse.sirius.components.core.api.ErrorPayload;
 import org.eclipse.sirius.components.graphql.api.IEditingContextDispatcher;
@@ -20,9 +21,12 @@ public class WorkbenchController {
     private final IEditingContextDispatcher dispatcher;
     private final JsonMapper json;
 
-    public WorkbenchController(IEditingContextDispatcher dispatcher, JsonMapper json) {
+    private final RelationshipRules rules;
+
+    public WorkbenchController(IEditingContextDispatcher dispatcher, JsonMapper json, RelationshipRules rules) {
         this.dispatcher = dispatcher;
         this.json = json;
+        this.rules = rules;
     }
 
     @GetMapping({"/", "/studio"})
@@ -32,8 +36,28 @@ public class WorkbenchController {
     @ResponseBody
     public Map<String, Object> catalog() {
         return Map.of("groups", Notation.GROUPS, "archimateLinks", Notation.ARCHIMATE_LINKS, "bpmnLinks", Notation.BPMN_LINKS,
-            "sequenceLinks", Notation.SEQUENCE_LINKS);
+            "sequenceLinks", Notation.SEQUENCE_LINKS, "defaultVersion", Notation.DEFAULT_VERSION,
+            "profiles", Notation.PROFILES, "mergedTypes", Notation.MERGED_TYPES,
+            "pathStructure", Notation.PATH_STRUCTURE, "matrix", rules.matrix, "versionRows", Map.of(Notation.VERSION_4, rules.fourRows));
     }
+
+    @PostMapping("/api/archistudio/archive/pack")
+    @ResponseBody
+    public List<ModelArchive> pack(@RequestBody List<Workbench.Sheet> sheets) {
+        return ModelArchive.pack(sheets, json);
+    }
+
+    @PostMapping("/api/archistudio/archive/unpack")
+    @ResponseBody
+    public List<Workbench.Sheet> unpack(@RequestBody List<ModelArchive> models) {
+        try {
+            return ModelArchive.unpack(models, json);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    record ArchiveFile(String format, int version, List<ModelArchive> models) {}
 
     @GetMapping("/api/archistudio/{context}/sheets")
     @ResponseBody
@@ -77,8 +101,12 @@ public class WorkbenchController {
         if ("model".equals(format)) {
             Workbench.ModelFile model;
             try (var stream = file.getInputStream()) {
-                model = json.readValue(stream, Workbench.ModelFile.class);
-            } catch (tools.jackson.core.JacksonException exception) {
+                var tree = json.readTree(stream);
+                if (tree.path("version").asInt() == 2 && "archi-sirius".equals(tree.path("format").asString())) {
+                    var archive = json.treeToValue(tree, ArchiveFile.class);
+                    model = new Workbench.ModelFile("archi-sirius", 1, ModelArchive.unpack(archive.models(), json));
+                } else model = json.treeToValue(tree, Workbench.ModelFile.class);
+            } catch (tools.jackson.core.JacksonException | IllegalArgumentException exception) {
                 return ResponseEntity.badRequest().body(Map.of("error", "The selected file is not a valid Archi Sirius model."));
             }
             return dispatch(context, new Workbench.Input(UUID.randomUUID(), "open", null, null, model, null, name), true);

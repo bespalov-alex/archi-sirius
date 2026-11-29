@@ -8,7 +8,7 @@ A view combines architecture, process flow and message exchanges. In the deliver
 
 | Area | Strength | Limits on analysis and exchange |
 |---|---|---|
-| ArchiMate 3.2 | Layers, relationship matrix, folders, nesting and multiple occurrences of a concept | Imports Open Group XML and Archi 5.x. Open Group export contains architecture nodes and node-to-node relationships from one view. Use the native model file for custom properties, edge endpoints and graphical details. |
+| ArchiMate 3.2 / 4 | Layers, relationship matrix, folders, nesting and multiple occurrences of a concept | Imports Open Group XML and Archi 5.x. Open Group exchange maps version 4 to the 3.x schema and exports architecture occurrences, annotations and their connectors from one view. Use the native model file for custom properties, edge endpoints and graphical details. |
 | BPMN | Pools, lanes, events, activities, gateways and rules for control and message flows | Reachability checks, execution and comparison with event logs would require a behavioral model, a validator and stable runtime activity identifiers. |
 | UML Sequence | Participants, calls and replies show the order of a scenario | Text exchange handles participants, messages, activations, notes and basic fragments. Geometry, formatting, complex branches and creation or destruction can simplify during exchange. Unsupported statements produce a line-specific import error. |
 | Draw.io | Supports multipage interchange, graphical shapes and shared diagrams | A graphical stencil alone cannot establish service or message identity. Unrecognized shapes remain free shapes. |

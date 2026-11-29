@@ -45,12 +45,37 @@ public class Workbench implements IEditingContextEventHandler {
     record Link(String id, String name, String documentation, String externalId, String kind, String source,
                 String target, boolean nested, Route route, Details details) {}
     record Sheet(String id, String name, String documentation, String externalId, boolean readOnly,
-                 Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders) {}
+                 Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders, String archimateVersion) {
+        Sheet {
+            if (archimateVersion == null || archimateVersion.isBlank()) archimateVersion = Notation.DEFAULT_VERSION;
+            if (Model.CATALOG_ID.equals(externalId) && nodes != null && links != null) {
+                // Older projects sometimes retained view notes when a view was closed or deleted.
+                var local = new HashSet<String>();
+                for (var node : nodes) if (node != null && Notation.annotation(node.kind())) local.add(node.id());
+                if (!local.isEmpty()) {
+                    int previous;
+                    do {
+                        previous = local.size();
+                        for (var link : links) if (link != null && (local.contains(link.source()) || local.contains(link.target()))) local.add(link.id());
+                    } while (previous != local.size());
+                    nodes = nodes.stream().filter(n -> !local.contains(n.id())).map(n -> local.contains(n.parent())
+                        ? new Node(n.id(),n.name(),n.documentation(),n.externalId(),n.kind(),n.family(),null,n.x(),n.y(),
+                            n.width(),n.height(),n.presentation(),n.style(),n.concept(),n.details()) : n).toList();
+                    links = links.stream().filter(l -> !local.contains(l.id())).toList();
+                }
+            }
+        }
+    }
     record Property(String key, String value) {}
     record ToolType(String kind, String family) {}
     record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike, String orientation, String horizontal) {}
-    record LineStyle(String color, Double width, String pattern) {}
-    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line) {
+    record LineStyle(String color, Double width, String pattern, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Double opacity) {
+        LineStyle(String color, Double width, String pattern) { this(color, width, pattern, null); }
+    }
+    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind) {
+        Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line) {
+            this(label, properties, folder, z, text, description, tools, line, null);
+        }
         Details(String label, List<Property> properties, List<String> folder, Integer z) { this(label,properties,folder,z,null,null,null,null); }
     }
     record Folder(String section, List<String> path) {}
@@ -135,6 +160,7 @@ public class Workbench implements IEditingContextEventHandler {
                     require(before.revision().equals(update.revision()),
                         "The diagram changed in another window. Reload it before saving.");
                     validate(update.sheet());
+                    require(before.archimateVersion().equals(update.sheet().archimateVersion()), "Change the notation version for the entire model.");
                     validateChanges(before, update.sheet());
                     checkNewIds(root, update.sheet());
                     apply(root, update.sheet(), false);
@@ -162,6 +188,7 @@ public class Workbench implements IEditingContextEventHandler {
             "Choose an Archi Sirius model file (version 1).");
         var models = new LinkedHashMap<String, List<EObject>>();
         var names = new HashMap<String, String>();
+        var versions = new HashMap<String,String>();
         var graphs = new ArrayList<>(file.sheets());
         if (file.catalogs() != null) {
             require(file.catalogs().size() <= 100 && file.catalogs().stream().allMatch(s -> s != null && Model.CATALOG_ID.equals(s.externalId())), "Invalid model catalog.");
@@ -169,6 +196,7 @@ public class Workbench implements IEditingContextEventHandler {
         }
         for (var incoming : graphs) {
             validate(incoming);
+            registerVersion(versions, incoming.modelId(), incoming.archimateVersion());
             var sheet = createGraph(incoming);
             apply(sheet, incoming, true);
             var key = Objects.toString(incoming.modelId(), "");
@@ -176,7 +204,10 @@ public class Workbench implements IEditingContextEventHandler {
             var name = incoming.modelName();
             names.putIfAbsent(key, name == null || name.isBlank() ? "Imported model" : checked(name, 500, "model name"));
         }
-        for (var entry : models.entrySet()) addResource(emf, names.get(entry.getKey()), entry.getValue());
+        for (var entry : models.entrySet()) {
+            addResource(emf, names.get(entry.getKey()), entry.getValue());
+            setVersion(entry.getValue().getFirst().eResource(), versions.get(entry.getKey()));
+        }
         return identity.getId(models.firstEntry().getValue().getFirst());
     }
 
@@ -188,6 +219,7 @@ public class Workbench implements IEditingContextEventHandler {
         var byModel = new HashMap<String, EObject>();
         var newModels = new LinkedHashMap<String, List<EObject>>();
         var modelNames = new HashMap<String, String>();
+        var versions = new HashMap<String,String>();
         var ids = new HashSet<String>();
         for (var root : roots) {
             byId.put(identity.getId(root), root);
@@ -228,12 +260,15 @@ public class Workbench implements IEditingContextEventHandler {
             } else {
                 require(!readOnly(root), "This diagram is read-only.");
                 before = snapshot(context, root);
+                require(before.modelId().equals(next.modelId()), "View belongs to another model.");
                 require(before.revision().equals(update.revision()), "The diagram changed in another window. Reload it before saving.");
             }
+            registerVersion(versions, next.modelId(), next.archimateVersion());
             checkNewIds(root, next);
             validateChanges(before, next);
             saves.add(new Save(root, before, next));
         }
+        for (var root : roots) if (versions.containsKey(modelId(root)) && !ids.contains(identity.getId(root))) registerVersion(versions, modelId(root), versionOf(root));
         for (var save : saves) {
             if (save.before() != null && !save.before().modelName().equals(save.next().modelName())) {
                 modelNames.put(save.next().modelId(), checked(save.next().modelName(), 500, "model name"));
@@ -253,7 +288,16 @@ public class Workbench implements IEditingContextEventHandler {
         for (var save : saves) {
             if (save.before() != null) updateConcepts(save.root(), save.before().nodes(), save.next().nodes());
         }
-        for (var root : removals) root.eResource().getContents().remove(root);
+        for (var model : versions.entrySet()) {
+            var owner = byModel.get(model.getKey());
+            if (owner == null) owner = newModels.get(model.getKey()).getFirst();
+            setVersion(owner.eResource(), model.getValue());
+        }
+        for (var root : removals) {
+            var contents = root.eResource().getContents();
+            contents.remove(root);
+            if (contents.size() == 1 && contents.getFirst().eClass() == Model.PROFILE) contents.clear();
+        }
     }
 
     private EObject createGraph(Sheet graph) {
@@ -276,6 +320,30 @@ public class Workbench implements IEditingContextEventHandler {
         return sheet.eResource().getURI().lastSegment();
     }
 
+    private String versionOf(EObject sheet) {
+        return sheet.eResource().getContents().stream().filter(o -> o.eClass() == Model.PROFILE)
+            .map(o -> Model.text(o, "archimateVersion")).findFirst().orElse(Notation.DEFAULT_VERSION);
+    }
+
+    private void setVersion(Resource resource, String version) {
+        var contents = resource.getContents();
+        var profile = contents.stream().filter(o -> o.eClass() == Model.PROFILE).findFirst().orElse(null);
+        if (Notation.DEFAULT_VERSION.equals(version)) {
+            if (profile != null) contents.remove(profile);
+        } else {
+            if (profile == null) {
+                profile = Model.PACKAGE.getEFactoryInstance().create(Model.PROFILE);
+                contents.add(profile);
+            }
+            if (!version.equals(Model.text(profile, "archimateVersion"))) Model.set(profile, "archimateVersion", version);
+        }
+    }
+
+    private void registerVersion(Map<String,String> versions, String model, String version) {
+        var existing = versions.putIfAbsent(Objects.toString(model, ""), version);
+        require(existing == null || existing.equals(version), "All views in a model must use the same ArchiMate version. Reload the model before saving.");
+    }
+
     private String modelName(EObject sheet) {
         return sheet.eResource().eAdapters().stream().filter(ResourceMetadataAdapter.class::isInstance)
             .map(ResourceMetadataAdapter.class::cast).map(ResourceMetadataAdapter::getName).findFirst().orElse("Model");
@@ -293,14 +361,15 @@ public class Workbench implements IEditingContextEventHandler {
             ? legacyBounds(context, id) : Map.<String, Bounds>of();
         var nodes = children.stream().map(node -> {
             var nodeId = identity.getId(node);
+            var local = Notation.annotation(Model.text(node, "kind"));
             var mode = Model.text(node, "presentation");
             var bounds = storedBounds(node);
             if (bounds == null) bounds = legacy.get(nodeId);
             return new Node(nodeId, Model.text(node, "name"), Model.text(node, "documentation"), Model.text(node, "externalId"),
-                Model.text(node, "kind"), Model.text(node, "family"), referenceId(node, "parent"),
+                Model.text(node, "kind"), local ? "annotation" : Model.text(node, "family"), referenceId(node, "parent"),
                 bounds == null ? null : bounds.x(), bounds == null ? null : bounds.y(),
                 bounds == null ? null : bounds.width(), bounds == null ? null : bounds.height(), mode,
-                readJson(node, "style", Style.class), concept(node), readJson(node, "details", Details.class));
+                readJson(node, "style", Style.class), local ? nodeId : concept(node), readJson(node, "details", Details.class));
         }).toList();
         var links = Model.children(root, "relationships").stream()
             .filter(link -> endpointId(link, "source") != null && endpointId(link, "target") != null)
@@ -314,10 +383,10 @@ public class Workbench implements IEditingContextEventHandler {
         var folders = folderValue.isEmpty() ? List.<Folder>of() : Arrays.asList(json.readValue(folderValue, Folder[].class));
         var details = readJson(root, "details", Details.class);
         var snapshot = new Sheet(id, Model.text(root, "name"), Model.text(root, "documentation"), Model.text(root, "externalId"),
-            readOnly(root), appearance, nodes, links, "", modelId(root), modelName(root), details, folders);
+            readOnly(root), appearance, nodes, links, "", modelId(root), modelName(root), details, folders, versionOf(root));
         String revision = UUID.nameUUIDFromBytes(snapshot.toString().getBytes(StandardCharsets.UTF_8)).toString();
         return new Sheet(snapshot.id(), snapshot.name(), snapshot.documentation(), snapshot.externalId(),
-            snapshot.readOnly(), appearance, nodes, links, revision, snapshot.modelId(), snapshot.modelName(), details, folders);
+            snapshot.readOnly(), appearance, nodes, links, revision, snapshot.modelId(), snapshot.modelName(), details, folders, snapshot.archimateVersion());
     }
 
     private <T> T readJson(EObject object, String key, Class<T> type) {
@@ -338,7 +407,7 @@ public class Workbench implements IEditingContextEventHandler {
         var updates = new HashMap<String, Node>();
         for (var node : newNodes) {
             var old = oldById.get(node.id());
-            if (old != null && (!node.name().equals(old.name()) || !node.documentation().equals(old.documentation())
+            if (!Notation.annotation(node.kind()) && old != null && (!node.name().equals(old.name()) || !node.documentation().equals(old.documentation())
                     || !conceptDetails(node.details()).equals(conceptDetails(old.details())) || !sameKind(old, node))) {
                 updates.put(node.concept() == null ? old.concept() : node.concept(), node);
             }
@@ -355,7 +424,7 @@ public class Workbench implements IEditingContextEventHandler {
                     Model.set(node, "family", updated.family());
                     var local = readJson(node, "details", Details.class);
                     var semantic = conceptDetails(updated.details());
-                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line()));
+                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line(), updated.details() == null ? null : updated.details().legacyKind()));
                 }
             }
         }
@@ -414,6 +483,7 @@ public class Workbench implements IEditingContextEventHandler {
         require(sheet != null && !checked(sheet.name(), 250, "diagram name").isBlank(), "Enter a diagram name.");
         checked(sheet.documentation(), 100000, "diagram description");
         checked(sheet.externalId(), 500, "diagram identifier");
+        require(Notation.PROFILES.containsKey(sheet.archimateVersion()), "Unknown ArchiMate version.");
         validateDetails(sheet.details());
         if (sheet.folders() != null) for (var folder : sheet.folders()) {
             require(folder != null && folder.section() != null && Set.of("views", "archimate", "bpmn", "sequence", "free").contains(folder.section()),
@@ -434,8 +504,8 @@ public class Workbench implements IEditingContextEventHandler {
             checked(node.name(), 100000, "element name");
             checked(node.documentation(), 100000, "element description");
             checked(node.externalId(), 500, "element identifier");
-            require(Notation.GROUPS.stream().anyMatch(group -> group.key().equals(node.family()))
-                && !checked(node.kind(), 120, "element type").isBlank(), "Invalid element type.");
+            require(Notation.supports(sheet.archimateVersion(), node.family(), node.kind()),
+                "Element type " + node.kind() + " is unavailable in this model’s notation profile.");
             require(node.presentation() != null && Set.of("", "classic", "symbol").contains(node.presentation()), "Invalid element appearance.");
             if (node.concept() != null) checked(node.concept(), 500, "concept identifier");
             validateStyle(node.style());
@@ -498,11 +568,11 @@ public class Workbench implements IEditingContextEventHandler {
         if (details.modelDescription() != null) checked(details.modelDescription(), 100000, "model description");
         if (details.recentTypes() != null) {
             require(details.recentTypes().size() <= 48 && details.recentTypes().stream().allMatch(tool ->
-                tool != null && tool.kind() != null && Notation.GROUPS.stream().anyMatch(group ->
-                    group.key().equals(tool.family()) && group.types().contains(tool.kind()))), "Invalid recent element type.");
+                tool != null && tool.kind() != null && Notation.PROFILES.keySet().stream().anyMatch(version -> Notation.supports(version, tool.family(), tool.kind()))), "Invalid recent element type.");
         }
         var line = details.line();
         if (line != null) {
+            require(line.opacity() == null || line.opacity() >= 0 && line.opacity() <= 1, "Invalid opacity.");
             require(color(line.color()), "Invalid line color.");
             require(line.width() == null || line.width() >= 0.5 && line.width() <= 12, "Line width must be between 0.5 and 12.");
             require(line.pattern() == null || Set.of("solid", "dashed", "dotted").contains(line.pattern()), "Invalid line pattern.");
@@ -538,9 +608,9 @@ public class Workbench implements IEditingContextEventHandler {
             var source = nodes.get(link.source());
             var target = nodes.get(link.target());
             var old = oldLinks.get(link.id());
-            if (old != null && old.kind().equals(link.kind()) && old.source().equals(link.source()) && old.target().equals(link.target())
+            if (old != null && before.archimateVersion().equals(next.archimateVersion()) && old.kind().equals(link.kind()) && old.source().equals(link.source()) && old.target().equals(link.target())
                     && sameKind(oldNodes.get(link.source()), source) && sameKind(oldNodes.get(link.target()), target)) continue;
-            require(rules.allowed(source, target, nodes).contains(link.kind()), "Relationship type is not permitted for these endpoints.");
+            require(rules.allowed(source, target, nodes, next.archimateVersion()).contains(link.kind()), "Relationship type is not permitted for these endpoints.");
         }
     }
 

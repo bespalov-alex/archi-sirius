@@ -11,12 +11,12 @@ Use the **Project** menu to browse or create documents in Solutions, ADR or Stan
 ## Author, issue and export
 
 1. Select **New document**. Enter a title, owner and status. Switch between **WYSIWYG** and **Markdown** below the editor. Both modes edit the same body.
-2. Choose **Insert diagram**, a view, its stage and a caption. Inserting a figure saves the document and image. A portable project file carries the image.
+2. Choose **Insert diagram**, a view, its stage and a caption. Inserting a figure saves the document and image. The project folder carries the figure in `documents/assets/`.
 3. Choose **Generate scope**. Select views, additional model objects and catalog systems, then **Review scope**. Classify each object, record the rationale and an acceptance criterion, and insert the tables. Regeneration replaces the block between the generated inventory headings. Keep original commentary outside this block. Scope classifications survive refresh.
 4. Choose **Cite document** to reference a draft or issued revision and optionally a specific standard rule. Use an ADR for an exception request. Set the decision status and review date. The referenced document lists its callers.
 5. **Save draft** persists the source. **Issue revision** captures the current linked diagrams and the document contents, including reviewed tables. Regenerate inventories before issue if model changes affect scope. Use the DOCX and PDF buttons beside a revision to export that edition after later edits. Main export buttons export the current draft.
 
-DOCX stores text and native Word tables, with PNG figures. PDF embeds the figures and repeats table headers. Both exports run on the local client. A desktop can export offline from a transferred project file.
+DOCX stores text and native Word tables, with PNG figures. PDF embeds the figures and repeats table headers. Both exports run on the local client. A desktop can export offline from a transferred project folder.
 
 ## System catalogs
 
@@ -30,4 +30,22 @@ Use **View → System catalog toolbox** to browse or drag a record onto a view. 
 
 The desktop includes its own Sirius Web server and PostgreSQL. A shared installation uses the same application and database from multiple browser sessions. View saves check diagram revisions, document saves check the project document collection revision and record edits check their catalog revision. A conflicting edit is rejected. Refresh before editing a newer revision.
 
-**File → Save project file as…** saves a portable snapshot. **Open project file…** opens a copy or offers synchronization when the source project exists. Conflicting revisions require review.
+**File → Save project file as…** saves the project manifest and its contents. A typical folder looks like this.
+
+```text
+Project.archiproject
+models/
+  Order Management/
+    Model.archisirius
+documents/
+  Solutions/Order Intake.json
+  ADR/Message Delivery.json
+  Standards & Guidelines/Event Contracts.json
+  assets/<figure-id>.json
+```
+
+The version 3 manifest lists the name, ID, role and relative path of each model, document and figure. Document JSON contains Markdown, revision history, references and catalog snapshots. Each version 2 model file stores its notation profile, semantic objects, diagram occurrences and local annotations. Paths use filesystem-safe names. Models or documents with colliding names receive distinct paths and retain their IDs.
+
+On macOS, open the manifest. In a browser, choose the project folder or its downloaded ZIP. Browsers with writable directory access can save directly to the folder. **Save changes** updates the database and the file location attached during this session. Opening a ZIP, a legacy bundle, a read-only folder upload or an explicit separate copy creates a database working copy. Use **Save project file as…** to choose its file destination.
+
+Only manifest entries appear in a restored project. Opening an incomplete folder lists the missing paths and restores the available content in a separate project. Saving the partial copy retains the missing references. Synchronization with the source database is available for complete projects and checks base revisions. Legacy single-file projects and models remain readable.

@@ -19,15 +19,15 @@ const colors = {
   sequence: ['#cbdcff', '#405d9d'], free: ['#edf2fb', '#5c6f8d']
 };
 const labels = {
-  strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology and physical',
+  common: 'Common', annotation:'Diagram annotations', strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology and physical',
   motivation: 'Motivation', migration: 'Implementation and migration', other: 'Other elements',
   activity: 'Activities', event: 'Events', gateway: 'Gateways', participant: 'Participants and data', sequence: 'Participants and fragments', free: 'Free shapes'
 };
 export const title = value => String(value ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 export const isBpmn = family => ['activity', 'event', 'gateway', 'participant'].includes(family);
-export const notation = family => ['sequence', 'free'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
+export const notation = family => family === 'annotation' ? 'free' : ['sequence', 'free'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
 export const familyLabel = family => labels[family] ?? family;
-export const tone = (family, kind) => kind==='Note'?['#ffffff','#000000']:['Pool','BlackBoxPool','Lane','Grouping'].includes(kind) ? ['#ffffff','#657588'] : colors[family] ?? colors.other;
+export const tone = (family, kind) => (kind==='Note'||kind==='VisualGroup')?['#ffffff','#000000']:['Pool','BlackBoxPool','Lane','Grouping'].includes(kind) ? ['#ffffff','#657588'] : colors[family] ?? colors.other;
 
 const paths = {
   actor: 'M12 8v6m-5-4h10m-5 4-4 6m4-6 4 6M15 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
@@ -94,7 +94,7 @@ export function glyph(kind, family) {
   const path = data => drawing.append(svg('path', { d: data }));
   const circle = (radius, fill = 'none', width = 1.55) =>
     drawing.append(svg('circle', { cx: 12, cy: 12, r: radius, fill, 'stroke-width': width }));
-  if (family === 'free') {
+  if (notation(family) === 'free') {
     if (kind === 'Text') {
       path('M5 7V5h14v2m-7-2v14m-3 0h6');
     } else {

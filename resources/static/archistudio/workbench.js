@@ -1,10 +1,12 @@
+import {profileFor, typeFamily, migrationChoices, convertProfile} from './model-profiles.js';
+import {projectDirectory,readDirectory,validateManifest,writeDirectory,readDirectoryFile} from './project-directory.js';
 import {remapDocuments,digest,sheetContent} from './project-file.js';
 import {openCatalog} from './catalogs.js';
 import {openDocuments,sections,draftEditors} from './documents.js';
 import {library} from './library-ui.js';
 import {systemRef} from './inventories.js';
 import {setGridStep, defaultGridStep} from './lattice.js';
-import {addModelRelationships,isInventory as isCatalog,preserveInInventory,removalSet,unusedModelObjects} from './model-operations.js';
+import {isAnnotation,semanticItems,diagramOnlyIds,addModelRelationships,isInventory as isCatalog,preserveInInventory,removalSet,unusedModelObjects} from './model-operations.js';
 import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
 import {iconControl} from './icons.js';
 import {setupPanels,togglePanel,showPanel,resetPanels} from './panels.js';
@@ -30,6 +32,7 @@ let saving, toastTimer, submitDialog, clipboard;
 const expandedModels = new Map();
 const layoutSelections=new Map();
 const documentsByProject=new Map();
+const projectLocations=new Map();
 const openedViews = new Map();
 const openProjects = new Set();
 let trackSelection=recall('track-selection')!=='false';
@@ -267,6 +270,7 @@ async function newDiagram(name, model = null, folder = []) {
   const previous = state.sheet?.id ?? null;
   const reference = visibleSheets().find(sheet => sheet.modelId === model);
   const sheet = { id: crypto.randomUUID(), name: model ? name : 'Empty', documentation: '', externalId: '', readOnly: false,
+    archimateVersion: reference?.archimateVersion ?? state.catalog.defaultVersion,
     modelId: model ?? 'draft:' + crypto.randomUUID(), modelName: reference?.modelName ?? name, revision: '',
     appearance: { mode: 'classic', captions: true, grid: true, orthogonal: true, spacing: 44, routing: 'smart' },
     details: { folder }, folders: [], nodes: [], links: [] };
@@ -293,13 +297,17 @@ function visibleSheets() {
 }
 function editableSheet(value) {
   const sheet = normalize(structuredClone(value));
+  for(const n of sheet.nodes)if(isAnnotation(n)){n.family='annotation';n.concept=n.id}
+  if(isCatalog(sheet))Object.assign(sheet,semanticItems(sheet));
+  const ids=new Set(sheet.nodes.map(n=>n.id));
+  for(const n of sheet.nodes)if(n.parent && !ids.has(n.parent))n.parent=null;
   sheet.folders ??= [];
   return sheet;
 }
 function saveIndicator() {
   $('save-status').textContent = state.busy ? 'Loading…' : state.sheet?.readOnly ? 'Read-only'
     : projectDrafts().length ? 'Unsaved changes' : state.sheet ? 'Saved' : '';
-  $('save-changes').disabled = !projectDrafts().length || state.busy;
+  $('save-changes').disabled = state.busy || (!projectDrafts().length && !projectLocations.has(state.project?.id));
   const history = journal();
   $('undo').disabled = !history.past.length || state.busy;
   $('redo').disabled = !history.future.length || state.busy;
@@ -461,7 +469,7 @@ function closeProject() {
     discard.disabled=true;
     try {
       for(const editor of editors)if(editor.dirty())await editor.save();
-      await flushSave();
+      await saveChanges();
       await finish();
     } finally {discard.disabled=false}
   },'Save changes and close');
@@ -502,12 +510,18 @@ window.archiSiriusSave = async () => {
   for (const project of state.projects) {
     if (![...drafts.values()].some(entry => entry.project === project.id)) continue;
     if (state.project?.id !== project.id) await openProject(project);
-    await flushSave();
+    await saveChanges();
   }
   if (original && state.project?.id !== original.id) await openProject(original);
   return drafts.size === 0;
 };
-$('save-changes').onclick = run(flushSave);
+async function saveChanges(){
+  for(const editor of draftEditors.values())if(editor.dirty())await editor.save();
+  const location=projectLocations.get(state.project?.id);
+  if(location)return saveProjectFile(location.mode,location.dir,location.token);
+  return flushSave();
+}
+$('save-changes').onclick = run(saveChanges);
 
 async function openFile(control, format) {
   const file = control.files[0];
@@ -611,7 +625,7 @@ $('save-model').onclick = run(async () => {
   if(!state.sheet && !inspectedModel)return;
   const sheets=modelViews(inspectedTree?.model??state.sheet?.modelId??inspectedModel).map(draftTarget);
   if(!sheets.length)return;
-  const file = { format: 'archi-sirius', version: 1, sheets:sheets.filter(s=>!isCatalog(s)), catalogs:sheets.filter(isCatalog) };
+  const file = { format:'archi-sirius', version:2, models:await archive('pack',sheets) };
   const saved = await saveBundle(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),state.project.id,sheets[0].modelId);
   if(typeof saved==='string') for(const sheet of sheets)remember('path.'+sheet.id,saved);
   if (saved !== false) notice('Model file saved.');
@@ -630,7 +644,7 @@ function renderProjects() {
 }
 const sectionNames = { views: 'Views', archimate: 'ArchiMate', bpmn: 'BPMN', sequence: 'Sequence', free: 'Primitives' };
 const defaultArchimateFolders = {
-  strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology',
+  common:'Common', strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology',
   motivation: 'Motivation', migration: 'Implementation & Migration', other: 'Other'
 };
 const VIEW_DRAG = 'application/x-archisirius-view';
@@ -912,11 +926,12 @@ function renderDiagramList() {
       if(!query && !isCatalog(sheet))insertFolder(trees.views, sheet.details?.folder, view, sheet.id === state.sheet?.id);
       const current=sheet.id===state.sheet?.id?state.sheet:sheet;
       const index=new Map([...current.nodes,...current.links].map(n=>[n.id,n]));
-      for(const link of current.links){
+      const semantic=semanticItems(current);
+      for(const link of semantic.links){
         const id=linkKey(link);
         if(!relationships.has(id)||current===state.sheet)relationships.set(id,{link,index});
       }
-      for (const node of (sheet.id === state.sheet?.id ? state.sheet.nodes : sheet.nodes)) {
+      for (const node of semantic.nodes) {
         if (!concepts.has(node.concept)||current===state.sheet) concepts.set(node.concept, node);
       }
     }
@@ -1159,7 +1174,7 @@ function mergeSelection(model,ids,preferred) {
   const order=[...new Set(ids)];
   if(order.length<2)return;
   const plan=mergeConcepts(sheets,order,preferred,(link,source,target,nodes)=>
-    relationshipChoices(source,target,state.catalog,nodes).some(([kind])=>kind===link.kind));
+    relationshipChoices(source,target,activeProfile(sheets[0]),nodes).some(([kind])=>kind===link.kind));
   const first=plan.flatMap(s=>s.nodes).find(n=>n.concept===order[0]);
   showDialog('Merge duplicate elements?',[
     html('p','Keep “'+first.name+'” and merge '+(order.length-1)+' other element(s) into it across this model. Their relationships, descriptions and custom properties will be retained.')
@@ -1263,6 +1278,37 @@ function renderTreeData(target,area) {
   area.replaceChildren(html('h3',kind.charAt(0).toUpperCase()+kind.slice(1)),...(nameField?[nameField]:[]),...(action?[action]:[]));
 }
 
+function activeProfile(sheet=state.sheet) {
+  return profileFor(state.catalog,sheet?.archimateVersion ?? state.catalog.defaultVersion);
+}
+
+function convertWithReview(sheets, version, apply, exporting=false) {
+  const required=migrationChoices(sheets,state.catalog,version);
+  const controls=[], selections=new Map();
+  for(const [id,{node,options}] of required) {
+    const control=select([['','Choose a type…'],...options.map(k=>[k,title(k)])],'','type-'+id);
+    control.required=true;
+    controls.push(field(node.name+' ('+title(node.kind)+')',control));
+    selections.set(id,control);
+  }
+  const destination=select([['current','Update this model'],['copy','Create an independent model']],'current','conversion-target');
+  const convert=async()=>{
+    const plan=convertProfile(sheets,state.catalog,version,new Map([...selections].map(([id,c])=>[id,c.value])));
+    if(destination.value==='copy'){
+      const name=sheets[0].modelName+' (ArchiMate '+version+')';
+      for(const view of plan)view.modelName=name;
+      const model={format:'archi-sirius',version:2,models:await archive('pack',plan)};
+      return importModel(new File([JSON.stringify(model)],filename(name)+'.archisirius'),'model');
+    }
+    return apply(plan);
+  };
+  if(!sheets.some(s=>s.nodes.length) || exporting && !controls.length) return convert();
+  showDialog(exporting?'Export as ArchiMate '+version:'Change ArchiMate version',
+    [html('p',exporting?'Choose how each element will appear in the exchange file.':
+      'Convert every view in this model to ArchiMate '+version+'. Existing semantic identifiers are preserved.'),...(exporting?[]:[field('Destination',destination)]),...controls],
+    convert,exporting?'Export':'Convert model');
+}
+
 function modelInspector(id){
   inspectedModel=id;updateToolbar();
   const sheets=visibleSheets().filter(s=>s.modelId===id);
@@ -1273,7 +1319,16 @@ function modelInspector(id){
     for(const view of views)view.details={...view.details,modelDescription:notes.value};
     captureDrafts(views,'model-description:'+id)};
   $('visual-properties').replaceChildren(html('p','Select an element or relationship to edit its appearance.',{class:'quiet'}));
-  $('inspector').replaceChildren(html('h3','Model'),treeNameField(first.modelName,name=>setModelName(id,name),sheets.some(s=>s.readOnly)),fileNameField(state.project.id,id),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
+  const current=activeProfile(first).version;
+  const versions=select(Object.keys(state.catalog.profiles).sort().map(v=>[v,'ArchiMate '+v]),current,'archimate-version');
+  versions.disabled=sheets.some(s=>s.readOnly);
+  versions.onchange=run(()=>{
+    const target=versions.value; versions.value=current;
+    return convertWithReview(sheets.map(draftTarget),target,plan=>{
+      cancelTool(); commitModelEdit(id,plan);
+    });
+  });
+  $('inspector').replaceChildren(html('h3','Model'),field('Notation version',versions),treeNameField(first.modelName,name=>setModelName(id,name),sheets.some(s=>s.readOnly)),fileNameField(state.project.id,id),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
 }
 function paletteItem(kind, family, label, handler, className) {
   const item = button(null, handler, { class: className, title: label });
@@ -1292,10 +1347,11 @@ const eventPhases = {
   EndEvent: 'End'
 };
 
-function renderTypeList(list,mode,query,expandedPhases,createItem) {
-  const groups=state.catalog.groups.filter(group=>notation(group.key)===mode);
+function renderTypeList(list,mode,query,expandedPhases,createItem,profile=activeProfile(), scope=null) {
+  const groups=profile.groups.filter(group=>notation(group.key)===mode);
   const visible = [];
   for (const group of groups) {
+    if(scope !== null && (group.key === 'annotation') !== scope) continue;
     const matches = group.types.filter(kind => title(kind).toLowerCase().includes(query) || kind.toLowerCase().includes(query));
     if (!matches.length) continue;
     const details = html('details', null, { open: '' });
@@ -1517,7 +1573,7 @@ function changeTypeButton(node,model){
         },'palette-item');
         item.setAttribute('aria-pressed',String(current));
         return item;
-      });
+      },activeProfile(modelViews(model)[0]),isAnnotation(node));
     }
     tabs.onclick=e=>{
       if(!e.target.dataset.mode || e.target.dataset.mode===mode)return;
@@ -1549,12 +1605,12 @@ function changeEntityType(model,node,{kind,family}) {
       if(current.details?.properties?.some(p=>p.key==='drawio.style')) {
         current.details.properties=current.details.properties.map(p=>p.key==='drawio.style'?{...p,key:'drawio.originalStyle'}:p);
       }
-      if(!sheet.nodes.some(child=>child.parent===current.id))Object.assign(current,measure(family,kind));
+      if(!['archimate','free'].includes(notation(family)) && !sheet.nodes.some(child=>child.parent===current.id))Object.assign(current,measure(family,kind));
       expandContainers(sheet,current.id);
     }
     const endpoints = new Map(sheet.nodes.map(item => [item.id, item]));
     for (const link of sheet.links.filter(link => affected.has(link.source) || affected.has(link.target))) {
-      const compatible = compatibleType(link.kind, relationshipChoices(endpoints.get(link.source), endpoints.get(link.target), state.catalog, sheet.nodes));
+      const compatible = compatibleType(link.kind, relationshipChoices(endpoints.get(link.source), endpoints.get(link.target), activeProfile(sheet), sheet.nodes));
       if (compatible && compatible !== link.kind) {
         link.kind = compatible;
         converted++;
@@ -1705,10 +1761,29 @@ function renderInspector() {
     looks.append(colorField('Text color',style.ink,'#19324f',value=>set('ink',value)),
       colorField('Text background',style.background,'#ffffff',value=>set('background',value)));
   }
+  const setPaint=(items,key,value)=>{
+    for(const item of items)item.details={...item.details,line:{...item.details?.line,[key]:value}};
+    update(key);
+  };
+  if (node || link) {
+    const alpha=input('opacity',Math.round((object.details?.line?.opacity??1)*100),'range');
+    Object.assign(alpha,{min:'0',max:'100',step:'1'});
+    const output=html('output',alpha.value+'%');
+    alpha.oninput=()=>{output.textContent=alpha.value+'%';setPaint(selected,'opacity',alpha.valueAsNumber/100)};
+    const row=html('div',null,{class:'opacity-row'});row.append(field('Opacity',alpha),output);looks.append(row);
+  }
+  if (node) {
+    const nodes=selected.filter(item=>item.family);
+    const line=node.details?.line??{};
+    const width=input('outline-width',line.width??1.45,'number');
+    Object.assign(width,{min:'.5',max:'12',step:'any',required:true});
+    width.oninput=()=>{if(width.checkValidity())setPaint(nodes,'width',width.valueAsNumber)};
+    looks.append(colorField('Outline color',line.color,tone(node.family,node.kind)[1],color=>setPaint(nodes,'color',color)),field('Outline width',width));
+  }
   if (link) {
     const line=link.details?.line??{};
     const setLine=(key,value)=>{for(const item of selectedLinks)item.details={...item.details,line:{...item.details?.line,[key]:value}};update()};
-    const width=input('line-width',line.width??1.65,'number');Object.assign(width,{min:'0.5',max:'12',step:'any',required:true});
+    const width=input('line-width',line.width??2,'number');Object.assign(width,{min:'0.5',max:'12',step:'any',required:true});
     width.oninput=()=>{if(width.checkValidity())setLine('width',width.valueAsNumber)};
     const pattern=html('div',null,{class:'symbol-toggle line-pattern',role:'group','aria-label':'Line style'});
     for(const [key,label] of [['','Default'],['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']]){
@@ -1720,10 +1795,12 @@ function renderInspector() {
     looks.append(colorField('Line color',line.color,'#4c6481',v=>setLine('color',v)));
     const pos=input('position',Math.round((link.details?.text?.position??.5)*100),'range');
     pos.oninput=()=>{for(const item of selectedLinks)item.details={...item.details,text:{...item.details?.text,position:Number(pos.value)/100}};update('position')};
-    looks.firstElementChild.after(pattern,field('Line width',width),field('Label position along connector',pos));
+    const row=html('div',null,{class:'connector-metrics'});
+    row.append(field('Line width',width),field('Label position along connector',pos));
+    looks.firstElementChild.after(pattern,row);
     const source = entity(link.source);
     const target = entity(link.target);
-    const choices = relationshipChoices(source, target, state.catalog, state.sheet.nodes);
+    const choices = relationshipChoices(source, target, activeProfile(), state.sheet.nodes);
     if (!choices.some(([kind]) => kind === link.kind)) choices.unshift([link.kind, title(link.kind)]);
     const kind = select(choices, link.kind, 'relation-kind');
     kind.onchange = () => { link.kind = kind.value; update(); };
@@ -1773,7 +1850,7 @@ function renderBlank() {
   if (empty.hidden) return;
   if (!state.sheet) {
     if(!state.project && !state.busy){
-      const actions=[button('New project…',()=>$('new-project').click()),button('Open project file…',()=>$('project-file').click())];
+      const actions=[button('New project…',()=>$('new-project').click()),button('Open project file…',run(pickProject))];
       actions.push(button('Open project from database…',run(chooseStoredProject)));
       empty.replaceChildren(html('h1','No project open'),...actions);return;
     }
@@ -1841,7 +1918,7 @@ function zoomBy(factor, atX = canvas.clientWidth / 2, atY = canvas.clientHeight 
 }
 $('fit').onclick = ()=>fit();
 $('fit-width').onclick=()=>fit(true);
-$('note').onclick=()=>{if(canEdit()){state.tool={kind:'Note',family:'free'};updateToolbar()}};
+$('note').onclick=()=>{if(canEdit()){state.tool={kind:'Note',family:'annotation'};updateToolbar()}};
 $('zoom-in').onclick = () => zoomBy(1.2);
 $('zoom-out').onclick = () => zoomBy(1 / 1.2);
 new ResizeObserver(renderCanvas).observe(canvas);
@@ -1871,8 +1948,9 @@ function modelPoint(event) {
   return { x: state.camera.x + (event.clientX - box.left) / state.camera.zoom,
     y: state.camera.y + (event.clientY - box.top) / state.camera.zoom };
 }
-function cancelTool() { state.tool = null; state.linkFrom = null; state.hover = null; }
+function cancelTool() { requestedLinkType=''; state.tool = null; state.linkFrom = null; state.hover = null; }
 function addNode(tool, position, free = false, target = null, batch = false) {
+  if(!activeProfile().groups.some(g=>g.key===tool.family && g.types.includes(tool.kind))) throw new Error('This type is unavailable in the active model.');
   const size = measure(tool.family, tool.kind);
   const id = crypto.randomUUID();
   const node = { id, name: title(tool.kind), documentation: '', externalId: '',
@@ -1911,7 +1989,7 @@ function relationshipIndex(){
   const index=new Map();
   for(const view of [state.sheet,...modelViews(state.sheet.modelId).filter(v=>v.id!==state.sheet.id)]){
     const items=new Map([...view.nodes,...view.links].map(item=>[item.id,endpointIdentity(item)]));
-    for(const link of view.links){
+    for(const link of semanticItems(view).links){
       const key=JSON.stringify([link.kind,items.get(link.source),items.get(link.target)]);
       if(!index.has(key))index.set(key,new Map());
       const byId=index.get(key);
@@ -1933,6 +2011,9 @@ function placeRelationship(from,to,kind,existing,nested=false){
     if(existing.details)link.details={properties:structuredClone(existing.details.properties),folder:structuredClone(existing.details.folder)};
   }
   state.sheet.links.push(link);
+  remember(recentLinkKey(),JSON.stringify([kind,...recentLinks().filter(k=>k!==kind)].slice(0,12)));
+  requestedLinkType='';
+  renderTools();
   return {link,added:true};
 }
 function connectNodes(source, target, anchor = null, drop = null, free = false) {
@@ -1969,7 +2050,7 @@ function selectedRoots() {
   });
 }
 
-let lastNestType='';
+let requestedLinkType='';
 function relationshipIcon(kind) {
   const icon=svg('svg',{viewBox:'0 0 30 20',width:26,height:20,'aria-hidden':'true',stroke:'currentColor',fill:'none','stroke-width':1.5});
   if(!kind){icon.append(svg('path',{d:'M2 2h25v16H2zM7 7h11v7H7z'}));return icon}
@@ -2011,7 +2092,7 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
     explain.textContent=value?a+' '+(verbs[value]??('connects via '+title(value)+' to'))+' '+b+'.':names+' will be placed inside '+container+'.';
   }
   function refresh(){
-    const lists=nodes.map(n=>relationshipChoices(...(direction.value==='out'?[parent,n]:[n,parent]),state.catalog,state.sheet.nodes));
+    const lists=nodes.map(n=>relationshipChoices(...(direction.value==='out'?[parent,n]:[n,parent]),activeProfile(),state.sheet.nodes));
     const common=lists[0].filter(([k])=>lists.every(l=>l.some(([v])=>v===k)));
     if(nesting)common.unshift(['','Visual nesting only']);
     types.replaceChildren(kind);
@@ -2026,7 +2107,8 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
       }
       b.append(relationshipIcon(k),html('span',label));types.append(b)}
     for(const b of buttons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.direction===direction.value));
-    const wanted=nesting?lastNestType:kind.value;selectKind(common.some(([k])=>k===wanted)?wanted:common[0]?.[0]??'');
+    const recent=recentLinks();
+    const wanted=kind.value || requestedLinkType || (nesting ? (recall(recentLinkKey()+'.nest')??'') : recent.find(k=>common.some(([v])=>v===k)));selectKind(common.some(([k])=>k===wanted)?wanted:common[0]?.[0]??'');
   }
   buttons.append(direction);
   for(const [key,label] of [['out',nesting?'Container → element':'First → second'],['in',nesting?'Element → container':'Second → first']]){
@@ -2067,11 +2149,11 @@ function nest(nodes, parent, dropped) {
     changed();
     renderSelection();
   };
-  if(nodes.every(known)){apply(new Map([['kind','']]));return}
+  if(parent.kind==='VisualGroup' || nodes.every(known)){apply(new Map([['kind','']]));return}
   showDialog('Nest elements', [
     html('p', 'Nest ' + nodes.length + (nodes.length===1?' element':' elements') + ' inside “' + parent.name + '”.', { class: 'quiet' }),
     ...picker.controls
-  ], values=>{lastNestType=picker.kind.value;apply(values)}, 'Nest');
+  ], values=>{remember(recentLinkKey()+'.nest',picker.kind.value);apply(values)}, 'Nest');
 
 }
 
@@ -2098,7 +2180,7 @@ canvas.ondragover = event => {
 function placeConcepts(data,point,free) {
   const index=new Map(modelViews(data.model).flatMap(s=>s.nodes.map(n=>[n.concept,n])));
   const batch=(data.concepts??[data.concept]).map(id=>index.get(id)).filter(Boolean);
-  if(!batch.length)return;
+  if(!batch.length || batch.some(n=>isAnnotation(n) || !activeProfile().groups.some(g=>g.key===n.family && g.types.includes(n.kind))))return;
   if(batch.length===1){
     const tool=placement(batch[0],data.model);
     addNode(tool,point,free,targetContainer([tool],point,new Set()));return;
@@ -2114,7 +2196,7 @@ canvas.ondrop = event => {
   const data = JSON.parse(payload);
   const point = modelPoint(event);
   if(data.concept && data.model){placeConcepts(data,point,event.altKey);return}
-  const group=state.catalog.groups.find(item=>item.key===data.family && item.types.includes(data.kind));
+  const group=activeProfile().groups.find(item=>item.key===data.family && item.types.includes(data.kind));
   if(!group)return;
   const tool={kind:data.kind,family:group.key};
   addNode(tool,point,event.altKey,targetContainer([tool],point,new Set()));
@@ -2307,7 +2389,7 @@ canvas.onpointermove = event => {
       drag.pointerPosition = { x: snap(point.x, event.altKey), y: snap(point.y, event.altKey) };
       drag.free = event.altKey;
       const hovered=connectionTarget(event);
-      drag.invalid=hovered && !relationshipChoices(drag.node,hovered,state.catalog,state.sheet.nodes).length;
+      drag.invalid=hovered && !relationshipChoices(drag.node,hovered,activeProfile(),state.sheet.nodes).length;
       state.hover=hovered && !drag.invalid ? hovered.id : null;
       if(state.hover && hovered.family)drag.pointerPosition=sidePoint(hovered,nearestSide(hovered,point,event.altKey));
       canvas.classList.toggle('invalid-target',!!drag.invalid);
@@ -2374,7 +2456,7 @@ function finishPointer(event, cancelled) {
   else if (drag.type === 'connect') {
     canvas.classList.remove('invalid-target');
     const target=connectionTarget(event);
-    if(drag.moved && !cancelled && target && relationshipChoices(drag.node,target,state.catalog,state.sheet.nodes).length){
+    if(drag.moved && !cancelled && target && relationshipChoices(drag.node,target,activeProfile(),state.sheet.nodes).length){
       cancelTool();
       connectNodes(drag.node,target,drag.anchor,modelPoint(event),event.altKey);
     }
@@ -2609,7 +2691,7 @@ function groupSelection() {
   const frame = bounds(nodes);
   const id = crypto.randomUUID();
   const sameParent = nodes.every(node => node.parent === nodes[0].parent);
-  const node = { id, name: 'Group', documentation: '', externalId: '', concept: id, kind: 'Grouping', family: 'other',
+  const node = { id, name: 'Group', documentation: '', externalId: '', concept: id, kind: 'Grouping', family: typeFamily(activeProfile(),'Grouping','archimate'),
     parent: sameParent ? nodes[0].parent : null, x: snap(frame.x - 22, false), y: snap(frame.y - 44, false),
     width: frame.width + 44, height: frame.height + 63, style: null, presentation: '', details: { z: 0 } };
   state.sheet.nodes.push(node);
@@ -2715,7 +2797,7 @@ canvas.oncontextmenu = event => {
   const menu = $('context-menu');
   const entries = [];
   const selectedNodes=[...selection].map(entity).filter(n=>n?.family);
-  const selectedConcepts=[...new Set(selectedNodes.map(n=>n.concept))];
+  const selectedConcepts=[...new Set(selectedNodes.filter(n=>!isAnnotation(n)).map(n=>n.concept))];
   if (object) entries.push(contextAction('Rename', () => renameOnCanvas(object), !edit));
   if (nodes.length) {
     if(entries.length)entries.push(html('hr'));
@@ -2742,7 +2824,8 @@ canvas.oncontextmenu = event => {
       ]));
   }
   if(link && !nodes.length){
-    const keys=[...new Set([...selection].map(entity).filter(Boolean).map(linkKey))];
+    const local=diagramOnlyIds(state.sheet);
+    const keys=[...new Set([...selection].filter(id=>!local.has(id)).map(entity).filter(Boolean).map(linkKey))];
     entries.push(contextAction('Merge duplicates…',()=>mergeRelationships(state.sheet.modelId,keys),!edit || keys.length<2));
   }
   if (link) entries.push(html('hr'),contextAction('Connect to object', () => $('connect').click(), !edit),
@@ -2792,10 +2875,12 @@ function parseClipboard(raw) {
 function pasteNodes(data,reference=true) {
   if (!canEdit() || !data) return;
   if(reference && data.model!==state.sheet.modelId)throw new Error('References must belong to the current model.');
+  if(data.nodes.some(n=>!typeFamily(activeProfile(),n.kind,notation(n.family))))throw new Error('The clipboard contains a type unavailable in this model.');
+  const local=diagramOnlyIds(data);
   if(reference){
     const canonical=new Map(modelViews(state.sheet.modelId).flatMap(s=>s.nodes.map(n=>[n.concept,n])));
-    if(data.nodes.some(n=>!canonical.has(n.concept)))throw new Error('A copied element no longer exists in this model.');
-    data={...data,nodes:data.nodes.map(n=>{const item=canonical.get(n.concept);return {...n,kind:item.kind,family:item.family,name:item.name,documentation:item.documentation,
+    if(data.nodes.some(n=>!isAnnotation(n) && !canonical.has(n.concept)))throw new Error('A copied element no longer exists in this model.');
+    data={...data,nodes:data.nodes.map(n=>{if(isAnnotation(n))return n;const item=canonical.get(n.concept);return {...n,kind:item.kind,family:item.family,name:item.name,documentation:item.documentation,
       details:{...n.details,folder:item.details?.folder,properties:item.details?.properties}}})};
   }
   const from = bounds(data.nodes);
@@ -2811,7 +2896,8 @@ function pasteNodes(data,reference=true) {
     const node = structuredClone(origin);
     node.id = ids.get(origin.id);
     node.parent = ids.get(origin.parent) ?? null;
-    if(!reference){
+    if(isAnnotation(node)){node.concept=node.id;node.externalId='';node.family='annotation'}
+    else if(!reference){
       const original = origin.concept ?? origin.id;
       if (!concepts.has(original)) concepts.set(original, node.id);
       node.concept = concepts.get(original);
@@ -2826,8 +2912,8 @@ function pasteNodes(data,reference=true) {
     if (!origin || !ids.has(origin.source) || !ids.has(origin.target)) continue;
     const link = structuredClone(origin);
     const copyId=crypto.randomUUID();
-    Object.assign(link, { id: copyId, externalId:reference?(origin.externalId||origin.id):'', source: ids.get(origin.source), target: ids.get(origin.target) });
-    const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), state.catalog, state.sheet.nodes));
+    Object.assign(link, { id: copyId, externalId:reference && !local.has(origin.id)?(origin.externalId||origin.id):'', source: ids.get(origin.source), target: ids.get(origin.target) });
+    const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), activeProfile(), state.sheet.nodes));
     if (!kind) continue;
     link.kind = kind;
     for (const point of link.route?.points ?? []) { point.x += shift.x; point.y += shift.y; }
@@ -2926,7 +3012,7 @@ function applyArrangement(command) {
     changed();renderSelection();return;
   }
   if (!canEdit()) return;
-  if (arrange(state.sheet, selection, command, state.catalog.groups.map(group => group.key))) {
+  if (arrange(state.sheet, selection, command, activeProfile().groups.map(group => group.key))) {
     if(['grid','flow','sequence','layers','layers-compact','layers-columns','layers-aligned','layers-connected'].includes(command)){
       state.sheet.appearance.layout=command;
       layoutSelections.set(state.sheet.id,new Set(selection));
@@ -2955,7 +3041,7 @@ function viewSettings(sheet) {
     if (state.sheet !== sheet || !canEdit() || !target.checkValidity()) return;
     if (target === spacing) {
       appearance.spacing = spacing.valueAsNumber;
-      if (appearance.layout) arrange(sheet, layoutSelections.get(sheet.id) ?? new Set(), appearance.layout, state.catalog.groups.map(g=>g.key));
+      if (appearance.layout) arrange(sheet, layoutSelections.get(sheet.id) ?? new Set(), appearance.layout, activeProfile().groups.map(g=>g.key));
     } else if (target === interval) {
       appearance.gridStep = interval.valueAsNumber;
       setGridStep(appearance.gridStep);
@@ -2987,12 +3073,16 @@ function pick(title, options, initial, action) {
 }
 function exportView(format) {
   const exporters={sequence:[sequenceText,'txt'],archimate:[archimateXML,'xml'],drawio:[drawioXML,'drawio']};
-  const sheets=modelSheets().filter(s=>!isCatalog(s)).filter(s=>format==='drawio'||s.nodes.some(n=>notation(n.family)===format));
+  const sheets=modelSheets().filter(s=>!isCatalog(s)).filter(s=>format==='drawio'||s.nodes.some(n=>notation(n.family)===format || format==='archimate' && isAnnotation(n)));
   const preferred=sheets.find(s=>s.id===state.sheet?.id)??sheets[0];
   pick('Export view',sheets.map(s=>[s.id,s.name]),preferred?.id,async id=>{
     const sheet=sheets.find(s=>s.id===id);
     const [convert,extension]=exporters[format];
-    await saveFile(new Blob([convert(sheet)],{type:format==='sequence'?'text/plain':'application/xml'}),filename(sheet.name)+'.'+extension);
+    const write=view=>saveFile(new Blob([convert(view)],{type:format==='sequence'?'text/plain':'application/xml'}),filename(view.name)+'.'+extension);
+    if(format==='archimate' && activeProfile(sheet).version!==state.catalog.defaultVersion){
+      // The view chooser closes after its submit handler returns.
+      setTimeout(run(()=>convertWithReview([sheet],state.catalog.defaultVersion,views=>write(views[0]),true)),0);
+    }else await write(sheet);
   });
 }
 $('sequence-file').onchange=run(async e=>{
@@ -3020,8 +3110,9 @@ window.studioCommand=run(async command=>{
     document.execCommand(command==='all'?'selectAll':command);return;
   }
   if(command==='close-project')return closeProject();
-  if(command==='save-changes'&&draftEditors.size){for(const editor of draftEditors.values())if(editor.dirty())await editor.save();return}
+  if(command==='save-changes'&&draftEditors.size)return saveChanges();
   if(document.querySelector('dialog[open]') || state.busy)return;
+  if(command==='save-changes')return saveChanges();
   if(command==='settings')return openSettings();
   if(command==='catalogs')return openCatalog(libraryApi);
   if(command==='appearance' && state.sheet){
@@ -3031,7 +3122,8 @@ window.studioCommand=run(async command=>{
     return;
   }
   if(command.startsWith('documents-'))return openDocuments(libraryApi,sections[Number(command.slice(10))]);
-  if(command==='save-project')return saveProjectFile();
+  if(command==='project-file')return pickProject();
+  if(command==='save-project')return chooseProjectDestination();
   if(command==='panel-systems'&&document.querySelector('section.systems').hidden)await systemPanel();
   if(command.startsWith('panel-')) return togglePanel(command.slice(6));
   if(command.endsWith('-export')) return exportView(command.split('-')[0]);
@@ -3093,25 +3185,93 @@ canvas.addEventListener('drop',run(async event=>{
   if(record){event.preventDefault();event.stopImmediatePropagation();libraryApi.place(JSON.parse(record),modelPoint(event))}
 }),true);
 canvas.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes('application/x-studio-system'))event.preventDefault()});
-async function saveProjectFile(){
-  if(!state.project)throw new Error('Open a project first.');
-  await flushSave();
-  const entry=await library('documents/'+state.project.id);
-  const transport=entry.data.transport,project=transport?.project??state.project.id;
-  const models=transport?.models??{};
-  const documents=remapDocuments(entry.data,state.project.id,project,models);
-  const sheets=allProjectViews().map(s=>({...s,modelId:models[s.modelId]??s.modelId}));
-  const base=transport?.base??{sheets:Object.fromEntries(await Promise.all(sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:await digest(documents)};
-  const bundle={format:'archi-sirius-project',version:1,project,name:state.project.name,sheets,documents:{revision:entry.revision,data:documents},base};
-  await saveBundle(new Blob([JSON.stringify(bundle)],{type:'application/json'}),state.project.id);
+function archive(operation,data){
+  return request('/api/archistudio/archive/'+operation,{method:'POST',body:JSON.stringify(data)});
 }
+function chooseProjectDestination(){
+  if(!state.project)throw new Error('Open a project first.');
+  if(window.webkit?.messageHandlers?.projectDirectory)return saveProjectFile();
+  if(!window.showDirectoryPicker)return saveProjectFile('zip');
+  showDialog('Save project',[field('Destination',select([['folder','Project folder'],['zip','Download project folder as ZIP']],'folder','destination'))],async values=>{
+    const mode=values.get('destination');
+    const dir=mode==='folder'?await window.showDirectoryPicker({mode:'readwrite'}):null;
+    await saveProjectFile(mode,dir);
+  });
+}
+function pickProject(){
+  const native=window.webkit?.messageHandlers?.projectDirectory;
+  if(native)return native.postMessage({action:'open'}).then(async result=>{
+    if(!result)return;
+    const manifest=JSON.parse(result.manifest);
+    await restoreProject(manifest.version===3?await readDirectory(manifest,path=>result.files[path]):manifest,result.name,manifest.version===3?{mode:'native',token:result.token}:null);
+  });
+  showDialog('Open project',[field('Source',select([['folder','Project folder'],['file','ZIP or legacy project file']],'folder','source'))],values=>{
+    if(values.get('source')==='folder' && window.showDirectoryPicker){
+      window.showDirectoryPicker({mode:'read'}).then(async dir=>{
+        const names=[];
+        for await(const [name,item] of dir)if(item.kind==='file'&&name.endsWith('.archiproject'))names.push(name);
+        if(names.length!==1)throw new Error('Choose a folder containing one .archiproject manifest.');
+        const name=names[0],manifest=JSON.parse(await readDirectoryFile(dir,name));
+        await restoreProject(manifest.version===3?await readDirectory(manifest,path=>readDirectoryFile(dir,path)):manifest,name,manifest.version===3?{mode:'folder',dir}:null);
+      }).catch(error=>{if(error.name!=='AbortError')fail(error)});
+    }else $(values.get('source')==='folder'?'project-folder':'project-file').click();
+  },'Choose');
+}
+async function saveProjectFile(mode,dir,token){
+  if(dir?.requestPermission && await dir.requestPermission({mode:'readwrite'})!=='granted')throw new Error('Write access to the project folder is required. Choose Save project file as… to save a copy.');
+  if(!state.project)throw new Error('Open a project first.');
+  const owner=state.project;
+  await flushSave();
+  if(state.project?.id!==owner.id)throw new Error('The active project changed during save.');
+  const views=structuredClone(allProjectViews());
+  const entry=await library('documents/'+owner.id);
+  const transport=entry.data.transport,project=transport?.project??owner.id;
+  const models=transport?.models??{};
+  const documents=remapDocuments(entry.data,owner.id,project,models);
+  const modelFiles=Object.fromEntries(views.map(s=>[models[s.modelId]??s.modelId,bundleFilename(owner.id,s.modelId)]));
+  const sheets=views.map(s=>({...s,modelId:models[s.modelId]??s.modelId}));
+  const base=transport?.base??{sheets:Object.fromEntries(await Promise.all(sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:await digest(documents)};
+  const bundle=projectDirectory({project,name:owner.name,models:await archive('pack',sheets),documents:{revision:entry.revision,data:documents},base},transport?.missing,modelFiles);
+  const name=bundleFilename(owner.id);
+  if(mode==='folder'){await writeDirectory(dir,name,bundle.manifest,bundle.files);projectLocations.set(owner.id,{mode,dir})}
+  else if(mode==='zip'){
+    const {zipProject}=await import('./vendor/project-zip.js');
+    await saveFile(new Blob([zipProject(name,bundle.manifest,bundle.files)],{type:'application/zip'}),name+'.zip');
+  }else{
+    const result=await window.webkit.messageHandlers.projectDirectory.postMessage({action:'save',name,token:token??'',
+      manifest:JSON.stringify(bundle.manifest,null,2),files:JSON.stringify(Object.fromEntries(bundle.files))});
+    if(!result)return;
+    remember(fileNameKey(owner.id),result.name);
+    projectLocations.set(owner.id,{mode:'native',token:result.token});
+  }
+  saveIndicator();notice('Project folder saved.');
+}
+$('project-folder').onchange=run(async event=>{
+  const files=new Map([...event.target.files].map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
+  event.target.value='';
+  const manifests=[...files.keys()].filter(path=>!path.includes('/') && path.endsWith('.archiproject'));
+  if(manifests.length!==1)throw new Error('Choose a folder containing one .archiproject manifest.');
+  const name=manifests[0],manifest=JSON.parse(await files.get(name).text());
+  await restoreProject(manifest.version===3?await readDirectory(manifest,path=>files.get(path)?.text()):manifest,name);
+});
 $('project-file').onchange=run(async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
-  const b=JSON.parse(await file.text());
-  if(b.format!=='archi-sirius-project'||b.version!==1||!Array.isArray(b.sheets)||!b.documents?.data)throw new Error('Choose an Archi Sirius project file.');
+  if(file.name.toLowerCase().endsWith('.zip')){
+    const {openProjectZip}=await import('./vendor/project-zip.js');
+    const zip=openProjectZip(new Uint8Array(await file.arrayBuffer()));
+    validateManifest(zip.manifest);
+    return restoreProject(await readDirectory(zip.manifest,zip.readFiles(zip.manifest.files)),zip.name);
+  }
+  const manifest=JSON.parse(await file.text());
+  if(manifest.version===3)throw new Error('Choose Open project → Project folder to grant access to the files listed in this manifest.');
+  await restoreProject(manifest,file.name);
+});
+async function restoreProject(b,name,location){
+  if(b.format==='archi-sirius-project' && b.version===2 && Array.isArray(b.models))b.sheets=await archive('unpack',b.models);
+  if(b.format!=='archi-sirius-project'||![1,2].includes(b.version)||!Array.isArray(b.sheets)||!b.documents?.data)throw new Error('Choose an Archi Sirius project file.');
   const existing=state.projects.find(p=>p.id===b.project);
   let sync=false;
-  if(existing){
+  if(existing && !b.missing?.length){
     const choice=await new Promise(resolve=>{
       const mode=select([['copy','Open as a separate project'],['sync','Synchronize with '+existing.name]],'copy','mode');
       showDialog('Open project file',[field('Action',mode)],values=>resolve(values.get('mode')),'Open');
@@ -3146,16 +3306,20 @@ $('project-file').onchange=run(async e=>{
     const result=await request(endpoint('/commit'),{method:'POST',body:JSON.stringify({updates,active:null})});state.sheets=result.sheets;
   }
   let data=current.data;
+  const modelIds=Object.fromEntries(b.sheets.map(s=>[s.modelId,state.sheets.find(v=>v.id===s.id)?.modelId]));
+  for(const [id,filename] of Object.entries(b.modelFiles??{}))if(modelIds[id])remember(fileNameKey(state.project.id,modelIds[id]),filename);
   if(applyDocs){
-    const modelIds=Object.fromEntries(b.sheets.map(s=>[s.modelId,state.sheets.find(v=>v.id===s.id)?.modelId]));
     data=remapDocuments(b.documents.data,b.project,state.project.id,modelIds);
-    if(!sync)data.transport={project:b.project,models:Object.fromEntries(Object.entries(modelIds).map(([a,b])=>[b,a])),base:b.base??{sheets:Object.fromEntries(await Promise.all(b.sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:incomingDoc}};
+    if(!sync)data.transport={project:b.project,missing:b.missing??[],models:Object.fromEntries(Object.entries(modelIds).map(([a,b])=>[b,a])),base:b.base??{sheets:Object.fromEntries(await Promise.all(b.sheets.map(async s=>[s.id,await digest(sheetContent(s))]))),documents:incomingDoc}};
     await library(path,{revision:current.revision,data});
   }
-  remember(fileNameKey(state.project.id),file.name);
-  documentsByProject.set(state.project.id,data.documents??[]);chooseSheet(state.sheets.find(s=>!isCatalog(s)));notice('Project opened.');
+  remember(fileNameKey(state.project.id),name);
+  if(location && (!existing || sync) && !b.missing?.length)projectLocations.set(state.project.id,location);
+  documentsByProject.set(state.project.id,data.documents??[]);chooseSheet(state.sheets.find(s=>!isCatalog(s)));if(b.missing?.length){
+    showDialog('Project opened with missing files',[html('p','The available content is open as a separate project. Missing entries are retained when saving.'),html('pre',b.missing.map(ref=>ref.path).join('\n'))],()=>{},'OK');
+  }else notice('Project opened.');
   }finally{state.busy=false;render()}
-});
+}
 
 async function setupMenus(){
   for(const el of document.querySelectorAll('button,input,select,textarea,summary')) {
@@ -3190,7 +3354,7 @@ async function setupMenus(){
   setupPanels();
 }
 function chooseTool(kind, family) {
-  if (!canEdit()) return;
+  if (!canEdit() || !activeProfile().groups.some(g=>g.key===family && g.types.includes(kind))) return;
   state.tool = {kind, family};
   state.linkFrom = null;
   rememberTool(state.tool);
@@ -3209,20 +3373,28 @@ function rememberTool(tool){
   renderTools();
   return entries;
 }
+function recentLinkKey() {
+  return recentToolsKey()+'.relationships.'+activeProfile().version;
+}
+function recentLinks(){
+  if(!state.sheet)return [];
+  try{return JSON.parse(recall(recentLinkKey())) ?? []}catch{return []}
+}
 function readTools(){
   if (!state.sheet) return [];
-  const fallback = state.sheet.details?.recentTypes ?? [];
+  const valid=t=>activeProfile().groups.some(g=>g.key===t.family && g.types.includes(t.kind));
+  const fallback = (state.sheet.details?.recentTypes ?? []).filter(valid);
   try {
     const entries = JSON.parse(recall(recentToolsKey()));
-    if (Array.isArray(entries)) return entries.filter(tool =>
-      state.catalog?.groups.some(g => g.key === tool?.family && g.types.includes(tool.kind))).slice(0,48);
+    if (Array.isArray(entries)) return entries.filter(valid).slice(0,48);
   } catch {}
   return fallback;
 }
 function renderTools(){
   const bar=$('recent-tools');
   const entries=readTools();
-  bar.hidden=!entries.length;
+  const relationships=recentLinks();
+  bar.hidden=!entries.length && !relationships.length;
   bar.replaceChildren();
   for(const mode of ['archimate','bpmn','sequence','free']){
     const group=entries.filter(e=>notation(e.family)===mode);
@@ -3230,13 +3402,18 @@ function renderTools(){
     if(bar.children.length)bar.append(html('span',null,{class:'tool-separator'}));
     for(const {kind,family} of group)bar.append(paletteItem(kind,family,title(kind),()=>chooseTool(kind,family),'recent-kind'));
   }
+  if(relationships.length && entries.length)bar.append(html('span',null,{class:'tool-separator'}));
+  for(const kind of relationships){
+    const b=button(null,()=>{if(!canEdit())return;state.tool='link';requestedLinkType=kind;
+      state.linkFrom=selection.size===1?entity(selection.values().next().value):null;updateToolbar();renderCanvas()},
+      {class:'recent-kind',title:'Connect using '+title(kind),'aria-label':'Connect using '+title(kind)});
+    b.append(relationshipIcon(kind));bar.append(b);
+  }
 }
 
 run(async () => {
-  const [catalog, matrix] = await Promise.all([
-    request('/api/archistudio/catalog'), request('/archistudio/relationships.json'), refreshProjects()
-  ]);
-  state.catalog = { ...catalog, matrix };
+  const [catalog] = await Promise.all([request('/api/archistudio/catalog'), refreshProjects()]);
+  state.catalog = catalog;
   const lastProject=recall('project');
   const storedIds=JSON.parse(recall('open-projects')??'[]');
   for(const id of storedIds)if(state.projects.some(p=>p.id===id))openProjects.add(id);

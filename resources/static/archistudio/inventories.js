@@ -1,3 +1,4 @@
+import {semanticItems} from './model-operations.js';
 const systemKinds=new Set(['ApplicationComponent','ApplicationCollaboration','SystemSoftware','Pool','BlackBoxPool','Lifeline']);
 const flows=new Set(['Flow','MessageFlow','DataAssociation','SynchronousMessage','AsynchronousMessage','ReturnMessage']);
 export function systemRef(node){
@@ -20,7 +21,8 @@ export function collectInventory(views, explicit=[], stages=new Map()){
   }
   for(const s of explicit)mapProcesses(s,'Catalog mapping');
   for(const s of explicit)add('catalog/'+s.catalogId+'/'+s.id,{type:'System',name:s.name,owner:s.owner,status:s.status},'Explicit selection');
-  for(const sheet of views){
+  for(const view of views){
+    const sheet={...view,...semanticItems(view)};
     const nodes=new Map(sheet.nodes.map(n=>[n.id,n])),rows=new Map();
     for(const n of sheet.nodes){
       const ref=systemRef(n);

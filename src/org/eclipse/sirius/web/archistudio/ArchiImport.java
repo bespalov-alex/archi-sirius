@@ -88,6 +88,7 @@ final class ArchiImport {
                     var props = children(entry.definition(),"property").stream().map(p -> new Workbench.Property(p.getAttribute("key"),p.getAttribute("value"))).toList();
                     Model.set(link,"details",JSON.writeValueAsString(new Workbench.Details(label,props,folderPath(entry.definition()),null)));
                 }
+                outline(link, edge);
                 endpoints.put(edge.getAttribute("id"), link);
                 var position = positions.get(sourceId);
                 if (position != null) {
@@ -132,11 +133,15 @@ final class ArchiImport {
             var id = child.getAttribute("id");
             var reference = child.getAttribute("archimateElement");
             var definition = concepts.get(reference);
-            var kind = definition == null ? "Grouping" : type(definition);
+            var kind = definition == null ? switch (type(child)) {
+                case "Note" -> "Note";
+                case "Group", "DiagramModelGroup" -> "VisualGroup";
+                default -> "Grouping";
+            } : type(definition);
             var node = addNode(sheet, definition == null ? child : definition, kind, definition == null ? id : reference);
             if (definition == null && "Note".equals(type(child))) {
                 var content = children(child, "content").stream().findFirst().map(Element::getTextContent).orElse("");
-                if (!content.isBlank()) Model.set(node, "name", content.strip().lines().findFirst().orElse("Note"));
+                Model.set(node, "name", content);
             }
             var bounds = children(child, "bounds").stream().findFirst().orElse(null);
             var x = number(bounds, "x", 0) + (container == null ? 0 : container.x());
@@ -154,6 +159,7 @@ final class ArchiImport {
             };
             var style = new Workbench.Style(color(fill), color(ink), null, null, horizontal, switch(child.getAttribute("textPosition")) { case "1" -> "middle"; case "2" -> "bottom"; default -> "top"; }, null);
             Model.set(node, "style", JSON.writeValueAsString(style));
+            outline(node, child);
             if ("1".equals(child.getAttribute("type"))) Model.set(node, "presentation", "symbol");
             var occurrence = new Occurrence(node, x, y, width, height);
             if (!id.isBlank()) occurrences.put(id, occurrence);
@@ -165,7 +171,7 @@ final class ArchiImport {
         var node = Model.create(Model.NODE, name(definition, Notation.title(kind)));
         metadata(node, definition, id);
         Model.set(node, "kind", kind);
-        Model.set(node, "family", Notation.archimateFamily(kind));
+        Model.set(node, "family", Notation.annotation(kind) ? "annotation" : Notation.archimateFamily(kind));
         Model.children(sheet, "elements").add(node);
         return node;
     }
@@ -195,6 +201,16 @@ final class ArchiImport {
             .ifPresent(value -> Model.set(object, "documentation", value.getTextContent().strip()));
     }
 
+    private void outline(EObject object, Element occurrence) {
+        var color = color(occurrence.getAttribute("lineColor"));
+        Double width = occurrence.hasAttribute("lineWidth") ? Math.clamp(number(occurrence, "lineWidth", 1), .5, 12) : null;
+        if (width == null && color == null) return;
+        var raw = Model.text(object, "details");
+        var old = raw == null || raw.isBlank() ? new Workbench.Details(null,null,null,null) : JSON.readValue(raw, Workbench.Details.class);
+        var line = new Workbench.LineStyle(color, width, null);
+        Model.set(object, "details", JSON.writeValueAsString(new Workbench.Details(old.label(),old.properties(),old.folder(),old.z(),old.text(),null,null,line)));
+    }
+
     private List<String> folderPath(Element element) {
         var path = new ArrayDeque<String>();
         for (var node = element.getParentNode(); node instanceof Element parent; node = node.getParentNode()) {
@@ -217,7 +233,9 @@ final class ArchiImport {
 
     private String type(Element element) {
         var type = element.getAttributeNS(XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI, "type");
-        return type.substring(type.indexOf(':') + 1);
+        var kind = type.substring(type.indexOf(':') + 1);
+        if (kind.equals("Junction")) return "or".equalsIgnoreCase(element.getAttribute("type")) ? "OrJunction" : "AndJunction";
+        return kind;
     }
 
     private String name(Element element, String fallback) {

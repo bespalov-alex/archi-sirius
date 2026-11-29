@@ -12,6 +12,7 @@ final class Model {
     static final EClass NODE = type("Element");
     static final EClass LINK = type("Relationship");
 
+    static final EClass PROFILE = type("ModelNotation");
     static final EClass CATALOG = type("ModelCatalog");
     static final String CATALOG_ID = "archi-sirius:inventory";
 
@@ -31,6 +32,7 @@ final class Model {
             reference(owner, "elements", NODE, true, true);
             reference(owner, "relationships", LINK, true, true);
         }
+        attribute(PROFILE, "archimateVersion");
         for (var field : List.of("x", "y", "width", "height", "presentation", "style", "concept")) {
             attribute(NODE, field);
         }

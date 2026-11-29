@@ -3,6 +3,7 @@ package org.eclipse.sirius.web.archistudio;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.LinkedHashSet;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -14,23 +15,58 @@ final class RelationshipRules {
     private static final Set<String> BPMN_DATA = Set.of("DataObjectReference", "CollectionDataObject", "DataStoreReference", "DataInput", "DataOutput");
     private static final Set<String> BPMN_SCOPE = Set.of("Pool", "BlackBoxPool", "Lane", "Group", "TextAnnotation", "Message", "Conversation", "SubConversation", "CallConversation");
     private static final Set<String> SEQUENCE_PARTICIPANTS = Set.of("Lifeline", "SequenceActor", "Activation");
-    private final JsonNode matrix;
+    final JsonNode matrix;
+    final JsonNode fourRows;
 
     RelationshipRules(JsonMapper json) {
         try (var source = getClass().getResourceAsStream("/static/archistudio/relationships.json")) {
             matrix = json.readTree(source);
+            try (var four = getClass().getResourceAsStream("/static/archistudio/relationships-4.json")) {
+                fourRows = addJunctions((ObjectNode)json.readTree(four), json);
+            }
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
     }
 
+    // Junctions split or join relationships. A segment can carry a relationship
+    // that has a valid continuation to or from the other endpoint.
+    private ObjectNode addJunctions(ObjectNode rows, JsonMapper json) {
+        var junction = json.createObjectNode();
+        var all = new LinkedHashSet<Character>();
+        for (var source : rows.properties()) {
+            var row = (ObjectNode)source.getValue();
+            var outgoing = new LinkedHashSet<Character>();
+            for (var cell : row.properties()) {
+                var incoming = new StringBuilder(junction.path(cell.getKey()).asString(""));
+                for (char code : cell.getValue().asString().toCharArray()) {
+                    outgoing.add(code);
+                    all.add(code);
+                    if (incoming.indexOf(String.valueOf(code)) < 0) incoming.append(code);
+                }
+                junction.put(cell.getKey(), incoming.toString());
+            }
+            row.put("Junction", letters(outgoing));
+        }
+        junction.put("Junction", letters(all));
+        rows.set("Junction", junction);
+        return rows;
+    }
+
+    private String letters(Set<Character> codes) {
+        var result = new StringBuilder();
+        codes.forEach(result::append);
+        return result.toString();
+    }
+
     static String notation(String family) {
+        if ("annotation".equals(family)) return "free";
         if ("sequence".equals(family) || "free".equals(family)) return family;
         return Set.of("activity", "event", "gateway", "participant").contains(family) ? "bpmn" : "archimate";
     }
 
-    Set<String> allowed(Workbench.Node source, Workbench.Node target, Map<String, Workbench.Node> nodes) {
-        if (source == null || target == null || "Note".equals(source.kind()) || "Note".equals(target.kind())) return Set.of("Association");
+    Set<String> allowed(Workbench.Node source, Workbench.Node target, Map<String, Workbench.Node> nodes, String version) {
+        if (source == null || target == null || Notation.annotation(source.kind()) || Notation.annotation(target.kind())) return Set.of("Association");
         var from = notation(source.family());
         var to = notation(target.family());
         if ("free".equals(from) || !from.equals(to)) {
@@ -45,7 +81,7 @@ final class RelationshipRules {
         if ("bpmn".equals(from)) return bpmn(source, target, nodes);
         var sourceKind = archimateKind(source.kind());
         var targetKind = archimateKind(target.kind());
-        var letters = matrix.path("rows").path(sourceKind).path(targetKind).asString("");
+        var letters = (Notation.VERSION_4.equals(version) ? fourRows : matrix.path("rows")).path(sourceKind).path(targetKind).asString("");
         var result = new LinkedHashSet<String>();
         for (char letter : letters.toCharArray()) result.add(matrix.path("keys").path(String.valueOf(letter)).asString());
         result.add("Association");

@@ -2,6 +2,9 @@ package org.eclipse.sirius.web.archistudio;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.Set;
 
 final class Notation {
     record Group(String name, String key, String fill, String border, List<String> types) {
@@ -10,6 +13,7 @@ final class Notation {
         }
     }
 
+    static final List<String> ANNOTATIONS = List.of("Note", "VisualGroup");
     static final List<Group> GROUPS = List.of(
         new Group("ArchiMate · Strategy", "strategy", "#f4f0ff", "#8460d5", "Resource Capability ValueStream CourseOfAction"),
         new Group("ArchiMate · Business", "business", "#fff6e3", "#b77823", "BusinessActor BusinessRole BusinessCollaboration BusinessInterface BusinessProcess BusinessFunction BusinessInteraction BusinessEvent BusinessService BusinessObject Contract Representation Product"),
@@ -24,8 +28,51 @@ final class Notation {
         new Group("BPMN · Participants & Data", "participant", "#f0edff", "#7765bf", "Pool BlackBoxPool Lane DataObjectReference CollectionDataObject DataStoreReference DataInput DataOutput Message TextAnnotation Group Conversation SubConversation CallConversation"),
         new Group("Sequence · UML", "sequence", "#cddaff", "#405d9d", "Lifeline SequenceActor Activation InteractionFrame SequenceNote"),
         new Group("Draw.io · Free shapes", "free", "#edf2fb", "#5c6f8d",
-            "Rectangle RoundedRectangle Ellipse Diamond Triangle Hexagon Parallelogram Cylinder Document Text GroupFrame Note ImageShape")
+            "Rectangle RoundedRectangle Ellipse Diamond Triangle Hexagon Parallelogram Cylinder Document Text GroupFrame ImageShape"),
+        new Group("Primitives · Diagram annotations", "annotation", "#ffffff", "#5c6f8d", ANNOTATIONS)
     );
+
+    static final String DEFAULT_VERSION = "3.2";
+    static final String VERSION_4 = "4";
+    static final Map<String,String> MERGED_TYPES = mergedTypes();
+    static final List<String> PATH_STRUCTURE = List.of("Node", "Device", "SystemSoftware", "TechnologyCollaboration", "Equipment", "Facility");
+    static final Set<String> REMOVED_TYPES = Set.of("Contract", "Constraint", "Gap", "Representation",
+        "BusinessInteraction", "ApplicationInteraction", "TechnologyInteraction");
+    static final Map<String,List<Group>> PROFILES = Map.of(DEFAULT_VERSION, GROUPS, VERSION_4, versionFourGroups());
+
+    private static Map<String,String> mergedTypes() {
+        var result = new LinkedHashMap<String,String>();
+        for (var domain : List.of("Business", "Application", "Technology")) {
+            for (var kind : List.of("Service", "Process", "Function", "Event", "Collaboration")) result.put(domain + kind, kind);
+        }
+        result.put("ImplementationEvent", "Event");
+        result.put("BusinessRole", "Role");
+        return Map.copyOf(result);
+    }
+
+    private static List<Group> versionFourGroups() {
+        var result = new ArrayList<Group>();
+        for (var group : GROUPS) {
+            if (!group.name().startsWith("ArchiMate")) { result.add(group); continue; }
+            var types = new ArrayList<>(group.types().stream().filter(type -> !REMOVED_TYPES.contains(type)
+                && !MERGED_TYPES.containsKey(type) && !type.equals("Path")).toList());
+            if (group.key().equals("other")) {
+                types.addAll(MERGED_TYPES.values().stream().distinct().sorted().toList());
+                types.add("Path");
+                result.add(new Group("ArchiMate · Common", "common", group.fill(), group.border(), List.copyOf(types)));
+            } else result.add(new Group(group.name(), group.key(), group.fill(), group.border(), List.copyOf(types)));
+        }
+        return List.copyOf(result);
+    }
+
+    static boolean annotation(String kind) {
+        return kind != null && ANNOTATIONS.contains(kind);
+    }
+
+    static boolean supports(String version, String family, String kind) {
+        if ("free".equals(family) && "Note".equals(kind)) return true; // Projects saved before diagram annotations.
+        return PROFILES.get(version).stream().anyMatch(group -> group.key().equals(family) && group.types().contains(kind));
+    }
 
     static final List<String> ARCHIMATE_LINKS = List.of(
         "Composition", "Aggregation", "Assignment", "Realization", "Serving", "Access",

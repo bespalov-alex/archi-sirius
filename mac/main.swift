@@ -14,6 +14,7 @@ private struct InterfaceProfile: Decodable {
 }
 
 final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
+    private var projectLocations = [String:URL]()
     private let backend = Process()
     private let output = Pipe()
     private var startupOutput = Data()
@@ -27,6 +28,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         NSApp.setActivationPolicy(.regular)
         configureMenu()
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectDirectory")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "chooseFont")
@@ -280,6 +282,102 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
                 "bold":chosenTraits.contains(.boldFontMask), "italic":chosenTraits.contains(.italicFontMask)]
     }
 
+    private func projectDirectory(_ payload: [String:String], reply: @escaping (Any?, String?) -> Void) {
+        let fm = FileManager.default
+        func invalid(_ text: String) -> NSError {
+            NSError(domain: "ProjectDirectory", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
+        }
+        func object(_ text: String) throws -> [String:Any] {
+            guard let value = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String:Any],
+                  value["format"] as? String == "archi-sirius-project" else { throw invalid("Invalid project manifest.") }
+            return value
+        }
+        func file(_ path: String, in root: URL) throws -> URL {
+            let parts = path.components(separatedBy: "/")
+            guard parts.count >= 3, parts.first == "models" || parts.first == "documents",
+                  path.hasSuffix(".archisirius") || path.hasSuffix(".json"),
+                  parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("\\") && !$0.contains(":") }) else {
+                throw invalid("Invalid project path: " + path)
+            }
+            var url = root
+            for part in parts {
+                url.appendPathComponent(part)
+                if (try? fm.destinationOfSymbolicLink(atPath: url.path)) != nil { throw invalid("Symbolic link in project path: " + path) }
+            }
+            return url
+        }
+        if payload["action"] == "open" {
+            let panel = NSOpenPanel()
+            panel.allowedFileTypes = ["archiproject"]
+            panel.beginSheetModal(for: window) { result in
+                guard result == .OK, let url = panel.url else { reply(false,nil); return }
+                do {
+                    let text = try String(contentsOf: url, encoding: .utf8)
+                    let manifest = try object(text)
+                    var files = [String:String]()
+                    var total = text.utf8.count
+                    for ref in manifest["files"] as? [[String:Any]] ?? [] {
+                        guard let path = ref["path"] as? String else { throw invalid("Missing project path.") }
+                        let target = try file(path, in: url.deletingLastPathComponent())
+                        guard fm.fileExists(atPath: target.path) else { continue }
+                        let size = try target.resourceValues(forKeys: [.fileSizeKey,.isRegularFileKey])
+                        total += size.fileSize ?? 0
+                        guard size.isRegularFile == true, total <= 128*1024*1024 else { throw invalid("Invalid or oversized project file: " + path) }
+                        files[path] = try String(contentsOf: target, encoding: .utf8)
+                    }
+                    let token = UUID().uuidString
+                    self.projectLocations[token] = url
+                    reply(["name":url.lastPathComponent,"manifest":text,"files":files,"token":token],nil)
+                } catch { reply(nil,error.localizedDescription) }
+            }
+            return
+        }
+        guard payload["action"] == "save", let name = payload["name"], name == (name as NSString).lastPathComponent,
+              name.hasSuffix(".archiproject"), let manifest = payload["manifest"], let encoded = payload["files"],
+              let entries = try? JSONDecoder().decode([String:String].self, from: Data(encoded.utf8)) else { reply(nil,"Invalid project data."); return }
+        let panel = NSSavePanel()
+        panel.allowedFileTypes = ["archiproject"]
+        panel.nameFieldStringValue = name
+        panel.message = "Choose a project folder. Models and documents are saved beside this manifest."
+        func save(to url: URL) {
+            let root = url.deletingLastPathComponent()
+            var replaced = [URL:Data](), created = [URL]()
+            do {
+                let next = try object(manifest)
+                let refs = Set((next["files"] as? [[String:Any]] ?? []).compactMap { $0["path"] as? String })
+                guard Set(entries.keys).isSubset(of: refs) else { throw invalid("Undeclared project file.") }
+                var owned = Set<String>()
+                if fm.fileExists(atPath: url.path) {
+                    let previous = try object(String(contentsOf: url, encoding: .utf8))
+                    guard let id = next["project"] as? String, previous["project"] as? String == id else { throw invalid("Choose a separate folder for this project.") }
+                    owned = Set((previous["files"] as? [[String:Any]] ?? []).compactMap { $0["path"] as? String })
+                }
+                for (path,text) in entries {
+                    let target = try file(path, in: root)
+                    if fm.fileExists(atPath: target.path) {
+                        guard owned.contains(path) else { throw invalid("A file outside this project already exists at " + path) }
+                        replaced[target] = try Data(contentsOf: target)
+                    } else { created.append(target) }
+                    try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try Data(text.utf8).write(to: target, options: .atomic)
+                }
+                try Data(manifest.utf8).write(to: url, options: .atomic)
+                let token = payload["token"].flatMap { self.projectLocations[$0] == url ? $0 : nil } ?? UUID().uuidString
+                self.projectLocations[token] = url
+                reply(["name":url.lastPathComponent,"token":token],nil)
+            } catch {
+                for (target,data) in replaced { try? data.write(to: target, options: .atomic) }
+                for target in created { try? fm.removeItem(at: target) }
+                reply(nil,error.localizedDescription)
+            }
+        }
+        if let token = payload["token"], let url = projectLocations[token] { save(to: url); return }
+        panel.beginSheetModal(for: window) { result in
+            guard result == .OK, let url = panel.url else { reply(false,nil); return }
+            save(to: url)
+        }
+    }
+
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
@@ -288,6 +386,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
             replyHandler(nil, "Invalid request.")
             return
         }
+        if message.name == "projectDirectory" { projectDirectory(payload, reply: replyHandler); return }
         if message.name == "chooseFont" {
             replyHandler(chooseFont(payload), nil)
             return

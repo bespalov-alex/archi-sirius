@@ -1,3 +1,4 @@
+import {isAnnotation,diagramOnlyIds} from './model-operations.js';
 import { notation, tone } from './notation.js';
 import { caption } from './diagram.js';
 
@@ -86,22 +87,76 @@ export function readSequence(text, fallback) {
     appearance:{mode:'classic',captions:true,grid:true,orthogonal:true,spacing:44,routing:'smart'},nodes,links,folders:[]}]};
 }
 
-export function archimateXML(sheet) {
-  const nodes=sheet.nodes.filter(n=>notation(n.family)==='archimate');
-  const ids=new Map(nodes.map((n,i)=>[n.id,'v'+i]));
-  const concepts=new Map(), elements=[];
-  for(const n of nodes) if(!concepts.has(n.concept??n.id)) {
-    const id='e'+concepts.size; concepts.set(n.concept??n.id,id);
-    elements.push('<element identifier="'+id+'" xsi:type="'+xml(n.kind)+'"><name>'+xml(n.name)+'</name></element>');
+// The exchange schema represents opacity on colors and requires integral line widths.
+function exchangeStyle(item) {
+  const line=item.details?.line??{}, fill=item.style?.fill;
+  if (!fill && !line.color && line.width==null && line.opacity==null) return '';
+  const alpha=line.opacity==null?'':' a="'+Math.round(line.opacity*100)+'"';
+  function color(tag,hex) {
+    const rgb=hex?.match(/^#([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})$/i);
+    return rgb?'<'+tag+['r','g','b'].map((key,i)=>' '+key+'="'+parseInt(rgb[i+1],16)+'"').join('')+alpha+'/>':'';
   }
-  const concept=id=>{const n=nodes.find(n=>n.id===id);return concepts.get(n.concept??id)};
-  const links=sheet.links.filter(l=>ids.has(l.source)&&ids.has(l.target));
+  const defaults=item.family?tone(item.family,item.kind):[null,'#4c6481'];
+  return '<style'+(line.width!=null?' lineWidth="'+Math.max(1,Math.round(line.width))+'"':'')+'>'+
+    color('lineColor',line.color??(alpha?defaults[1]:null))+color('fillColor',fill??(alpha?defaults[0]:null))+(alpha?'<font>'+color('color',item.details?.text?.ink??item.style?.ink??'#19324f')+'</font>':'')+'</style>';
+}
+function drawioPaint(item) {
+  const line=item.details?.line??{};
+  return (line.color?';strokeColor='+line.color:'')+(line.width!=null?';strokeWidth='+line.width:'')+
+    (line.opacity!=null?';opacity='+Math.round(line.opacity*100):'');
+}
+
+export function archimateXML(sheet) {
+  if (sheet.archimateVersion && sheet.archimateVersion !== '3.2') throw new Error('Choose an ArchiMate 3.2 mapping before exporting.');
+  const nodes=sheet.nodes.filter(n=>notation(n.family)==='archimate'||isAnnotation(n));
+  const ids=new Map(nodes.map((n,i)=>[n.id,'v'+i]));
+  const local=diagramOnlyIds(sheet), semantic=new Map(), concepts=new Map(), elements=[], relations=[], connections=[];
+  for(const n of nodes.filter(n=>!local.has(n.id))){
+    const key=n.concept||n.id;
+    if(!concepts.has(key)){
+      const id='e'+concepts.size;
+      concepts.set(key,id);
+      elements.push('<element identifier="'+id+'" xsi:type="'+xml(n.kind)+'"><name>'+xml(n.name)+'</name></element>');
+    }
+    semantic.set(n.id,concepts.get(key));
+  }
+  const relationships=new Map();
+  let pending=sheet.links;
+  while(pending.length){
+    const unresolved=[];
+    for(const l of pending){
+      if(!ids.has(l.source)||!ids.has(l.target)){unresolved.push(l);continue}
+      const id='c'+connections.length;
+      let type='Line',ref='';
+      if(!local.has(l.id)){
+        const key=l.externalId||l.id;
+        if(!relationships.has(key)){
+          const rid='r'+relationships.size;
+          relationships.set(key,rid);
+          relations.push('<relationship identifier="'+rid+'" xsi:type="'+xml(l.kind)+'" source="'+semantic.get(l.source)+'" target="'+semantic.get(l.target)+'">'+(l.name?'<name>'+xml(l.name)+'</name>':'')+'</relationship>');
+        }
+        semantic.set(l.id,relationships.get(key));
+        type='Relationship';ref=' relationshipRef="'+relationships.get(key)+'"';
+      }
+      ids.set(l.id,id);
+      const label=l.details?.label || (type==='Line' && l.name);
+      connections.push('<connection identifier="'+id+'" xsi:type="'+type+'"'+ref+' source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'">'+(label?'<label>'+xml(label)+'</label>':'')+exchangeStyle(l)+'</connection>');
+    }
+    if(unresolved.length===pending.length)break;
+    pending=unresolved;
+  }
   const left=Math.min(0,...nodes.map(n=>n.x)),top=Math.min(0,...nodes.map(n=>n.y));
-  const draw=n=>'<node identifier="'+ids.get(n.id)+'" xsi:type="Element" elementRef="'+concept(n.id)+'" x="'+Math.round(n.x-left)+'" y="'+Math.round(n.y-top)+'" w="'+Math.round(n.width)+'" h="'+Math.round(n.height)+'">'+nodes.filter(k=>k.parent===n.id).map(draw).join('')+'</node>';
-  return '<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="model"><name>'+xml(sheet.modelName)+'</name><elements>'+elements.join('')+'</elements>'+
-    (links.length?'<relationships>'+links.map((l,i)=>'<relationship identifier="r'+i+'" xsi:type="'+xml(l.kind)+'" source="'+concept(l.source)+'" target="'+concept(l.target)+'">'+(l.name?'<name>'+xml(l.name)+'</name>':'')+'</relationship>').join('')+'</relationships>':'')+
+  function draw(n){
+    const type=isAnnotation(n)?(n.kind==='Note'?'Label':'Container'):'Element';
+    const ref=type==='Element'?' elementRef="'+semantic.get(n.id)+'"':'';
+    const label=isAnnotation(n)?(n.details?.label??n.name):n.details?.label;
+    const children=nodes.filter(k=>k.parent===n.id).map(draw).join('');
+    return '<node identifier="'+ids.get(n.id)+'" xsi:type="'+type+'"'+ref+' x="'+Math.round(n.x-left)+'" y="'+Math.round(n.y-top)+'" w="'+Math.round(n.width)+'" h="'+Math.round(n.height)+'">'+(label?'<label>'+xml(label)+'</label>':'')+exchangeStyle(n)+children+'</node>';
+  }
+  return '<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="model"><name>'+xml(sheet.modelName)+'</name>'+
+    (elements.length?'<elements>'+elements.join('')+'</elements>':'')+(relations.length?'<relationships>'+relations.join('')+'</relationships>':'')+
     '<views><diagrams><view identifier="view" xsi:type="Diagram"><name>'+xml(sheet.name)+'</name>'+nodes.filter(n=>!ids.has(n.parent)).map(draw).join('')+
-    links.map((l,i)=>'<connection identifier="c'+i+'" xsi:type="Relationship" relationshipRef="r'+i+'" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'"/>').join('')+'</view></diagrams></views></model>';
+    connections.join('')+'</view></diagrams></views></model>';
 }
 
 export function drawioXML(sheet) {
@@ -116,8 +171,8 @@ export function drawioXML(sheet) {
   const vertices=sheet.nodes.map(n=>{
     const parent=nodes.get(n.parent);
     const raw=n.details?.properties?.find(p=>p.key==='drawio.style')?.value??shape(n);
-    return '<mxCell id="'+ids.get(n.id)+'" studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0])+direction(n))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
+    return '<mxCell id="'+ids.get(n.id)+'" studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0])+direction(n)+drawioPaint(n))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
   });
-  const edges=sheet.links.map(l=>'<mxCell id="'+ids.get(l.id)+'" value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="edgeStyle=orthogonalEdgeStyle;endArrow=block'+direction(l)+';"><mxGeometry as="geometry" relative="1"><Array as="points">'+(l.route?.points??[]).map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>');
-  return '<mxfile><diagram name="'+xml(sheet.name)+'"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+vertices.join('')+edges.join('')+'</root></mxGraphModel></diagram></mxfile>';
+  const edges=sheet.links.map(l=>'<mxCell id="'+ids.get(l.id)+'" value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="edgeStyle=orthogonalEdgeStyle;endArrow=block'+direction(l)+drawioPaint(l)+';"><mxGeometry as="geometry" relative="1"><Array as="points">'+(l.route?.points??[]).map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>');
+  return '<mxfile><diagram name="'+xml(sheet.name)+'"><mxGraphModel studioArchimateVersion="'+xml(sheet.archimateVersion??'3.2')+'"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+vertices.join('')+edges.join('')+'</root></mxGraphModel></diagram></mxfile>';
 }

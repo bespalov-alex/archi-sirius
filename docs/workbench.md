@@ -113,3 +113,15 @@ Select several figures or connectors to apply an appearance change to all compat
 ## Canvas navigation and notes
 
 Zoom with Command/Ctrl and +, − or 0 (100%), or pinch the trackpad over the canvas. The toolbar offers fit-to-window and fit-to-width between floating panels. Use **Note** next to **Group**, then click the canvas. Notes use a white fill, a black outline and Association links.
+
+## Model notation and diagram annotations
+
+Select a model in **Project Tree → Models**, then choose **Element → Notation version**. Existing models default to ArchiMate 3.2. The palette, relationship picker, change-type dialog and recent tools follow the active model. Converting a populated model reviews ambiguous mappings across all its views. Choose **Create an independent model** to retain the original. Open Group exchange export uses the 3.x schema and requests a mapping for 4.0 concepts when needed.
+
+**Palette → Primitives → Diagram annotations** contains **Note** and **Visual Group**. These objects and their connectors belong to their view. They are available on the canvas and travel with that view. In Open Group XML their diagram types are `Label`, `Container` and `Line`.
+
+## Opacity and outlines
+
+Select one or more occurrences and use **Appearance → Opacity** (0–100%). For overlapping sets, place two shapes on the same level, lower their opacity and adjust their stacking order. A container’s opacity applies to its own drawing. Children retain their own settings. Shapes support **Outline color** and **Outline width**. For relationships, **Line width** and **Label position along connector** share one row. Default relationships are two diagram pixels wide.
+
+Project and model files retain these settings per occurrence. PNG renders the displayed opacity. Draw.io stores the cell opacity, stroke width and stroke color. Open Group XML represents opacity using the alpha channel of supported colors and rounds widths to a positive integer as required by the schema. SequenceDiagram.org exports the textual scenario.

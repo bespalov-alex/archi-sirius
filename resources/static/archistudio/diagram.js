@@ -25,6 +25,7 @@ function baseSize(family, kind) {
   if (kind === 'Activation') return { width: 22, height: 110 };
   if (kind === 'InteractionFrame') return { width: 286, height: 176 };
   if (kind === 'Pool') return { width: 660, height: 308 };
+  if (kind === 'VisualGroup') return {width:288,height:176};
   if (kind === 'Lane') return { width: 594, height: 132 };
   if (kind === 'BlackBoxPool') return { width: 440, height: 88 };
   if (family === 'event' || family === 'gateway' || kind.endsWith('Junction')) return { width: 66, height: 66 };
@@ -77,7 +78,7 @@ export function ancestry(nodes, id) {
 }
 
 function marker(id, color, geometry) {
-  return svg('marker', { id, markerWidth: 9, markerHeight: 9, refX: 9, refY: 5, orient: 'auto-start-reverse', viewBox: '0 0 10 10' },
+  return svg('marker', { id, markerUnits: 'userSpaceOnUse', markerWidth: 14.85, markerHeight: 14.85, refX: 9, refY: 5, orient: 'auto-start-reverse', viewBox: '0 0 10 10' },
     svg('path', { d: geometry.d, stroke: color, fill: geometry.fill, 'stroke-width': 1.05, 'stroke-linejoin': 'round' }));
 }
 
@@ -92,14 +93,14 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   const d = routePath(points, routing(appearance) === 'smooth' && !message(link.kind));
   const format=link.details?.text??{};
   const mid = midpoint(points,format.position??.5);
-  const group = svg('g', { 'data-link': link.id, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (caption(link) ? ': ' + caption(link) : '') });
-  const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': line.width ?? 1.65 });
+  const group = svg('g', { 'data-link': link.id, opacity:line.opacity ?? 1, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (caption(link) ? ': ' + caption(link) : '') });
+  const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': line.width ?? 2 });
   const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements'];
   if (dashed.includes(link.kind) || imported.dashed === '1') path.setAttribute('stroke-dasharray', '6 4');
   if (link.kind === 'DataAssociation' || link.kind === 'ConversationLink') path.setAttribute('stroke-dasharray', '2 4');
   if (line.pattern === 'solid') path.removeAttribute('stroke-dasharray');
   else if (line.pattern === 'dashed' || line.pattern === 'dotted') path.setAttribute('stroke-dasharray',line.pattern === 'dashed' ? '7 4' : '2 4');
-  if (selected) group.append(svg('path',{d, fill:'none', stroke:'#91afff', 'stroke-width':(line.width ?? 1.65)+4}));
+  if (selected) group.append(svg('path',{d, fill:'none', stroke:'#91afff', 'stroke-width':(line.width ?? 2)+4}));
   const shapeId = 'marker-' + index;
   const diamond = ['Composition', 'Aggregation'].includes(link.kind);
   const triangle = ['Realization', 'Specialization', 'MessageFlow', 'Triggering', 'Flow', 'SequenceFlow', 'ConditionalSequenceFlow', 'DefaultSequenceFlow', 'Assignment', 'SynchronousMessage', 'DestroyMessage'].includes(link.kind);
@@ -152,15 +153,16 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const [defaultFill, border] = tone(family,kind);
   const event = family === 'event' ? eventSpec(kind) : null;
   const fill = node.style?.fill || defaultFill;
-  const stroke = selected ? '#2a52d0' : node.details?.line?.color??border;
-  const group = svg('g', { 'data-node': node.id, 'aria-label': node.name + ' (' + title(kind) + ')' });
+  const stroke = node.details?.line?.color ?? border;
+  const group = svg('g', { 'data-node': node.id, opacity:node.details?.line?.opacity ?? 1, 'aria-label': node.name + ' (' + title(kind) + ')' });
   if (kind === 'Lifeline' || kind === 'SequenceActor') {
     const cx = x + width / 2;
     group.append(svg('rect', { x: cx - 7, y: y + 43, width: 14, height: Math.max(1, height - 43), fill: 'transparent' }),
       svg('path', { d: 'M' + cx + ' ' + (y + 43) + 'V' + (y + height), stroke, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
-      svg('rect', { x, y, width, height: Math.min(height, 44), rx: 5, fill, stroke, 'stroke-width': selected ? 2.6 : 1.45 }));
+      svg('rect', { x, y, width, height: Math.min(height, 44), rx: 5, fill, stroke, 'stroke-width': node.details?.line?.width ?? (selected ? 2.6 : 1.45) }));
     const icon = glyph(kind, family);
-    for (const [key, value] of Object.entries({ x: x + width - 20, y: y + 6, width: 15, height: 15 })) icon.setAttribute(key, value);
+    const size=Math.max(1,Math.min(15,width-10,height-12));
+    for (const [key, value] of Object.entries({ x: x + width - size - 5, y: y + 6, width: size, height: size })) icon.setAttribute(key, value);
     group.append(icon);
     if (appearance.captions) labelNode(group, node, { x, y, width, height: Math.min(height,44) }, icon);
     return group;
@@ -172,11 +174,14 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
     group.append(svg('rect',{x,y,width,height,fill:'transparent'}));
     const symbol=glyph(kind,family),labelHeight=appearance.captions?Math.min(height*.32,(textStyle(node).size??13)*1.8):0;
     for(const [k,v] of Object.entries({x,y,width,height:height-labelHeight}))symbol.setAttribute(k,v);
-    const ink=symbol.firstElementChild;ink.setAttribute('fill',fill);ink.setAttribute('stroke',stroke);group.append(symbol);
+    const ink=symbol.firstElementChild;
+    ink.setAttribute('fill',fill);ink.setAttribute('stroke',stroke);
+    if(node.details?.line?.width!=null)ink.setAttribute('stroke-width',node.details.line.width*24/Math.max(1,Math.min(width,height-labelHeight)));
+    group.append(symbol);
     if(labelHeight)labelNode(group,node,{x,y:y+height-labelHeight,width,height:labelHeight},0,true);return group;
   }
-  const outline = { fill, stroke, 'stroke-width': selected || highlighted ? 2.6 : node.details?.line?.width??1.45 };
-  if (family === 'free') {
+  const outline = { fill, stroke, 'stroke-width': node.details?.line?.width ?? (selected || highlighted ? 2.6 : 1.45) };
+  if (notation(family) === 'free') {
     group.append(drawFreeShape(node, outline));
     const image = kind === 'ImageShape' ? imagePlaceholder() : null;
     if (image) {
@@ -211,12 +216,12 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   }
   if (kind === 'TextAnnotation') {
     group.append(svg('rect', { x, y, width, height, fill: 'transparent' }),
-      svg('path', { d: 'M' + (x + 12) + ' ' + y + 'H' + x + 'v' + height + 'h12', fill: 'none', stroke }));
+      svg('path', { d: 'M' + (x + 12) + ' ' + y + 'H' + x + 'v' + height + 'h12', fill: 'none', stroke, 'stroke-width':outline['stroke-width'] }));
     if (appearance.captions) labelNode(group, node, { x: x + 12, y, width: width - 12, height }, 0);
     return group;
   }
   if (['Conversation', 'SubConversation', 'CallConversation'].includes(kind)) {
-    group.append(drawFreeShape({ ...node, kind: 'Hexagon' }, { ...outline, 'stroke-width': kind === 'CallConversation' ? 2.8 : outline['stroke-width'] }));
+    group.append(drawFreeShape({ ...node, kind: 'Hexagon' }, { ...outline, 'stroke-width': node.details?.line?.width ?? (kind === 'CallConversation' ? 2.8 : outline['stroke-width']) }));
     if (appearance.captions) labelNode(group, node, { x, y, width, height }, 0);
     return group;
   }
@@ -227,32 +232,38 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const activation = node.kind === 'Activation';
   if (canvasShape) {
     group.append(svg('rect', { x, y, width, height, rx: family === 'activity' ? 10 : 5,
-      fill, 'fill-opacity': frame ? '.21' : '1', stroke, 'stroke-width': selected || highlighted ? 2.6 : node.details?.line?.width??1.45 }));
+      fill, 'fill-opacity': frame ? '.21' : '1', stroke, 'stroke-width': node.details?.line?.width ?? (selected || highlighted ? 2.6 : 1.45) }));
   } else {
     const size = Math.min(width, height);
     if (family === 'gateway') {
       const cx = x + width / 2, cy = y + height / 2, radius = size * .44;
       group.append(svg('path', { d: 'M' + cx + ' ' + (cy - radius) + 'L' + (cx + radius) + ' ' + cy + ' ' + cx + ' ' + (cy + radius) + ' ' + (cx - radius) + ' ' + cy + 'Z',
-        fill, stroke, 'stroke-width': selected ? 2.6 : 1.4 }));
+        fill, stroke, 'stroke-width': node.details?.line?.width ?? (selected ? 2.6 : 1.4) }));
     } else if (family === 'event' || kind.endsWith('Junction')) {
       group.append(svg('ellipse', { cx: x + width / 2, cy: y + height / 2, rx: size * .46, ry: size * .46,
-        fill, stroke: family === 'event' ? 'none' : stroke, 'stroke-width': selected ? 2.6 : 1.4 }));
+        fill, stroke: family === 'event' ? 'none' : stroke, 'stroke-width': node.details?.line?.width ?? (selected ? 2.6 : 1.4) }));
     } else {
       group.append(svg('rect', { x: x + (width - size * .88) / 2, y: y + size * .06, width: size * .88, height: size * .88,
-        rx: size * .18, fill, stroke, 'stroke-width': selected ? 2.6 : 1.0 }));
+        rx: size * .18, fill, stroke, 'stroke-width': node.details?.line?.width ?? (selected ? 2.6 : 1.0) }));
     }
     group.append(svg('rect', { x, y, width, height, fill: 'transparent' }));
   }
   const centeredSymbol = largeIcon && !['event', 'gateway'].includes(family) && !kind.endsWith('Junction');
   const size = largeIcon
     ? Math.min(width, height) * (centeredSymbol ? appearance.captions ? .33 : .58 : family === 'event' ? .94 : .78)
-    : Math.min(23, width * .4, height * .4);
+    : Math.max(1, Math.min(23, width - 14, height - 12));
   const icon = glyph(kind, family);
+  if (event && (node.details?.line?.color || node.details?.line?.width != null)) {
+    for (const ring of icon.querySelectorAll('g > circle')) {
+      ring.setAttribute('stroke', stroke);
+      if (node.details.line.width != null) ring.setAttribute('stroke-width', node.details.line.width * 24 / size);
+    }
+  }
   icon.setAttribute('width', size);
   icon.setAttribute('height', size);
   const corner = !largeIcon || centeredSymbol && appearance.captions;
-  icon.setAttribute('x', corner ? x + width - size - 7 : x + (width - size) / 2);
-  icon.setAttribute('y', corner ? y + 6 : y + (height - size) / 2);
+  icon.setAttribute('x', corner ? x + width - size - Math.min(7,(width-size)/2) : x + (width - size) / 2);
+  icon.setAttribute('y', corner ? y + Math.min(6,(height-size)/2) : y + (height - size) / 2);
   icon.setAttribute('pointer-events', 'none');
   if (!activation) group.append(icon);
   const activityMarker = bpmnActivityMarker(kind);
@@ -773,7 +784,7 @@ export function arrange(sheet, selection, command, layerOrder) {
 
 export function canNest(node, parent) {
   if (!node || !parent) return false;
-  if (parent.kind === 'Grouping' || parent.kind === 'GroupFrame') return true;
+  if (parent.kind === 'VisualGroup' || parent.kind === 'Grouping' || parent.kind === 'GroupFrame') return true;
   if (notation(node.family) === 'archimate' && notation(parent.family) === 'archimate') return true;
   if (notation(node.family) !== 'bpmn' || notation(parent.family) !== 'bpmn') return false;
   if (['Pool', 'BlackBoxPool'].includes(node.kind)) return false;

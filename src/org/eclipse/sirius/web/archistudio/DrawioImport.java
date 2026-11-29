@@ -123,6 +123,9 @@ final class DrawioImport {
                                      String modelName, int[] skipped) {
         var root = child(graph, "root");
         if (root == null) throw new IllegalArgumentException("Draw.io page does not contain cells.");
+        var version = graph.getAttribute("studioArchimateVersion");
+        if (version.isBlank()) version = Notation.DEFAULT_VERSION;
+        if (!Notation.PROFILES.containsKey(version)) throw new IllegalArgumentException("Unsupported Draw.io ArchiMate profile.");
         var cells = new LinkedHashMap<String, Cell>();
         for (var entry : children(root, null)) {
             var wrapper = "mxCell".equals(entry.getTagName()) ? null : entry;
@@ -158,7 +161,7 @@ final class DrawioImport {
                 var parent = modelNodes.get(cell.parent());
                 var box = bounds(cell.geometry(), bounds.get(cell.parent()));
                 bounds.put(cell.id(), box);
-                var type = type(cell, box, parent);
+                var type = type(cell, box, parent, version);
                 var name = label(cell.value());
                 var layer = cells.get(cell.parent());
                 var folder = List.<String>of();
@@ -185,7 +188,7 @@ final class DrawioImport {
         for (var key : vertices.keySet()) nodes.add(modelNodes.get(key));
         var links = readLinks(cells, bounds, modelNodes, nodes, skipped);
         return new Workbench.Sheet(id(), limit(title, 250), "", limit(externalId, 500), false, Workbench.Appearance.defaults(),
-            nodes, links, "", modelId, modelName, null, List.copyOf(folders));
+            nodes, links, "", modelId, modelName, null, List.copyOf(folders), version);
     }
 
     private String section(String family) {
@@ -295,9 +298,9 @@ final class DrawioImport {
             : new Workbench.Anchor(y < .5 ? "top" : "bottom", x, true);
     }
 
-    private Type type(Cell cell, Box box, Workbench.Node parent) {
+    private Type type(Cell cell, Box box, Workbench.Node parent, String version) {
         var explicit = cell.element().getAttribute("studioKind");
-        for (var group : Notation.GROUPS) if (group.types().contains(explicit)) return new Type(explicit, group.key());
+        for (var group : Notation.PROFILES.get(version)) if (group.types().contains(explicit)) return new Type(explicit, group.key());
         var style = cell.style();
         var shape = style.getOrDefault("shape", "").toLowerCase(Locale.ROOT);
         if (shape.equals("mxgraph.bpmn.swimlane") || style.containsKey("swimlane"))
@@ -450,7 +453,8 @@ final class DrawioImport {
         var format=new Workbench.TextFormat(null,appearance.size(),appearance.bold(),(flags&2)!=0,appearance.ink(),
             color(style.get("labelBackgroundColor")),null,(flags&4)!=0,(flags&8)!=0,orientation,null);
         var line=new Workbench.LineStyle(color(style.get("strokeColor")),style.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(style.get("strokeWidth")))):null,
-            "1".equals(style.get("dashed"))?"dashed":null);
+            "1".equals(style.get("dashed"))?"dashed":null,
+            style.containsKey("opacity") ? Math.clamp(number(style.get("opacity")) / 100, 0, 1) : null);
         return new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line);
     }
 
