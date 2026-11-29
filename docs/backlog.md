@@ -1,5 +1,17 @@
 # Project tree and editor changes
 
+## Next release
+
+1. **Preserve the model’s view list.** Importing a model, loading a project from a file or database, and subsequent model or project operations must never generate, save or open an implicit overview containing every model element. Keep unplaced elements and relationships available in Project Tree. Preserve views supplied by the source and their membership, including an intentionally authored overview.
+
+   **Acceptance checks**
+
+   - Import a model containing elements and relationships but zero views. Its Views branch stays empty and the canvas has no active view.
+   - Import a model with a partial view and additional unplaced elements. Only the source view appears, showing exactly its original contents.
+   - Edit, save, synchronize, close and reopen each project from file and database. Check both Views and Open views for an unexpected overview, and verify that unplaced objects remain in the model.
+
+## Released in 0.12.0
+
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
 
 1. Allow users to rename any model, including the only model in a project. Preserve its identity and references from views and documents.
