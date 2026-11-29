@@ -1,4 +1,4 @@
-import { glyph, isBpmn, notation, svg, title, tone } from './notation.js';
+import { glyph, imagePlaceholder, isBpmn, notation, svg, title, tone } from './notation.js';
 import { linkGeometry, midpoint, message, participant, snap } from './geometry.js';
 import { gridStep, gridCeil, setGridStep } from './lattice.js';
 import { routePath } from './routing.js';
@@ -88,7 +88,7 @@ function decoration(format) {
 function drawLink(link, appearance, selected, index, sequenceIndex, offset, points) {
   const imported = link.kind === 'Association' ? drawioAttributes(link) : {};
   const line = link.details?.line ?? {};
-  const color = line.color ?? ( /^#[0-9a-f]{6}$/i.test(imported.strokeColor) ? imported.strokeColor : '#4c6481');
+  const color = line.color ?? ( /^#[0-9a-f]{6}$/i.test(imported.strokeColor) ? imported.strokeColor : 'var(--connector-ink, #4c6481)');
   const d = routePath(points, routing(appearance) === 'smooth' && !message(link.kind));
   const format=link.details?.text??{};
   const mid = midpoint(points,format.position??.5);
@@ -127,9 +127,11 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
         transform: 'rotate(45 ' + c.x + ' ' + c.y + ')' })
       : svg('path', { d: 'M' + (c.x - 4) + ' ' + (c.y + 5) + 'l8 -10', stroke: color }));
   }
-  group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }));
+  const hint = svg('title');
+  hint.textContent = message(link.kind) ? 'Drag to move the message in time' : 'Control-drag to move this segment';
+  group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }, hint));
   if (caption(link)) {
-    const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': ({left:'start',right:'end'})[format.horizontal]??'middle', fill: format.ink??color, stroke: '#f9fbfd',
+    const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': ({left:'start',right:'end'})[format.horizontal]??'middle', fill: format.ink??color, stroke: 'var(--label-halo, #f9fbfd)',
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'text-decoration':decoration(format), 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
     const labelTip=svg('title');labelTip.textContent='Drag to move the relationship label';label.append(labelTip);
     if(format.orientation==='vertical')label.setAttribute('transform','rotate(-90 '+mid.x+' '+(mid.y-6)+')');
@@ -157,10 +159,10 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
     group.append(svg('rect', { x: cx - 7, y: y + 43, width: 14, height: Math.max(1, height - 43), fill: 'transparent' }),
       svg('path', { d: 'M' + cx + ' ' + (y + 43) + 'V' + (y + height), stroke, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
       svg('rect', { x, y, width, height: Math.min(height, 44), rx: 5, fill, stroke, 'stroke-width': selected ? 2.6 : 1.45 }));
-    if (appearance.captions) labelNode(group, node, { x, y, width, height: 44 }, 23);
     const icon = glyph(kind, family);
     for (const [key, value] of Object.entries({ x: x + width - 20, y: y + 6, width: 15, height: 15 })) icon.setAttribute(key, value);
     group.append(icon);
+    if (appearance.captions) labelNode(group, node, { x, y, width, height: Math.min(height,44) }, icon);
     return group;
   }
   const tooltip = svg('title');
@@ -171,18 +173,19 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
     const symbol=glyph(kind,family),labelHeight=appearance.captions?Math.min(height*.32,(textStyle(node).size??13)*1.8):0;
     for(const [k,v] of Object.entries({x,y,width,height:height-labelHeight}))symbol.setAttribute(k,v);
     const ink=symbol.firstElementChild;ink.setAttribute('fill',fill);ink.setAttribute('stroke',stroke);group.append(symbol);
-    if(labelHeight)labelNode(group,node,{x,y:y+height-labelHeight,width,height:labelHeight},0);return group;
+    if(labelHeight)labelNode(group,node,{x,y:y+height-labelHeight,width,height:labelHeight},0,true);return group;
   }
   const outline = { fill, stroke, 'stroke-width': selected || highlighted ? 2.6 : node.details?.line?.width??1.45 };
   if (family === 'free') {
     group.append(drawFreeShape(node, outline));
-    if (kind === 'ImageShape') {
-      const image = glyph('ImageShape', family);
+    const image = kind === 'ImageShape' ? imagePlaceholder() : null;
+    if (image) {
       image.setAttribute('width', 22); image.setAttribute('height', 22);
       image.setAttribute('x', x + width - 29); image.setAttribute('y', y + 7);
       group.append(image);
     }
-    if (appearance.captions) labelNode(group, node, { x, y, width, height }, 24);
+    if (appearance.captions) labelNode(group, node, { x, y, width, height }, image,
+      ['Text', 'GroupFrame'].includes(kind) || (!node.style?.fill && drawioAttributes(node).fillColor === 'none'));
     return group;
   }
   if (bpmnContainer(kind)) {
@@ -262,8 +265,8 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
       const style=textStyle(node),size=style.size??13;
       const lines=wrapText(caption(node),metrics(style),()=>Math.max(8,width+82));
       const labelHeight=Math.max(40,lines.length*size*1.22+14);
-      labelNode(group,node,{x:x-48,y:above?y-labelHeight:y+height+1,width:width+96,height:labelHeight},0);
-    } else labelNode(group, node, { x, y, width, height }, Math.min(size + 11, width / 3));
+      labelNode(group,node,{x:x-48,y:above?y-labelHeight:y+height+1,width:width+96,height:labelHeight},0,true);
+    } else labelNode(group, node, { x, y, width, height }, corner ? icon : null);
   }
   return group;
 }
@@ -313,10 +316,19 @@ function swimlaneHeader(node,width,height) {
     Math.max(1,...caption(node).split(/\r?\n/).map(measure))+14;
   return Math.max(Number(imported.startSize)||44,extent);
 }
-function labelNode(group, node, frame, iconSpace) {
+function labelNode(group, node, frame, icon, onCanvas = false) {
   const value = caption(node);
   if (!value) return;
   const style=textStyle(node);
+  let iconBox;
+  if (icon) {
+    const left = Number(icon.getAttribute('x')) - frame.x;
+    const top = Number(icon.getAttribute('y')) - frame.y;
+    const width = Number(icon.getAttribute('width')), height = Number(icon.getAttribute('height'));
+    iconBox = style.orientation === 'vertical'
+      ? {left:frame.height-top-height, top:left, bottom:left+width}
+      : {left, top, bottom:top+height};
+  }
   if(style.orientation==='vertical') {
     const cx=frame.x+frame.width/2,cy=frame.y+frame.height/2;
     const rotated=svg('g',{transform:'rotate(-90 '+cx+' '+cy+')'});
@@ -329,7 +341,12 @@ function labelNode(group, node, frame, iconSpace) {
   const lineHeight = size * 1.22;
   const padding = 7;
   const measure=metrics(style);
-  const inset=i=>vertical==='top' && i*lineHeight<iconSpace ? iconSpace : 0;
+  const inset = i => {
+    if (!iconBox || vertical !== 'top') return 0;
+    const top = padding + i * lineHeight, gap = 2;
+    if (top >= iconBox.bottom + gap || top + lineHeight <= iconBox.top - gap) return 0;
+    return Math.max(0, frame.width - padding - iconBox.left + gap);
+  };
   const available=i=>Math.max(1,frame.width-2*padding-inset(i)*(horizontal==='center'?2:1));
   const maxLines=Math.max(1,Math.floor((frame.height-8)/lineHeight));
   const lines=wrapText(value,measure,available);
@@ -345,7 +362,7 @@ function labelNode(group, node, frame, iconSpace) {
   const lineX=i=>horizontal==='center'?frame.x+frame.width/2:horizontal==='left'?frame.x+padding:frame.x+frame.width-padding-inset(i);
   const x=lineX(0);
   const text = svg('text', { x, y: y + size * .94, 'text-anchor': horizontal === 'left' ? 'start' : horizontal === 'right' ? 'end' : 'middle',
-    fill: style.ink ?? '#19324f', 'font-family': fontFamily(style.font),
+    fill: style.ink ?? (onCanvas && !node.parent && !style.background ? 'var(--canvas-label, #19324f)' : '#19324f'), 'font-family': fontFamily(style.font),
     'text-decoration':decoration(style), 'font-style':style.italic?'italic':'normal', 'font-size': size, 'font-weight': style.bold ? 700 : 500, 'pointer-events': 'none' });
   const clip = svg('clipPath', { id: 'node-label-' + node.id }, svg('rect', {
     x: frame.x + 2, y: frame.y + 2, width: Math.max(1, frame.width - 4), height: Math.max(1, frame.height - 4)

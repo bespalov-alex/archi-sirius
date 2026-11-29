@@ -69,6 +69,16 @@ export function togglePanel(name) {
   const p=panels.get(name);
   if (p) { p.hidden=!p.hidden; if(!p.hidden)bringForward(p); placeAnchor(p); keepVisible(p); persist(); }
 }
+export function showPanel(name) {
+  const panel = panels.get(name);
+  if (!panel) return;
+  panel.hidden = false;
+  collapse(panel, false);
+  bringForward(panel);
+  placeAnchor(panel);
+  keepVisible(panel);
+  persist();
+}
 function addResizeGrip(panel,name) {
   const grip=document.createElement('button');
   grip.className='panel-resize';

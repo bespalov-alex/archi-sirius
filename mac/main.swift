@@ -1,6 +1,18 @@
 import AppKit
 import WebKit
 
+private struct InterfaceProfile: Decodable {
+    static let key = "archi-sirius.interface"
+    let theme: String
+    let toolboxOpacity: Int
+
+    static func read(_ value: String?) -> InterfaceProfile? {
+        guard let value, let profile = try? JSONDecoder().decode(Self.self, from: Data(value.utf8)),
+              ["light", "dark"].contains(profile.theme), (10...100).contains(profile.toolboxOpacity) else { return nil }
+        return profile
+    }
+}
+
 final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
     private let backend = Process()
     private let output = Pipe()
@@ -19,6 +31,8 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "chooseFont")
         let preferences = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
+        let dark = InterfaceProfile.read(preferences[InterfaceProfile.key])?.theme == "dark"
+        NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         if let data = try? JSONEncoder().encode(preferences), let json = String(data: data, encoding: .utf8) {
             let script = "if(location.hostname==='127.0.0.1'){for(const [k,v] of Object.entries(" + json + "))localStorage.setItem(k,v)}"
             configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -39,7 +53,7 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         browser.loadHTMLString("""
-            <body style="font: 16px -apple-system; color: #213047; background: #f7f9ff;
+            <body style="font: 16px -apple-system; color-scheme: \(dark ? "dark" : "light"); color: CanvasText; background: Canvas;
                          display:grid;place-content:center;height:95vh">
             <h1>Archi Sirius</h1><p>Starting the local workspace…</p></body>
             """, baseURL: nil)
@@ -63,7 +77,11 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         let application = NSMenuItem()
         menu.addItem(application)
         application.submenu = appMenu
-        appMenu.addItem(withTitle: "Quit Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        let settings = appMenu.addItem(withTitle: "Settings…", action: #selector(command(_:)), keyEquivalent: ",")
+        settings.target = self
+        settings.representedObject = "settings"
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Quit Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         if let resource = Bundle.main.resourceURL?.appendingPathComponent("server/BOOT-INF/classes/static/archistudio/menus.json"),
            let data = try? Data(contentsOf: resource),
            let groups = try? JSONDecoder().decode([String: [[String]]].self, from: data) {
@@ -113,7 +131,6 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
 
     @objc private func command(_ item: NSMenuItem) {
         guard let command = item.representedObject as? String else { return }
-        if command == "quit" { NSApp.terminate(nil); return }
         if ["copy", "cut", "paste"].contains(command) {
             browser.evaluateJavaScript("!!document.activeElement?.closest('input,textarea,[contenteditable=true]')") { [weak self] value, _ in
                 if value as? Bool == true {
@@ -277,9 +294,13 @@ final class Studio: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUID
         }
         if message.name == "preferences" {
             guard let key = payload["key"], key.count <= 200, let value = payload["value"], value.utf8.count <= 65536,
-                  key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.colors.") || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") || key.hasPrefix("archi-sirius.views.") || key == "archi-sirius.open-projects" || key == "archi-sirius.project" || key == "archi-sirius.track-selection" else {
+                  key == InterfaceProfile.key || key.hasPrefix("archi-sirius.recent-tools.") || key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.colors.") || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") || key.hasPrefix("archi-sirius.views.") || key == "archi-sirius.open-projects" || key == "archi-sirius.project" || key == "archi-sirius.track-selection" else {
                 replyHandler(nil, "Invalid preference.")
                 return
+            }
+            if key == InterfaceProfile.key {
+                guard let profile = InterfaceProfile.read(value) else { replyHandler(nil, "Invalid interface settings."); return }
+                NSApp.appearance = NSAppearance(named: profile.theme == "dark" ? .darkAqua : .aqua)
             }
             var stored = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
             stored[key] = value

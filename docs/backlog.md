@@ -20,7 +20,7 @@ Implemented in the source for 0.12.0. Physical Mac trackpad and native font pane
     | Composition | Triggering | Realization | Association |
     | Aggregation | Flow | Serving | Specialization |
 
-12. Move the recently used element types into the main diagram toolbar immediately to the right of **View Settings**. Remove the separate recent-elements toolbar. Keep the existing per-view history of up to twelve types per notation, notation separators, muted palette colors and click-to-place behavior.
+12. Move the recently used element types into the main diagram toolbar after the fit controls, separated by a vertical divider. Remove the separate recent-elements toolbar. Keep the existing per-view history of up to twelve types per notation, notation separators, muted palette colors and click-to-place behavior.
 
 13. Add **Choose Font…** to the **Appearance → Font** selector in the desktop app. Open the system font dialog with the current font selected and apply the chosen family, size and style to the selected elements or relationship labels in the current view.
 

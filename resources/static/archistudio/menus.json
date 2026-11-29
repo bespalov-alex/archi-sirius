@@ -1,4 +1,7 @@
 {
+  "Archi Sirius": [
+    ["Settings…", "settings", ","]
+  ],
   "File": [
     ["New project…", "new-project"],
     ["Open project from database…", "open-stored-project"],
@@ -19,9 +22,7 @@
     ["Import ArchiMate / Draw.io…", "xml-file"],
     ["Import SequenceDiagram.org…", "sequence-file"],
     [],
-    ["Export view as PNG…", "export-png"],
-    [],
-    ["Quit application", "quit", "q"]
+    ["Export view as PNG…", "export-png"]
   ],
   "Edit": [
     ["Undo", "undo", "z"],
@@ -51,7 +52,7 @@
     ["Element", "panel-inspector"],
     ["Appearance", "panel-visual"],
     ["Navigator", "panel-navigator"],
-    ["View settings…", "appearance"]
+    ["View settings", "appearance"]
   ],
   "Window": [
     ["Reset window layout", "reset-layout"]

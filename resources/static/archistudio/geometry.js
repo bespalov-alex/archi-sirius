@@ -132,6 +132,13 @@ function facing(node, target, offset) {
   return { side: dy < 0 ? 'top' : 'bottom', ratio: clamp(.5 + offset / node.width, .1, .9) };
 }
 
+function manualGeometry(path, waypoints, free = false) {
+  const points = simplify(path, free);
+  const corners = new Set(points.slice(1, -1));
+  const bendHandles = waypoints.flatMap((point, index) => corners.has(point) ? [{ point, index }] : []);
+  return { points, bendHandles };
+}
+
 export function timeBase(from, to) {
   return Math.max(from.y + (from.kind === 'Activation' ? 4 : 48), to.y + (to.kind === 'Activation' ? 4 : 48));
 }
@@ -146,7 +153,9 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
     const bottom = Math.min(...[from,to].filter(n=>n.kind==='Activation').map(n=>n.y+n.height));
     const y = Math.min(requestedY,bottom);
     const right = self || center(to).x >= center(from).x;
-    const targetY = self ? y + (free ? 27 : gridStep) : y;
+    const [upper, lower] = route.points ?? [];
+    const manualLoop = self && upper && lower && upper.x === lower.x && lower.y > upper.y;
+    const targetY = self ? y + (manualLoop ? lower.y - upper.y : free ? 27 : gridStep) : y;
     function endpoint(node, time, useRight) {
       let activation = node.kind === 'Activation' ? node : null;
       if (!activation) {
@@ -165,7 +174,7 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
     }
     const source = endpoint(from,y,right), target = endpoint(to,targetY,self || !right);
     if (self) {
-      const loop = free ? source.x + 40 : gridCeil(source.x + 33);
+      const loop = manualLoop ? Math.max(source.x + 1, upper.x) : free ? source.x + 40 : gridCeil(source.x + 33);
       return { points: [source, { x: loop, y:source.y }, { x: loop, y:target.y }, target], sequence: true };
     }
     return { points: [source, target], sequence: true };
@@ -177,13 +186,17 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
   const targetAnchor = route.target ?? (from === to && !bends.length
     ? { side: 'right', ratio: .69 } : facing(to, bends.at(-1) ?? center(from), offset));
   const source = sidePoint(from, sourceAnchor), target = sidePoint(to, targetAnchor);
-  if (free && bends.length || mode === 'straight' && from !== to) return { points: [source, ...bends, target] };
+  const anchors = { source: sourceAnchor, target: targetAnchor };
+  if (free && bends.length || mode === 'straight' && from !== to)
+    return { ...manualGeometry([source, ...bends, target], bends, true), anchors };
   const sourceLead = sourceAnchor.free ? [source] : lead(source, sourceAnchor.side);
   const targetLead = targetAnchor.free ? [target] : lead(target, targetAnchor.side);
   const start = sourceLead.at(-1), end = targetLead.at(-1);
   let points;
   if (bends.length) {
-    points = manualPath(start, bends.map(point => ({ x: snap(point.x), y: snap(point.y) })), end, sourceAnchor.side);
+    const waypoints = bends.map(point => ({ x: snap(point.x), y: snap(point.y) }));
+    points = manualPath(start, waypoints, end, sourceAnchor.side);
+    return { ...manualGeometry([...sourceLead, ...points, ...targetLead.reverse()], waypoints), anchors };
   } else if (from === to) {
     const outside = gridCeil(from.x + from.width + 2 * gridStep);
     points = [start, { x: outside, y: start.y }, { x: outside, y: end.y }, end];
@@ -194,7 +207,65 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
   } else {
     points = manhattan(start, end, sourceAnchor.side, free);
   }
-  return { points: simplify([...sourceLead, ...points, ...targetLead.reverse()]) };
+  return { points: simplify([...sourceLead, ...points, ...targetLead.reverse()]), anchors };
+}
+
+// Use the displayed polyline, which includes elbows introduced by automatic routing.
+export function moveRouteSegment(layout, index, dx, dy, pixel, before) {
+  const path = layout.points, a = path[index], b = path[index + 1];
+  if (layout.sequence) {
+    const route = { ...(before ?? emptyRoute()), free: pixel };
+    const base = timeBase(layout.from, layout.to);
+    const minimum = pixel ? 1 : gridStep;
+    let time = Math.max(pixel ? base : gridCeil(base), snap(path[0].y + dy, pixel));
+    if (layout.from === layout.to) {
+      const upper = path[1], lower = path[2];
+      const x = index === 1 ? Math.max(path[0].x + minimum, snap(upper.x + dx, pixel)) : upper.x;
+      time = index === 0 ? Math.max(base, Math.min(time, lower.y - minimum)) : upper.y;
+      const end = index === 2 ? Math.max(time + minimum, snap(lower.y + dy, pixel)) : lower.y;
+      route.points = [{ x, y:time }, { x, y:end }];
+    }
+    route.messageOffset = time - base;
+    return route;
+  }
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (!length) return before;
+  const nx = (a.y - b.y) / length, ny = (b.x - a.x) / length;
+  const lane = nx * a.x + ny * a.y;
+  const shift = snap(lane + nx * dx + ny * dy, pixel) - lane;
+  if (!shift) return before;
+  const translate = p => ({ x: p.x + nx * shift, y: p.y + ny * shift });
+  const points = path.slice();
+  points[index] = translate(a);
+  points[index + 1] = translate(b);
+  const anchors = { ...layout.anchors };
+
+  function attach(key, node, original) {
+    const side = anchors[key].side, horizontal = horizontalSide(side);
+    const normalComponent = horizontal ? nx : ny;
+    if (Math.abs(normalComponent) > 1e-8) {
+      const [origin, total] = axis(node, side);
+      const coordinate = (horizontal ? original.x : original.y) + shift / normalComponent;
+      const anchor = { side, ratio: clamp((coordinate - origin) / total, 0, 1), free: pixel };
+      const port = sidePoint(node, anchor);
+      if (Math.abs(nx * port.x + ny * port.y - lane - shift) < 0.001) {
+        anchors[key] = anchor;
+        return [port];
+      }
+    }
+    // Outside the available ports, keep the attachment and join the displaced segment.
+    const normal = sideNormal[side];
+    const lead = { x: original.x + normal.x * gridStep, y: original.y + normal.y * gridStep };
+    const distance = lane + shift - nx * lead.x - ny * lead.y;
+    return [original, lead, { x: lead.x + nx * distance, y: lead.y + ny * distance }];
+  }
+  if (index + 2 === path.length) points.splice(-1, 1, ...attach('target', layout.to, b).reverse());
+  if (index === 0) points.splice(0, 1, ...attach('source', layout.from, a));
+  const moved = simplify(points, true);
+  const bends = moved.slice(1, -1);
+  // A diagonal in a routed view needs a waypoint to retain its explicit straight path.
+  if (!bends.length && nx && ny) bends.push(midpoint(moved));
+  return { ...(before ?? emptyRoute()), ...anchors, free: true, points: bends };
 }
 
 export function midpoint(points, fraction = .5) {

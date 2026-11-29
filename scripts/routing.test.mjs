@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { linkGeometry, moveRouteSegment } from '../resources/static/archistudio/geometry.js';
+import { simplify } from '../resources/static/archistudio/routing.js';
+
+const p = (x, y) => ({ x, y });
+const source = { id: 'source', x: 576, y: 64, width: 128, height: 64 };
+const target = { id: 'target', x: 32, y: 224, width: 80, height: 64 };
+const waypoints = [p(640, 160), p(200, 160), p(336, 160), p(336, 256)];
+const expected = [p(640, 128), p(640, 160), p(336, 160), p(336, 256), p(112, 256)];
+
+for (const free of [false, true]) {
+  test('removes the overshoot from ' + (free ? 'imported pixel coordinates' : 'a grid route after editing'), () => {
+    const route = { points: waypoints, free, source: { side: 'bottom', ratio: .5, free },
+      target: { side: 'right', ratio: .5, free } };
+    for (const mode of ['straight', 'orthogonal', 'smart', 'smooth']) {
+      const geometry = linkGeometry({ route }, source, target, mode);
+      assert.deepEqual(geometry.points, expected);
+      assert.deepEqual(geometry.bendHandles.map(handle => handle.index), [0, 2, 3]);
+    }
+    const resized = { ...target, width: 352 };
+    const geometry = linkGeometry({ route }, source, resized, 'orthogonal');
+    assert.deepEqual(geometry.points, [...expected.slice(0, -1), p(384, 256)]);
+  });
+}
+
+test('removes repeated backtracking, including on a diagonal', () => {
+  assert.deepEqual(simplify([p(0,0), p(16,0), p(16,8), p(16,0), p(16,0), p(8,0), p(8,16)]),
+    [p(0,0), p(8,0), p(8,16)]);
+  assert.deepEqual(simplify([p(0,0), p(30,30), p(10,10), p(10,25)], true), [p(0,0), p(10,10), p(10,25)]);
+  assert.deepEqual(simplify([p(640,160), p(200,160.5), p(336,160)], true), [p(640,160), p(336,160)]);
+});
+
+test('preserves genuine corners, narrow detours and loops', () => {
+  const loop = [p(8,8), p(40,8), p(40,9), p(8,9), p(8,8)];
+  assert.deepEqual(simplify(loop, true), loop);
+  const diagonal = [p(0,0), p(32,32), p(16,24)];
+  assert.deepEqual(simplify(diagonal, true), diagonal);
+});
+
+test('drags the displayed segment from its original position, with grid or pixel precision', () => {
+  const route = { points: waypoints, free:true, source:{side:'bottom', ratio:.5}, target:{side:'right', ratio:.5} };
+  const geometry = linkGeometry({route}, source, target, 'orthogonal');
+  const layout = {...geometry, from:source, to:target};
+  for (const [pixel, x] of [[false,352], [true,349]]) {
+    const moved = moveRouteSegment(layout, 2, 13, 70, pixel, route);
+    const result = linkGeometry({route:moved}, source, target, 'orthogonal');
+    assert.deepEqual(result.points, [expected[0], expected[1], p(x,160), p(x,256), expected[4]]);
+    assert.deepEqual(geometry.points, expected);
+  }
+});
+
+test('slides a whole line on both borders and retains its attachments beyond their range', () => {
+  const from = { ...source, x:0 }, to = { ...source, x:320 };
+  const layout = {...linkGeometry({},from,to,'smart'), from, to};
+  const route = moveRouteSegment(layout, 0, 0, 16, false, null);
+  assert.deepEqual(linkGeometry({route},from,to,'smart').points, [p(128,112),p(320,112)]);
+  const beyond = moveRouteSegment(layout, 0, 0, 80, false, null);
+  assert.deepEqual(linkGeometry({route:beyond},from,to,'smart').points,
+    [p(128,96),p(136,96),p(136,176),p(312,176),p(312,96),p(320,96)]);
+});
+
+test('drags the vertical segment of a sequence self-message independently of message time', () => {
+  const from = { ...source, kind:'Lifeline' }, link = {kind:'SynchronousMessage'};
+  const layout = {...linkGeometry(link,from,from,'smart'), from, to:from};
+  const route = moveRouteSegment(layout, 1, 16, 20, false, null);
+  const moved = linkGeometry({...link,route},from,from,'smart').points;
+  assert.deepEqual(moved,layout.points.map((point,index)=>index===1 || index===2 ? p(point.x+16,point.y) : point));
+});

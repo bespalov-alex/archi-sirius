@@ -4,14 +4,14 @@ import {openDocuments,sections,draftEditors} from './documents.js';
 import {library} from './library-ui.js';
 import {systemRef} from './inventories.js';
 import {setGridStep, defaultGridStep} from './lattice.js';
-import {addModelRelationships,preserveInInventory,removalSet} from './model-operations.js';
+import {addModelRelationships,isInventory as isCatalog,preserveInInventory,removalSet,unusedModelObjects} from './model-operations.js';
 import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
 import {iconControl} from './icons.js';
-import {setupPanels,togglePanel,resetPanels} from './panels.js';
+import {setupPanels,togglePanel,showPanel,resetPanels} from './panels.js';
 import {sequenceText,readSequence,drawioXML,archimateXML} from './interchange.js';
 import { glyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
-import { emptyRoute, gridStep, message, midpoint, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
+import { emptyRoute, gridStep, message, midpoint, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
 import { controls } from './editor-controls.js';
 import { compatibleType, relationshipChoices } from './relationship-rules.js';
 import { simplify } from './routing.js';
@@ -36,9 +36,54 @@ let trackSelection=recall('track-selection')!=='false';
 let inspectedTree=null;
 let treePicks=null,treeAnchor=null,inspectedModel=null;
 const catalogKey='archi-sirius:inventory';
-const isCatalog=s=>s?.externalId===catalogKey;
 const linkKey=l=>l.externalId||l.id;
 
+const interfaceKey = 'archi-sirius.interface';
+function readInterfaceSettings() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(interfaceKey)); } catch {}
+  const opacity = saved?.toolboxOpacity;
+  return { theme: saved?.theme === 'dark' ? 'dark' : 'light',
+    toolboxOpacity: Number.isInteger(opacity) && opacity >= 10 && opacity <= 100 ? opacity : 100 };
+}
+function applyInterfaceSettings(profile) {
+  const root = document.documentElement;
+  root.dataset.theme = profile.theme;
+  root.style.setProperty('--toolbox-opacity', String(profile.toolboxOpacity / 100));
+}
+applyInterfaceSettings(readInterfaceSettings());
+
+function openSettings() {
+  const profile = readInterfaceSettings();
+  const theme = select([['light','Light'], ['dark','Dark']], profile.theme, 'theme');
+  const opacity = input('toolbox-opacity', profile.toolboxOpacity, 'range');
+  Object.assign(opacity, { min:'10', max:'100', step:'1', value:String(profile.toolboxOpacity), id:'toolbox-opacity' });
+  const percent = html('output', null, { for:opacity.id });
+  const slider = field('Toolbox opacity', opacity);
+  slider.classList.add('opacity-field');
+  slider.append(percent);
+  const preview = () => {
+    profile.theme = theme.value;
+    profile.toolboxOpacity = opacity.valueAsNumber;
+    percent.value = profile.toolboxOpacity + '%';
+    opacity.setAttribute('aria-valuetext', percent.value);
+    applyInterfaceSettings(profile);
+  };
+  theme.oninput = opacity.oninput = preview;
+  theme.onchange = opacity.onchange = run(async () => {
+    preview();
+    const value = JSON.stringify(profile);
+    const native = window.webkit?.messageHandlers?.preferences;
+    localStorage.setItem(interfaceKey, value);
+    if (native) await native.postMessage({ key:interfaceKey, value });
+  });
+  preview();
+  const group = html('fieldset', null, {class:'interface-settings'});
+  group.append(html('legend','Interface'), field('Theme',theme), slider);
+  $('dialog-cancel').hidden = true;
+  dialog.addEventListener('close', () => { $('dialog-cancel').hidden = false; }, {once:true});
+  showDialog('Settings', [group], () => {}, 'Done');
+}
 
 
 function html(tag, content, attributes = {}) {
@@ -134,7 +179,7 @@ function canEdit() { return !!state.sheet && !state.sheet.readOnly && !state.bus
 function remember(name, value) {
   try { const key='archi-sirius.'+name;
     localStorage.setItem(key,value);
-    if(name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='project'||name==='open-projects'||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
+    if(name.startsWith('recent-tools.')||name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='project'||name==='open-projects'||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
   } catch { /* storage can be disabled */ }
 }
 function recall(name) {
@@ -207,8 +252,8 @@ function chooseSheet(sheet) {
   inspectedTree=null;
   if(sheet)inspectedModel=sheet.modelId;
   if(isCatalog(sheet))sheet=null;
-  setGridStep(sheet?.appearance.gridStep);
   state.sheet = sheet ? editableSheet(drafts.get(draftKey(sheet.id))?.sheet ?? sheet) : null;
+  setGridStep(state.sheet?.appearance.gridStep);
   treePicks=null;
   if (sheet) {openIds().add(sheet.id);saveOpenViews();remember('sheet.' + state.project.id, sheet.id);}
   selection.clear();
@@ -711,6 +756,7 @@ function folderMenu(event,model,section,path) {
         : 'Its elements and their relationships will be removed from every view in this model.'))],
       ()=>editFolder(model,section,path,null),'Delete'),disabled));
   }
+  if(section!=='views')entries.push(folderCleanup(model,section,path));
   openTreeMenu(event,entries);
 }
 function openTreeMenu(event,entries) {
@@ -772,12 +818,14 @@ function folderBranch(model, section, item, depth = 0) {
       const key=lookup+'/domain/'+domain;
       group.open=!!$('tree-search').value || (expandedModels.get(key)??false);
       group.ontoggle=()=>{if(group.isConnected && !$('tree-search').value)expandedModels.set(key,group.open)};
-      const heading=html('summary',domain);heading.prepend(treeIcon('folder'));heading.onclick=()=>inspectTree({kind:'section',name:domain});group.append(heading);domains.set(domain,group);details.append(group);
+      const heading=html('summary',domain);heading.prepend(treeIcon('folder'));heading.onclick=()=>inspectTree({kind:'section',name:domain});
+      heading.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[folderCleanup(model,section,item.path,domain)])};
+      group.append(heading);domains.set(domain,group);details.append(group);
     }
     domains.get(domain).append(row);
   }
   details.append(...loose);
-  if(section==='relationships'){summary.oncontextmenu=null;summary.draggable=false;return details}
+  if(section==='relationships'){summary.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[folderCleanup(model,section,item.path)])};summary.draggable=false;return details}
   const format = section === 'views' ? VIEW_DRAG : CONCEPT_DRAG;
   summary.ondragover = event => {
     if (![format,FOLDER_DRAG].some(type=>event.dataTransfer.types.includes(type))) return;
@@ -889,7 +937,8 @@ function renderDiagramList() {
         const ids=treePicks?.model===modelId?treePicks.ids:[...selectedConcepts];
         const picked=ids.includes(node.concept)?ids:[node.concept];
         openTreeMenu(event,[...(systemRef(node)?[contextAction('Open catalog record',run(()=>openCatalog(libraryApi,systemRef(node))))]:[]),contextAction('Delete from model…',()=>deleteFromTree(modelId,picked,false)),contextAction('Show in view',()=>focusConcept(modelId,node.concept)),
-          contextAction('Merge duplicates…',()=>mergeSelection(modelId,picked,null),picked.length<2)]);
+          contextAction('Merge duplicates…',()=>mergeSelection(modelId,picked,null),picked.length<2),
+          cleanupAction(modelId,'Selected elements',n=>n.family && picked.includes(n.concept))]);
       };
       row.draggable = true;
       row.ondragstart = event => {
@@ -909,13 +958,10 @@ function renderDiagramList() {
       row.oncontextmenu=e=>{
         e.preventDefault();const ids=picked.includes(key)?picked:[key];
         openTreeMenu(e,[contextAction('Merge duplicates…',()=>mergeRelationships(modelId,ids),ids.length<2),
-          contextAction('Delete from model…',()=>deleteFromTree(modelId,ids,true))]);
+          contextAction('Delete from model…',()=>deleteFromTree(modelId,ids,true)),
+          cleanupAction(modelId,'Selected relationships',l=>!l.family && ids.includes(linkKey(l)))]);
       };
-      let origin=source;while(origin && !origin.family)origin=index.get(origin.source);
-      const n=origin && (concepts.get(origin.concept)??origin);
-      const path=n?[sectionNames[notation(n.family)],...pathOf(n)]:[];
-      if(n){const domain=defaultArchimateFolders[n.family]??familyLabel(n.family);if(!path.some(p=>p.toLowerCase()===domain.toLowerCase()))path.push(domain)}
-      insertFolder(trees.relationships,path,row);
+      insertFolder(trees.relationships,relationshipFolder(link,index,concepts),row);
     }
     for (const [section, tree] of Object.entries(trees)) if(tree.children.size || tree.items.length)model.append(folderBranch(modelId, section, tree));
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
@@ -1130,7 +1176,8 @@ function treeMenu(event,id,path=[]){
   event.preventDefault();
   openTreeMenu(event,[contextAction('New folder…',()=>createFolder(id,null,[])),
     contextAction('New view…',()=>namedDialog('New view','',name=>newDiagram(name,id,path))),
-    contextAction('Model properties',()=>inspectTree({kind:'model',model:id})),contextAction('Rename model…',()=>renameModel(id)),contextAction('Close model views',()=>closeModelViews(id)),contextAction('Delete model…',()=>deleteModel(id))]);
+    contextAction('Model properties',()=>inspectTree({kind:'model',model:id})),contextAction('Rename model…',()=>renameModel(id)),contextAction('Close model views',()=>closeModelViews(id)),
+    cleanupAction(id,'Entire model',()=>true),contextAction('Delete model…',()=>deleteModel(id))]);
 }
 function inspectTree(target) {
   inspectedTree=target;
@@ -1279,13 +1326,7 @@ function renderTypeList(list,mode,query,expandedPhases,createItem) {
 function renderPalette() {
   if(!state.catalog)return;
   renderTypeList($('palette-list'),state.palette,$('palette-search').value.toLowerCase().trim(),expandedEventPhases,(kind,family)=>{
-    const item = paletteItem(kind, family, title(kind), () => {
-      if (!canEdit()) return;
-      state.tool = { kind, family };
-      rememberTool(state.tool);changed('recent-types');
-      state.linkFrom = null;
-      updateToolbar();
-    }, 'palette-item');
+    const item = paletteItem(kind, family, title(kind), () => chooseTool(kind,family), 'palette-item');
     item.disabled = !canEdit();
     item.draggable = canEdit();
     item.ondragstart = event => {
@@ -1582,6 +1623,7 @@ function renderInspector() {
   }
   const description=field('Description', notes);
   form.append(description);
+  if (object === state.sheet) form.append(viewSettings(state.sheet));
   if (node || link) form.prepend(html('div', title(object.kind), { class: 'quiet' }));
   if (node) {
     form.append(changeTypeButton(node,state.sheet.modelId));
@@ -1705,7 +1747,7 @@ function updateToolbar() {
   const edit = canEdit();
   const node = state.sheet?.nodes.find(item => selection.has(item.id));
   const selected = selection.size;
-  for (const id of ['connect', 'appearance']) $(id).disabled = !edit;
+  $('connect').disabled = !edit;
   $('remove').disabled = !edit || !selected;
   $('copy').disabled = !node;
   $('paste').disabled = !edit;
@@ -1837,7 +1879,7 @@ function addNode(tool, position, free = false, target = null, batch = false) {
     presentation: '', style: null, concept: id, ...tool, ...size, x: snap(position.x - size.width / 2, free), y: snap(position.y - size.height / 2, free),
     parent: null };
   state.sheet.nodes.push(node);
-  rememberTool(tool);
+  state.sheet.details = {...state.sheet.details, recentTypes:rememberTool(tool)};
   if(batch)return node;
   selection.clear();
   selection.add(node.id);
@@ -2084,7 +2126,7 @@ function pointerEdit(event, type, options) {
   canvas.setPointerCapture(event.pointerId);
   state.drag = { type, pointer: event.pointerId, start: modelPoint(event), moved: false, ...options };
 }
-function startRoute(event, element, link) {
+function startRoute(event, element, link, moveSegment = false) {
   const layout = state.layouts.get(link.id);
   if (!layout) return;
   const before = structuredClone(link.route);
@@ -2092,19 +2134,23 @@ function startRoute(event, element, link) {
   const anchor = data.routeAnchor;
   const edit = data.bend != null ? Number(data.bend) : null;
   const explicit = link.route?.points ?? [];
-  const path = explicit.length ? [layout.points[0], ...explicit, layout.points.at(-1)] : layout.points;
-  const index = nearestSegment(path, modelPoint(event));
-  const points = structuredClone(explicit.length ? explicit : path.slice(1, -1));
-  pointerEdit(event, 'route', { link, source: layout.from, target: layout.to, before, anchor, edit, index, points, sequence: layout.sequence, ends:!anchor && edit==null && data.insertBend==null && !explicit.length && layout.points.length===2?layout.points:null });
+  const path = layout.points;
+  const index = data.insertBend == null ? nearestSegment(path, modelPoint(event)) : Number(data.insertBend);
+  const points = structuredClone(edit == null ? path.slice(1, -1) : explicit);
+  pointerEdit(event, 'route', { link, source: layout.from, target: layout.to, before, anchor, edit, index, points, sequence: layout.sequence,
+    segmentLayout: moveSegment && path.length >= 2 ? layout : null,
+    ends:!anchor && edit==null && data.insertBend==null && !explicit.length && path.length===2?path:null });
 }
 
 let spaceHeld = false;
 let lastClick;
+let suppressSegmentMenu = false;
 canvas.onpointerdown = event => {
+  suppressSegmentMenu = false;
   inspectedTree=null;
   if(trackSelection)treePicks=null;
-  if (![0, 1].includes(event.button) || !state.sheet) return;
-  if (event.button === 1 || spaceHeld) {
+  if (!state.sheet) return;
+  if (event.button === 1 || (spaceHeld && event.button === 0)) {
     pointerEdit(event, 'pan', { px: event.clientX, py: event.clientY, camera: { ...state.camera } });
     return;
   }
@@ -2115,6 +2161,15 @@ canvas.onpointerdown = event => {
   const linkId = target.closest('[data-link]')?.dataset.link;
   const id = nodeId || linkId;
   const labelId=target.closest('[data-label-link]')?.dataset.labelLink;
+  const segmentId = target.dataset.insertBend != null || target.dataset.routeTime != null ? handleLink : !labelId && linkId;
+  if (event.ctrlKey && segmentId && [0, 2].includes(event.button) && canEdit() && !state.tool) {
+    lastClick = null;
+    selectId(segmentId, false);
+    renderSelection();
+    startRoute(event, target, entity(segmentId), true);
+    return;
+  }
+  if (event.button !== 0) return;
   if(labelId && canEdit() && !state.tool){
     const link=entity(labelId);
     selection.clear();selection.add(labelId);renderInspector();
@@ -2260,6 +2315,10 @@ canvas.onpointermove = event => {
       break;
     case 'route': {
       const route = structuredClone(drag.before) ?? emptyRoute();
+      if (drag.segmentLayout) {
+        drag.link.route = moveRouteSegment(drag.segmentLayout, drag.index, dx, dy, event.altKey, drag.before);
+        break;
+      }
       if (drag.sequence) {
         route.free = event.altKey;
         route.messageOffset = Math.max(0, snap(point.y, event.altKey) - timeBase(drag.source, drag.target));
@@ -2323,10 +2382,15 @@ function finishPointer(event, cancelled) {
     if (cancelled) {Object.assign(drag.node,drag.before);for(const p of drag.peers)Object.assign(p.n,{x:p.x,y:p.y,width:p.width,height:p.height})}
     else if(drag.moved)changed();
   } else if (drag.type === 'route') {
+    suppressSegmentMenu = !!drag.segmentLayout && drag.moved;
     if (cancelled) drag.link.route = drag.before;
-    else if (drag.moved) {
+    else if (drag.segmentLayout && drag.link.route?.points?.length > 200) {
+      drag.link.route = drag.before;
+      notice('This route exceeds 200 bends. Remove a bend before moving this segment.');
+    }
+    else if (drag.moved && drag.link.route !== drag.before) {
       if (drag.sequence) extendLifelines(state.sheet);
-      else if (drag.link.route.points?.length) drag.link.route.points = simplify(drag.link.route.points);
+      else if (drag.link.route.points?.length) drag.link.route.points = simplify(drag.link.route.points, drag.link.route.free);
       changed();
     }
   } else if (drag.type === 'move' && drag.moved) {
@@ -2352,6 +2416,7 @@ function finishPointer(event, cancelled) {
     for (const id of drag.initial) selection.add(id);
   }
   renderSelection();
+  if (drag.deferredMenu && !drag.moved && !cancelled) canvas.oncontextmenu(drag.deferredMenu);
 }
 canvas.onpointerup = event => finishPointer(event, false);
 canvas.onpointercancel = event => finishPointer(event, true);
@@ -2371,6 +2436,92 @@ function commitModelEdit(model,plan){
   const active=plan.find(s=>s.id===state.sheet?.id);
   if(active)state.sheet=active.deleted?null:active;
   treePicks=null;selection.clear();render();
+}
+function relationshipFolder(link, index, concepts) {
+  let node = index.get(link.source);
+  const seen = new Set();
+  while (node && !node.family && !seen.has(node.id)) {
+    seen.add(node.id);
+    node = index.get(node.source);
+  }
+  if (!node?.family) return [];
+  node = concepts.get(node.concept) ?? node;
+  const path = [sectionNames[notation(node.family)], ...pathOf(node)];
+  const domain = defaultArchimateFolders[node.family] ?? familyLabel(node.family);
+  if (!path.some(part => part.toLowerCase() === domain.toLowerCase())) path.push(domain);
+  return path;
+}
+
+function folderCleanup(model, section, path, domain) {
+  const concepts = new Map();
+  for (const sheet of modelViews(model)) for (const n of sheet.nodes) {
+    if (!concepts.has(n.concept) || sheet.id === state.sheet?.id) concepts.set(n.concept,n);
+  }
+  const label = [sectionNames[section] ?? 'Relationships', ...path, ...(domain ? [domain] : [])].join(' / ');
+  return cleanupAction(model, label, (item, index) => {
+    if (section === 'relationships') return !item.family && prefix(relationshipFolder(item,index,concepts),path);
+    if (!item.family) return false;
+    const n = concepts.get(item.concept) ?? item;
+    return notation(n.family) === section && prefix(pathOf(n),path) &&
+      (!domain || (defaultArchimateFolders[n.family] ?? familyLabel(n.family)) === domain);
+  });
+}
+
+function cleanupAction(model, scope, includes) {
+  return contextAction('Delete unused objects…', () => reviewUnused(model,scope,includes),
+    state.busy || modelViews(model).some(sheet => sheet.readOnly));
+}
+
+async function reviewUnused(model, scope, includes) {
+  const project = state.project.id;
+  async function candidates() {
+    const [documents, catalogs] = await Promise.all([library('documents/'+project), library('catalogs')]);
+    if (state.project?.id !== project) throw new Error('The active project has changed.');
+    const sheets = modelViews(model);
+    if (!sheets.length || sheets.some(s => s.readOnly)) throw new Error('This model is unavailable for editing.');
+    const nodes = new Set(), links = new Set();
+    function protectSystem(system) {
+      for (const p of system?.processMappings ?? []) if (p.project === project) nodes.add(p.concept);
+    }
+    for (const catalog of catalogs) for (const system of catalog.data.systems) protectSystem(system);
+    for (const sheet of visibleSheets()) for (const n of sheet.nodes) {
+      const ref = systemRef(n);
+      if (ref && sheet.modelId === model) nodes.add(n.concept);
+      protectSystem(ref);
+    }
+    for (const doc of documents.data.documents ?? []) for (const revision of [doc, ...(doc.revisions ?? [])]) {
+      for (const system of revision.systems ?? []) protectSystem(system);
+      for (const key of [...(revision.scopeObjects ?? []), ...Object.keys(revision.decisions ?? {})]) {
+        if (key.startsWith(model+'/flow/')) links.add(key.slice(model.length+6));
+        else if (key.startsWith(model+'/')) nodes.add(key.slice(model.length+1));
+      }
+    }
+    return unusedModelObjects(sheets,includes,nodes,links);
+  }
+  const found = await candidates();
+  if (!found.elements.size && !found.relationships.size) {
+    notice('No unused objects in this selection.'); return;
+  }
+  const preview = html('ul',null,{class:'cleanup-preview'});
+  for (const item of [...found.elements.values(), ...found.relationships.values()]) {
+    preview.append(html('li',(item.name || title(item.kind))+' · '+title(item.kind)));
+  }
+  showDialog('Delete unused objects?', [
+    html('p', scope+' · '+found.elements.size+' element(s), '+found.relationships.size+' relationship(s).'),
+    preview
+  ], async () => {
+    const current = await candidates();
+    const plan = [];
+    for (const sheet of modelViews(model).filter(isCatalog)) {
+      const nodes = sheet.nodes.filter(n => !(found.elements.has(n.concept || n.id) && current.elements.has(n.concept || n.id)));
+      const links = sheet.links.filter(l => !(found.relationships.has(linkKey(l)) && current.relationships.has(linkKey(l))));
+      if (nodes.length !== sheet.nodes.length || links.length !== sheet.links.length) plan.push({...sheet,nodes,links});
+    }
+    if (plan.length) {
+      inspectedTree = null;
+      commitModelEdit(model,plan);
+    } else notice('The selected objects are now in use or have already been removed.');
+  }, 'Delete');
 }
 function deleteFromTree(model,keys,relationships){
   const ids=new Set(keys);
@@ -2552,6 +2703,8 @@ function contextSubmenu(label, actions) {
 canvas.oncontextmenu = event => {
   if(trackSelection)treePicks=null;
   event.preventDefault();
+  if (state.drag?.segmentLayout) { state.drag.deferredMenu = event; return; }
+  if (suppressSegmentMenu && event.ctrlKey) return;
   if (!state.sheet) return;
   const id = event.target.closest('[data-node],[data-link]')?.dataset;
   const object = id?.node || id?.link;
@@ -2728,6 +2881,7 @@ document.addEventListener('keydown', event => {
   }
   const command = event.metaKey || event.ctrlKey;
   const key = event.key.toLowerCase();
+  if (command && key === ',') { event.preventDefault(); window.studioCommand('settings'); return; }
   if(!editingText(event.target)&&command){
     if(['+','=','-','0'].includes(key)){event.preventDefault();zoomBy(key==='0'?1/state.camera.zoom:key==='-'?1/1.2:1.2);return}
     if(event.shiftKey&&key==='v'){event.preventDefault();window.studioCommand('paste-clone');return}
@@ -2787,38 +2941,41 @@ $('arrange-menu').onclick = event => {
   event.currentTarget.open=false;
   applyArrangement(command);
 };
-$('appearance').onclick = () => {
-  if (!canEdit()) return;
-  const appearance = state.sheet.appearance;
+function viewSettings(sheet) {
+  const appearance = sheet.appearance;
+  const settings = html('fieldset', null, {class:'view-settings'});
   const spacing = input('spacing', appearance.spacing, 'number');
   Object.assign(spacing, { min: '16', max: '160', required: true });
   const interval=input('grid-step',appearance.gridStep??defaultGridStep,'number');
   Object.assign(interval,{min:'1',max:'64',step:'1',required:true});
-  const mode = select([['classic', 'Block'], ['symbol', 'Symbol']], appearance.mode, 'mode');
-  const captions = input('captions', appearance.captions, 'checkbox');
   const grid = input('grid', appearance.grid, 'checkbox');
   const routeMode = select([['straight', 'Straight'], ['orthogonal', 'Orthogonal'],
     ['smart', 'Automatic obstacle avoidance'], ['smooth', 'Rounded corners with obstacle avoidance']], routing(appearance), 'routing');
-  const update = () => {
-    if (!spacing.checkValidity() || !interval.checkValidity()) return;
-    const spacingChanged=appearance.spacing!==spacing.valueAsNumber;
-    setGridStep(interval.valueAsNumber);
-    Object.assign(appearance, { mode: mode.value, captions: captions.checked, grid: grid.checked,
-      orthogonal: routeMode.value !== 'straight', routing: routeMode.value, spacing: Number(spacing.value),gridStep });
-    if(spacingChanged && state.sheet.appearance.layout)arrange(state.sheet,layoutSelections.get(state.sheet.id)??new Set(),state.sheet.appearance.layout,state.catalog.groups.map(g=>g.key));
-    changed();
+  settings.oninput = ({target}) => {
+    if (state.sheet !== sheet || !canEdit() || !target.checkValidity()) return;
+    if (target === spacing) {
+      appearance.spacing = spacing.valueAsNumber;
+      if (appearance.layout) arrange(sheet, layoutSelections.get(sheet.id) ?? new Set(), appearance.layout, state.catalog.groups.map(g=>g.key));
+    } else if (target === interval) {
+      appearance.gridStep = interval.valueAsNumber;
+      setGridStep(appearance.gridStep);
+    } else if (target === grid) appearance.grid = grid.checked;
+    else if (target === routeMode) {
+      appearance.routing = routeMode.value;
+      appearance.orthogonal = routeMode.value !== 'straight';
+    }
+    changed(sheet.id + ':' + target.name);
     renderCanvas();
+    renderNavigator();
   };
-  for (const control of [mode, captions, grid, routeMode, spacing, interval]) control.oninput = update;
-  $('dialog-cancel').hidden = true;
-  dialog.addEventListener('close', () => $('dialog-cancel').hidden = false, { once: true });
-  showDialog('View settings', [
+  settings.append(html('legend','View settings'),
     field('Canvas grid', grid, 'check-field'),
     field('Grid step, px', interval), field('Connector routing', routeMode),
     button('Clear all manual bends', () => resetRoutes(true)),
     field('Layout spacing, px', spacing),button('Arrange on grid',()=>applyArrangement('grid'))
-  ], () => {}, 'Done');
-};
+  );
+  return settings;
+}
 
 function modelSheets() {
   return visibleSheets().filter(s=>s.modelId===state.sheet?.modelId).map(draftTarget);
@@ -2865,7 +3022,14 @@ window.studioCommand=run(async command=>{
   if(command==='close-project')return closeProject();
   if(command==='save-changes'&&draftEditors.size){for(const editor of draftEditors.values())if(editor.dirty())await editor.save();return}
   if(document.querySelector('dialog[open]') || state.busy)return;
+  if(command==='settings')return openSettings();
   if(command==='catalogs')return openCatalog(libraryApi);
+  if(command==='appearance' && state.sheet){
+    selection.clear();treePicks=null;inspectedTree=null;
+    renderSelection();showPanel('inspector');
+    $('inspector').querySelector('.view-settings input')?.focus();
+    return;
+  }
   if(command.startsWith('documents-'))return openDocuments(libraryApi,sections[Number(command.slice(10))]);
   if(command==='save-project')return saveProjectFile();
   if(command==='panel-systems'&&document.querySelector('section.systems').hidden)await systemPanel();
@@ -2884,7 +3048,6 @@ window.studioCommand=run(async command=>{
     case 'delete-model':return deleteModel(inspectedModel??state.sheet?.modelId);
     case 'cut':cutSelection();if(clipboard)await navigator.clipboard?.writeText(JSON.stringify(clipboard)).catch(()=>{});return;
     case 'all':for(const n of state.sheet?.nodes??[])selection.add(n.id);renderSelection();return;
-    case 'quit':notice('Close this browser tab to exit the web editor.');return;
     default:$(command)?.click();
   }
 });
@@ -3026,14 +3189,36 @@ async function setupMenus(){
   }
   setupPanels();
 }
+function chooseTool(kind, family) {
+  if (!canEdit()) return;
+  state.tool = {kind, family};
+  state.linkFrom = null;
+  rememberTool(state.tool);
+  updateToolbar();
+}
+function recentToolsKey() {
+  return 'recent-tools.' + state.project.id + '.' + state.sheet.id;
+}
 function rememberTool(tool){
   const mode=notation(tool.family);
-  const recent=readTools().filter(x=>notation(x.family)===mode && x.kind!==tool.kind);
+  const history=readTools();
+  const recent=history.filter(x=>notation(x.family)===mode && x.kind!==tool.kind);
   recent.unshift({kind:tool.kind,family:tool.family});
-  state.sheet.details={...state.sheet.details,recentTypes:[...recent.slice(0,12),...readTools().filter(x=>notation(x.family)!==mode)]};
+  const entries=[...recent.slice(0,12),...history.filter(x=>notation(x.family)!==mode)];
+  remember(recentToolsKey(),JSON.stringify(entries));
   renderTools();
+  return entries;
 }
-function readTools(){return state.sheet?.details?.recentTypes??[]}
+function readTools(){
+  if (!state.sheet) return [];
+  const fallback = state.sheet.details?.recentTypes ?? [];
+  try {
+    const entries = JSON.parse(recall(recentToolsKey()));
+    if (Array.isArray(entries)) return entries.filter(tool =>
+      state.catalog?.groups.some(g => g.key === tool?.family && g.types.includes(tool.kind))).slice(0,48);
+  } catch {}
+  return fallback;
+}
 function renderTools(){
   const bar=$('recent-tools');
   const entries=readTools();
@@ -3043,7 +3228,7 @@ function renderTools(){
     const group=entries.filter(e=>notation(e.family)===mode);
     if(!group.length)continue;
     if(bar.children.length)bar.append(html('span',null,{class:'tool-separator'}));
-    for(const {kind,family} of group)bar.append(paletteItem(kind,family,title(kind),()=>{if(canEdit()){state.tool={kind,family};state.linkFrom=null;updateToolbar()}},'recent-kind'));
+    for(const {kind,family} of group)bar.append(paletteItem(kind,family,title(kind),()=>chooseTool(kind,family),'recent-kind'));
   }
 }
 

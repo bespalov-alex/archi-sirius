@@ -7,14 +7,27 @@ function collision(a, b, box) {
     : a.y > box.top && a.y < box.bottom && Math.max(a.x, b.x) > box.left && Math.min(a.x, b.x) < box.right;
 }
 
-export function simplify(points) {
+function redundantTurn(a, b, c, free) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const ex = c.x - b.x, ey = c.y - b.y;
+  if (dx === 0 && ex === 0 || dy === 0 && ey === 0) return true;
+  if (!free) return false;
+  const cross = Math.abs(dx * ey - dy * ex);
+  if (cross === 0) return true;
+  // Imported bends can have half-pixel coordinates while the port is rounded to a pixel.
+  return dx * ex + dy * ey < 0 && cross <= 0.5 * Math.max(Math.hypot(dx, dy), Math.hypot(ex, ey));
+}
+
+export function simplify(points, free = false) {
   const result = [];
   for (const point of points) {
-    const last = result.at(-1);
-    if (last?.x === point.x && last?.y === point.y) continue;
-    const previous = result.at(-2);
-    if (previous && ((previous.x === last.x && last.x === point.x) || (previous.y === last.y && last.y === point.y))
-        && (last.x - previous.x) * (point.x - last.x) + (last.y - previous.y) * (point.y - last.y) >= 0) result.pop();
+    // Removing a complete out-and-back can expose the preceding turn.
+    while (result.length) {
+      const last = result.at(-1);
+      const duplicate = last.x === point.x && last.y === point.y;
+      if (!duplicate && (result.length < 2 || !redundantTurn(result.at(-2), last, point, free))) break;
+      result.pop();
+    }
     result.push(point);
   }
   return result;

@@ -1,11 +1,11 @@
-# Archi Sirius 0.11.0
+# Archi Sirius 0.12.0
 
-Download **Archi-Sirius-macOS-arm64.zip**, extract it and open **Archi Sirius.app** on an Apple Silicon Mac running macOS 14 or later. The bundle is ad hoc signed and includes its own Java runtime, PostgreSQL database and offline document exporters.
+Download **Archi-Sirius-macOS-arm64.zip**, extract it and open **Archi Sirius.app** on an Apple Silicon Mac running macOS 14 or later. The app is ad hoc signed and includes Java 21, PostgreSQL and offline document exporters. **server.tgz** contains the web application for a separate Java 21 and PostgreSQL installation.
 
-- **Project → Solutions / ADR / Standards & Guidelines** opens the visual Markdown editor. Embed views, cite versioned rules, review generated scope and inventories, and issue a revision. Export an editable Word document or a PDF from the draft or an issued revision.
-- **Project → Systems catalog** opens the independent organization and product catalogs. Browse systems, components and resources, assign owners and operational targets, map business processes and place catalog records on diagrams. Examples cover retail, healthcare and logistics.
-- **File → Save project file as…** packages models, referenced system snapshots, project documents and their images. **Open project file…** restores a portable copy or synchronizes reviewed changes with the source project. **Publish interactive HTML…** produces a browsable view set.
-- Paste a second occurrence of a model concept or clone independent elements and relationships. Use the canvas zoom shortcuts, pinch gesture, fit-to-width, group resize handles, shared connection picker and note tool.
-- The accompanying **server.tgz** contains the Java 21 web application for a shared PostgreSQL installation. The desktop zip already includes that server.
+- Open **Archi Sirius → Settings…** to switch between light and dark themes and set toolbox opacity from 10% to 100%. The user profile restores these settings and the recent tool history for each view.
+- Use **Project Tree** to manage projects, models, views and documents. Rename objects in **Element**. Right-click a model or folder and choose **Delete unused objects…** to review unused model elements and relationships before deletion.
+- Select a view to edit its grid, routing and layout settings in **Element**. Select a shape and choose **Change element type…** to browse the notation palettes.
+- Control-drag a connector segment to move it. Routes now remove backtracking bends after import or resizing. Existing model relationships can be reused when connecting objects.
+- Primitive icons follow the shapes shown on the canvas. Top-aligned labels use the space around corner icons, and the vertical text icon shows the direction of rotation.
 
-[Editing guide](https://github.com/bespalov-alex/archi-sirius/blob/v0.11.0/docs/workbench.md) · [Documents and catalogs](https://github.com/bespalov-alex/archi-sirius/blob/v0.11.0/docs/project-documents.md) · [Shared server and sync](https://github.com/bespalov-alex/archi-sirius/blob/v0.11.0/docs/shared-server.md)
+[Editing guide](https://github.com/bespalov-alex/archi-sirius/blob/v0.12.0/docs/workbench.md) · [Documents and catalogs](https://github.com/bespalov-alex/archi-sirius/blob/v0.12.0/docs/project-documents.md) · [Shared server and sync](https://github.com/bespalov-alex/archi-sirius/blob/v0.12.0/docs/shared-server.md)

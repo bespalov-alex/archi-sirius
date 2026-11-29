@@ -1,16 +1,8 @@
 import { eventSpec } from './bpmn.js';
 
-export const SVG = 'http://www.w3.org/2000/svg';
-export function svg(tag, attributes = {}, ...children) {
-  const element = document.createElementNS(SVG, tag);
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-  if(attributes['aria-label'] && tag!=='svg') {
-    const hint=document.createElementNS(SVG,'title');
-    hint.textContent=attributes['aria-label'];element.append(hint);
-  }
-  element.append(...children);
-  return element;
-}
+import { svg } from './svg.js';
+import { drawFreeShape } from './free-shapes.js';
+export { svg, SVG } from './svg.js';
 
 const colors = {
   strategy: ['#f8d78a', '#996913'],
@@ -87,10 +79,13 @@ const kinds = {
   DataObjectReference: 'document', TextAnnotation: 'meaning', SubProcess: 'process', CallActivity: 'process',
   UserTask: 'actor', ServiceTask: 'equipment', ScriptTask: 'document', BusinessRuleTask: 'requirement',
   SendTask: 'envelope', ReceiveTask: 'envelope', Message: 'envelope', ManualTask: 'hand', SequenceActor: 'actor', Lifeline: 'object',
-  Activation: 'component', InteractionFrame: 'grouping', SequenceNote: 'document', RoundedRectangle: 'task', Rectangle: 'object',
-  Text: 'meaning', Document: 'document', Cylinder: 'data', Hexagon: 'hexagon', Ellipse: 'goal',
-  GroupFrame: 'grouping', ImageShape: 'monitor', BlackBoxPool: 'pool', CollectionDataObject: 'object'
+  Activation: 'component', InteractionFrame: 'grouping', SequenceNote: 'document', BlackBoxPool: 'pool', CollectionDataObject: 'object'
 };
+
+export function imagePlaceholder() {
+  return svg('svg', { viewBox:'0 0 24 24', 'aria-hidden':'true' },
+    svg('path', { d:paths.monitor, fill:'none', stroke:'#192d48', 'stroke-width':1.55, 'stroke-linejoin':'round' }));
+}
 
 export function glyph(kind, family) {
   const element = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
@@ -99,7 +94,19 @@ export function glyph(kind, family) {
   const path = data => drawing.append(svg('path', { d: data }));
   const circle = (radius, fill = 'none', width = 1.55) =>
     drawing.append(svg('circle', { cx: 12, cy: 12, r: radius, fill, 'stroke-width': width }));
-  if (family === 'event') {
+  if (family === 'free') {
+    if (kind === 'Text') {
+      path('M5 7V5h14v2m-7-2v14m-3 0h6');
+    } else {
+      const outline = drawFreeShape({kind, x:2, y:5, width:20, height:14}, {});
+      if (kind === 'GroupFrame') outline.setAttribute('stroke-dasharray','3 2');
+      drawing.append(outline);
+      if (kind === 'Note') path('M6 10h12M6 14h8');
+      if (kind === 'ImageShape') {
+        drawing.append(svg('path', { d:paths.monitor, transform:'translate(9 6) scale(.5)', 'stroke-width':2 }));
+      }
+    }
+  } else if (family === 'event') {
     const spec = eventSpec(kind);
     const end = spec?.phase === 'EndEvent';
     circle(end ? 10.3 : 10.9, 'none', end ? 2.8 : 1.2);

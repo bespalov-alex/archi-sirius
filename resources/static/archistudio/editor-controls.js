@@ -68,10 +68,10 @@ export function controls(sheet, selection, zoom, drag, layouts, connecting = fal
     const a = points[index], b = points[index + 1];
     if (Math.hypot(a.x - b.x, a.y - b.y) < 25 * scale) continue;
     overlay.append(handle({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-      { 'data-insert-bend': index, fill: '#eef4ff', 'aria-label': 'Drag to add a bend' }));
+      { 'data-insert-bend': index, fill: '#eef4ff', 'aria-label': 'Drag to add a bend. Control-drag to move this segment.' }));
   }
-  for (const [i, point] of (link.route?.points ?? []).entries()) {
-    overlay.append(handle(point, { 'data-bend': i, 'aria-label': 'Move bend ' + (i + 1) }));
+  for (const { point, index } of layout.bendHandles ?? []) {
+    overlay.append(handle(point, { 'data-bend': index, 'aria-label': 'Move bend ' + (index + 1) }));
   }
   return overlay;
 }

@@ -1,4 +1,4 @@
-import { svg } from './notation.js';
+import { svg } from './svg.js';
 
 export function drawioAttributes(item) {
   const raw = item.details?.properties?.find(property => property.key === 'drawio.style')?.value;

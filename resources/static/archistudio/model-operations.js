@@ -1,5 +1,35 @@
 // Relationships use their exchange identity across views and an occurrence ID within a view.
 const identity=l=>l.externalId||l.id;
+export const isInventory = sheet => sheet?.externalId === 'archi-sirius:inventory';
+
+// Usage is model-wide, even when the cleanup command targets a single folder or row.
+export function unusedModelObjects(sheets, includes, referencedNodes = new Set(), referencedLinks = new Set()) {
+  const elements = new Map(), relationships = new Map();
+  const usedNodes = new Set(referencedNodes), usedLinks = new Set(referencedLinks);
+  for (const sheet of sheets) {
+    const index = new Map([...sheet.nodes, ...sheet.links].map(item => [item.id, item]));
+    const inventory = isInventory(sheet);
+    function mark(item) {
+      if (!item) return;
+      if (item.family) usedNodes.add(item.concept || item.id);
+      else usedLinks.add(identity(item));
+    }
+    for (const node of sheet.nodes) {
+      if (!inventory) mark(node);
+      if (index.has(node.parent)) { mark(node); mark(index.get(node.parent)); }
+      if (inventory && includes(node, index)) elements.set(node.concept || node.id, node);
+    }
+    for (const link of sheet.links) {
+      if (!inventory) mark(link);
+      mark(index.get(link.source));
+      mark(index.get(link.target));
+      if (inventory && includes(link, index)) relationships.set(identity(link), link);
+    }
+  }
+  for (const id of usedNodes) elements.delete(id);
+  for (const id of usedLinks) relationships.delete(id);
+  return { elements, relationships };
+}
 export function addModelRelationships(view,views,selection) {
   const placed=new Map();
   for(const n of view.nodes.filter(n=>selection.has(n.id))){

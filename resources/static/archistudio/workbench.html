@@ -30,7 +30,7 @@
   <aside class="sidebar left">
     <section class="diagrams">
       <div class="panel-header"><h2>Project Tree</h2><button id="track-selection" aria-pressed="true" title="Track canvas selection in the project tree"></button><button id="new-diagram" class="icon" title="New model" aria-label="New model">＋</button></div>
-      <label class="search"><input id="tree-search" type="search" placeholder="Find by element name" aria-label="Filter project tree by name"></label>
+      <label class="form-field tree-filter"><input id="tree-search" type="search" placeholder="Find by element name" aria-label="Find by element name" title="Find by element name"></label>
       <div id="diagrams" class="diagram-list"></div>
     </section>
     <section class="systems" hidden><div class="panel-header"><h2>System catalog</h2></div><div id="system-panel"></div></section>
@@ -85,7 +85,6 @@
       <span class="tool-separator" role="separator"></span>
       <button id="fit" title="Fit diagram to window">Fit</button>
       <button id="fit-width" title="Fit to unobstructed width">Fit width</button>
-      <button id="appearance" class="appearance">View settings</button>
       <div id="recent-tools" role="group" aria-label="Recent element types" hidden></div>
     </div>
     <div id="canvas-area" class="canvas-area">

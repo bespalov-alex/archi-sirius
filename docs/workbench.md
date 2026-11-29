@@ -1,4 +1,4 @@
-# Editing in Archi Sirius 0.10.0
+# Editing in Archi Sirius 0.12.0
 
 ## Start a diagram
 
@@ -7,9 +7,15 @@
 3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type and direction. If the model already contains a matching relationship between the same source and target, the picker defaults to reusing it. Choose **Create independent relationship** for a separate model identity. Reusing a relationship already placed between those occurrences selects the existing connector.
 4. Choose **File → Save changes** to commit edits to the Sirius project. **File → Export model file…** writes a portable `.archisirius` model file. Open it with **File → Import model file…**.
 
-A **project** is the workspace that stores models. A **model** groups concepts, relationships and views. A **view** is one drawing of those concepts. For example, a service on two views shares a model identity and name, while each drawing has its own position, fill and display label.
+An architecture project contains related models and documents. You can open several projects in your workspace.
+
+A **model** groups concepts, relationships and views. A **view** is one drawing of those concepts. For example, a service on two views shares a model identity and name, while each drawing has its own position, fill and display label.
 
 ## Workspace and views
+
+Open **Archi Sirius → Settings… → Interface** to choose a light or dark workspace and adjust toolbox opacity from 10% to 100%. Changes take effect immediately. The macOS app stores these values in the user’s application preferences file. The web editor stores them in the browser profile for the current site.
+
+Right-click a model, notation folder, relationship folder or selected objects in **Project Tree** and choose **Delete unused objects…**. Review the list before confirming. The editor checks every view, including closed views, and retains references from other relationships, containment, document scope and catalog mappings. Cleanup evaluates the selection before deletion, so removing an unused relationship preserves its endpoints during that operation. **Edit → Undo** restores the removed objects.
 
 Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Appearance** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
@@ -61,23 +67,24 @@ In **Appearance**, the font selector, size and four emphasis buttons share a row
 
 **Arrange → Match sizes** copies the dimensions of the first selected node. **Match appearance** copies formatting in selection order and preserves sizes, names and labels. Drag a resize handle on any selected node to add the same width or height delta to every selected node. The last selected node has white handles and peers have gray handles. Nodes can shrink to one grid interval, or one diagram pixel with Option or Alt. A container clips child drawings at its border. ArchiMate layouts appear together in Arrange.
 
-**Paste** reuses the copied concepts in a view of the same model. **Edit → Clone independently** (Command/Ctrl+Shift+D) creates new concepts and internal relationships. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types.
+**Paste** reuses the copied concepts in a view of the same model. **Edit → Clone independently** (Command/Ctrl+Shift+D) creates new concepts and internal relationships. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types. Choosing a type in the palette or on the recent tools bar moves it to the front of its group. The user profile restores this history per project and view on the next launch, including tool choices made since the last project save.
 
 **Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships in the model catalog. Other drawings keep their existing contents. Drag a concept from the tree to show it again. Old inventory views are read as catalog data. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **File → Close all models** lets you save or discard drafts together.
 
 ## Move a connector or change its shape
 
-To move both attachment points in one gesture, drag the **line itself** about a quarter of the way from one end, away from its label and handles. Drag a horizontal line up or down, or a vertical line left or right. Both ends follow the borders of their respective shapes. Hold Option or Alt during the drag for pixel positioning.
+Hold **Control** and drag a straight section of a connector, including its midpoint handle. A horizontal section moves up or down, a vertical section moves left or right, and a diagonal section moves parallel to itself. On a single straight connector, both ends slide along their shapes while attachment points are available. Drag beyond that range to add connecting elbows. Hold **Alt** or **Option** as well for pixel positioning.
 
 | Drag target | Result |
 |---|---|
+| Control-drag on the line or a midpoint handle | Shifts the whole segment. On a route with several bends, the adjoining segments adjust. |
 | Body of a straight, single-segment connector with no manual bends | Moves both attachment points together. |
 | Handle at either end | Moves that attachment point along its shape. |
 | Mid-segment bend handle | Inserts a bend. Drag an existing bend handle to reposition it. |
 | Relationship label | Moves the label along the route. |
 | Sequence message between participants | Moves the message in time along the lifelines. |
 
-If a drag added a bend, choose **Edit → Undo** and start the next drag farther from the midpoint. To clear existing bends, right-click the selected connector and choose **Clear selected connector bends**. Automatic routing can still produce several segments to reach an endpoint or avoid a shape. Whole-line dragging requires the resulting route to be a single segment.
+Use **Edit → Undo** to reverse a drag. To clear existing bends, right-click the selected connector and choose **Clear selected connector bends**.
 
 ## Import and exchange
 
@@ -91,7 +98,7 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **Arrange → ArchiMate · connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
-**View settings → Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in the dialog to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+Select a view in **Project Tree** or **Open views** to display its settings in the **Element** toolbox. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Element** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
 ## Organize a model
 
