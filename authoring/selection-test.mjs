@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+try{
+  const page=await browser.newPage({viewport:{width:1700,height:1000}});
+  page.setDefaultTimeout(8000);
+  await page.goto(process.argv[2]+'/archistudio/workbench.html');
+  await page.locator('#app-menus summary').first().waitFor();
+  const nodes=['Sender','Receiver'].map((name,i)=>({id:crypto.randomUUID(),concept:crypto.randomUUID(),name,kind:'ApplicationComponent',family:'application',x:i*224,y:80,width:158,height:72}));
+  const view={id:crypto.randomUUID(),modelId:crypto.randomUUID(),modelName:'Application',name:'Boundaries',archimateVersion:'4',nodes,links:[],folders:[],details:{folder:['Overview']},appearance:{grid:true}};
+  const file={format:'archi-sirius-project',version:1,project:crypto.randomUUID(),name:'Selection',sheets:[view],documents:{revision:0,data:{}}};
+  await page.locator('#project-file').setInputFiles({name:'Selection.archiproject',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
+  const canvas=page.locator('#diagram'),active=page.locator('#diagrams [data-view][aria-current=true]');
+  await active.waitFor();
+  const root=page.locator('#diagrams details[data-project]');
+  async function collapse(){
+    await root.evaluate(e=>{e.open=false});
+    await page.waitForFunction(()=>!document.querySelector('#diagrams details[data-project]').open);
+  }
+  // Choose an uncovered canvas point outside elements and floating panels.
+  async function clickBackground(){
+    const point=await canvas.evaluate(e=>{
+      const r=e.getBoundingClientRect();
+      for(let y=r.top+30;y<r.bottom-15;y+=20)for(let x=r.left+35;x<r.right-15;x+=20){
+        const hit=document.elementFromPoint(x,y);
+        if(hit?.closest('#diagram')&&!hit.closest('[data-node],[data-link],[data-control-node]'))return {x,y};
+      }
+    });
+    assert(point);await page.mouse.click(point.x,point.y);
+  }
+  await collapse();await clickBackground();await active.waitFor();
+  assert(await active.evaluate(e=>e.hasAttribute('data-selected')));
+  await page.locator('#track-selection').click();await collapse();await clickBackground();assert(!await active.isVisible());
+  await page.locator('#track-selection').click();
+  await page.locator('#tree-search').fill('unrelated');
+  async function clickNode(i){
+    const g=canvas.locator('[data-node="'+nodes[i].id+'"]');
+    const point=await g.evaluate(e=>{
+      const r=e.getBoundingClientRect();
+      for(let y=r.top+5;y<r.bottom-4;y+=7)for(let x=r.left+5;x<r.right-4;x+=7)
+        if(document.elementFromPoint(x,y)?.closest('[data-node]')===e)return {x,y};
+    });
+    assert(point);await page.mouse.click(point.x,point.y);
+  }
+  await clickNode(0);
+  await page.locator('#diagrams [data-concept="'+nodes[0].concept+'"][aria-pressed=true]').waitFor();
+  await page.evaluate(()=>window.studioCommand('connect'));
+  await clickNode(1);
+  const picker=page.locator('#dialog .relationship-types');
+  await picker.waitFor();
+  for(const reverse of [false,true]){
+    if(reverse)await page.locator('#dialog [data-direction=in]').click();
+    assert.equal(await picker.locator('[data-kind]').count(),11);
+    assert(await picker.locator('[data-kind=Triggering]').isDisabled());
+    assert(await picker.locator('[data-kind=Composition]').isEnabled());
+    assert.equal(await picker.locator('button:disabled[aria-pressed=true]').count(),0);
+  }
+  await picker.locator('[data-kind=Association]').click();
+  await page.locator('#dialog-confirm').click();
+  await page.locator('#diagrams [data-relationship][aria-pressed=true]').waitFor();
+  console.log('Verified canvas view and element tracking, tracking off, and version-specific disabled connection types in both directions.');
+}finally{await browser.close()}

@@ -17,7 +17,7 @@ import { glyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
 import { emptyRoute, gridStep, message, midpoint, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
 import { controls } from './editor-controls.js';
-import { compatibleType, relationshipChoices } from './relationship-rules.js';
+import { compatibleType, relationshipChoices, relationshipVocabulary } from './relationship-rules.js';
 import { simplify } from './routing.js';
 import { eventSpec } from './bpmn.js';
 
@@ -1242,8 +1242,7 @@ function renderDiagramList() {
   container.replaceChildren(...roots);
   markTreeSelection();
   if(trackSelection || treePicks)for(const row of container.querySelectorAll('[data-concept][aria-pressed="true"],[data-relationship][aria-pressed="true"]')) {
-    for(let parent=row.parentElement;parent!==container;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
-    if(selection.size===1)row.scrollIntoView({block:'nearest',inline:'nearest'});
+    revealTreeRow(row,selection.size===1);
   }
 }
 
@@ -1298,11 +1297,20 @@ function renderOpenViews() {
   $('open-views').replaceChildren(...(rows.length?rows:[html('p','Choose a view in the project tree.',{class:'quiet'})]));
 }
 function saveOpenViews(){if(state.project)remember('views.'+state.project.id,JSON.stringify([...openIds()]))}
-function revealView() {
-  const row=[...$('diagrams').querySelectorAll('[data-view]')].find(r=>r.dataset.view===state.sheet?.id);
+function revealTreeRow(row,scroll=true) {
   if(!row)return;
   for(let p=row.parentElement;p!==$('diagrams');p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
-  row.scrollIntoView({block:'nearest'});
+  if(scroll)row.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function clearFilterHiding(item){
+  const search=$('tree-search');
+  if(!trackSelection || !search.value || isAnnotation(item))return;
+  const key=item.family?'data-concept':'data-relationship',value=item.family?item.concept:linkKey(item);
+  const model=$('diagrams').querySelector('[data-model="'+CSS.escape(state.sheet.modelId)+'"]');
+  if(!model?.querySelector('['+key+'="'+CSS.escape(value)+'"]'))search.value='';
+}
+function revealView(){
+  revealTreeRow($('diagrams').querySelector('[data-view][aria-current=true]'));
 }
 function focusConcept(model,concept,viewId) {
   const candidates=modelViews(model).filter(s=>!isCatalog(s));
@@ -2331,11 +2339,17 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
     if(nesting)common.unshift(['','Visual nesting only']);
     types.replaceChildren(kind);
     const columns=[['Composition','Aggregation'],['Triggering','Flow'],['Realization','Serving'],['Association','Specialization']];
-    for(const [k,label] of common){const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});const col=columns.findIndex(pair=>pair.includes(k));
+    const choices=nesting?common:relationshipVocabulary(parent,nodes[0],activeProfile());
+    const allowed=new Set(common.map(([k])=>k));
+    for(const [k,label] of choices){
+      const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});
+      b.disabled=!allowed.has(k);
+      if(b.disabled)b.title=label+' is unavailable as a direct relationship for these endpoints in this direction.';
+      const col=columns.findIndex(pair=>pair.includes(k));
       if(!k){b.style.gridColumn='1 / -1';b.style.gridRow='1'}
       else if(col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
-      else if(common.some(([key])=>columns.some(pair=>pair.includes(key)))){
-        const others=common.filter(([key])=>key && !columns.some(pair=>pair.includes(key)));
+      else if(choices.some(([key])=>columns.some(pair=>pair.includes(key)))){
+        const others=choices.filter(([key])=>key && !columns.some(pair=>pair.includes(key)));
         const i=others.findIndex(([key])=>key===k);
         b.style.gridRow=String((nesting?4:3)+Math.floor(i/4));b.style.gridColumn=String(i%4+1);
       }
@@ -2488,6 +2502,7 @@ canvas.onpointerdown = event => {
   if (event.button !== 0) return;
   if(labelId && canEdit() && !state.tool){
     const link=entity(labelId);
+    clearFilterHiding(link);
     selection.clear();selection.add(labelId);renderInspector();
     pointerEdit(event,'label',{link,before:structuredClone(link.details),points:state.layouts.get(labelId).points});return;
   }
@@ -2552,6 +2567,7 @@ canvas.onpointerdown = event => {
     return;
   }
   if (id) {
+    clearFilterHiding(entity(id));
     if (!multi && lastClick?.key === id && performance.now() - lastClick.at < 380 && canEdit()) {
       lastClick = null;
       event.preventDefault();
@@ -2731,7 +2747,10 @@ function finishPointer(event, cancelled) {
     selection.clear();
     for (const id of drag.initial) selection.add(id);
   }
+  const viewClick=trackSelection && drag.type==='marquee' && !drag.moved && !cancelled && !selection.size;
+  if(viewClick)$('tree-search').value='';
   renderSelection();
+  if(viewClick)revealView();
   if (drag.deferredMenu && !drag.moved && !cancelled) canvas.oncontextmenu(drag.deferredMenu);
 }
 canvas.onpointerup = event => finishPointer(event, false);

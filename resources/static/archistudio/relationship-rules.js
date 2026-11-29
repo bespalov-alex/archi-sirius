@@ -13,14 +13,22 @@ const poolKind = kind => kind === 'Pool' || kind === 'BlackBoxPool';
 const isMessageEndpoint = node => poolKind(node.kind) || ['activity', 'event'].includes(node.family);
 const archiType = kind => ['AndJunction', 'OrJunction'].includes(kind) ? 'Junction' : kind;
 
+// The dialog keeps the notation's vocabulary visible while endpoint rules control availability.
+export function relationshipVocabulary(source,target,catalog){
+  const from=source?.family?notation(source.family):null,to=target?.family?notation(target.family):null;
+  const mode=from??to;
+  const kinds=mode==='bpmn'?catalog.bpmnLinks:mode==='sequence'?catalog.sequenceLinks:catalog.archimateLinks;
+  const mixed=from && to && from!==to;
+  const labels=new Map((mixed?catalog.archimateLinks:kinds).map(k=>[k,title(k)]));
+  if(mixed)for(const [k,label] of cross)labels.set(k,label);
+  labels.set(...association);
+  return [...labels];
+}
+
 export function relationshipChoices(source, target, catalog, nodes = []) {
   if (isAnnotation(source)||isAnnotation(target)||!source?.family || !target?.family) return [association];
   const from = notation(source.family), to = notation(target.family);
-  if (from==='free' || to==='free' || from!==to) {
-    const kinds=new Map(catalog.archimateLinks.map(k=>[k,title(k)]));
-    if(from!==to)for(const [k,v] of cross)kinds.set(k,v);
-    return [...kinds];
-  }
+  if (from==='free' || to==='free' || from!==to) return relationshipVocabulary(source,target,catalog);
   if (from === 'sequence') return participant(source) && participant(target)
     ? catalog.sequenceLinks.map(kind => [kind, title(kind)]) : [association];
   if (from === 'bpmn') {

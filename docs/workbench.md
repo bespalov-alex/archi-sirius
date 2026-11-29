@@ -7,6 +7,10 @@
 3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type and direction. If the model already contains a matching relationship between the same source and target, the picker defaults to reusing it. Choose **Create independent relationship** for a separate model identity. Reusing a relationship already placed between those occurrences selects the existing connector.
 4. Choose **Project → Save working copy** to write the folder. Choose **Project → Database → Push changes…** to synchronize a linked copy. Use **Project → Export model file…** to exchange one model.
 
+With selection tracking enabled in **Projects**, click an empty part of the canvas to reveal the active view. Click a model element or relationship to reveal its tree entry. A search that hides the target is cleared.
+
+**Connect elements** shows the relationship types for the endpoints’ notation. Unavailable types are disabled. Reversing direction updates which types can be selected. The ArchiMate 4 profile offers direct relationships. For two application components, Triggering is classified as derived. A function performed by the first component may trigger a function performed by the second. Draw that triggering relationship between the functions to record the causal sequence. [ArchiMate 4 relationship tables](https://meta.linked.archi/archimate4/relationship-tables/)
+
 An architecture project contains related models and documents. You can open several projects in your workspace.
 
 A **model** groups concepts, relationships and views. A **view** is one drawing of those concepts. For example, a service on two views shares a model identity and name, while each drawing has its own position, fill and display label.
