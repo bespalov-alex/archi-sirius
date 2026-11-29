@@ -14,6 +14,8 @@
 
 3. **Keep the size of each occurrence when changing an ArchiMate or primitive type.** Apply the new type's symbol and preserve each occurrence's existing width and height, including conversions between ArchiMate and Primitives. Verify with a manually resized element shown at different sizes in two views. Change its type from Element and check both sizes after saving and reopening.
 
+4. **Use the arrow cursor for selection and the hand cursor for panning.** By default, show the standard arrow over the canvas and object bodies. Click to select, drag an object to move it, or drag on empty canvas to select a region. While Space is held, show an open hand immediately, even over an object. During a drag, show a closed hand and move only the viewport, preserving the selection and object positions. Releasing Space restores selection mode. Verify the cursor changes with the pointer stationary, that losing window focus clears pan mode, and that typing a space in a label still inserts a space.
+
 ## Released in 0.12.0
 
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
