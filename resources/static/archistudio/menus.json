@@ -50,7 +50,7 @@
     ["Palette", "panel-palette"],
     ["Open views", "panel-openviews"],
     ["Element", "panel-inspector"],
-    ["Appearance", "panel-visual"],
+    ["Visual", "panel-visual"],
     ["Navigator", "panel-navigator"],
     ["View settings", "appearance"]
   ],

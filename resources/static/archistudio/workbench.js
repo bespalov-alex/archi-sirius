@@ -1318,7 +1318,7 @@ function modelInspector(id){
   notes.oninput=()=>{const views=sheets.map(s=>draftTarget(visibleSheets().find(v=>v.id===s.id)));
     for(const view of views)view.details={...view.details,modelDescription:notes.value};
     captureDrafts(views,'model-description:'+id)};
-  $('visual-properties').replaceChildren(html('p','Select an element or relationship to edit its appearance.',{class:'quiet'}));
+  $('visual-properties').replaceChildren(html('p','Select a view, element or relationship to edit its visual settings.',{class:'quiet'}));
   const current=activeProfile(first).version;
   const versions=select(Object.keys(state.catalog.profiles).sort().map(v=>[v,'ArchiMate '+v]),current,'archimate-version');
   versions.disabled=sheets.some(s=>s.readOnly);
@@ -1624,7 +1624,7 @@ function changeEntityType(model,node,{kind,family}) {
 
 function renderInspector() {
   const area = $('inspector'), visual=$('visual-properties');
-  visual.replaceChildren(html('p','Select an element or relationship to edit its appearance.',{class:'quiet'}));
+  visual.replaceChildren(html('p','Select a view, element or relationship to edit its visual settings.',{class:'quiet'}));
   if(inspectedTree){renderTreeData(inspectedTree,area);return}
   const node = state.sheet?.nodes.find(item => selection.has(item.id));
   const link = state.sheet?.links.find(item => selection.has(item.id));
@@ -1679,7 +1679,7 @@ function renderInspector() {
   }
   const description=field('Description', notes);
   form.append(description);
-  if (object === state.sheet) form.append(viewSettings(state.sheet));
+  if (object === state.sheet) looks.append(viewSettings(state.sheet));
   if (node || link) form.prepend(html('div', title(object.kind), { class: 'quiet' }));
   if (node) {
     form.append(changeTypeButton(node,state.sheet.modelId));
@@ -1816,7 +1816,7 @@ function renderInspector() {
     update(key);
   }));
   for (const control of [...form.elements,...looks.elements]) if(!canEdit())control.disabled=true;
-  if(node || link)visual.replaceChildren(looks);
+  visual.replaceChildren(looks);
   const ref=node&&systemRef(node);if(ref)form.prepend(button('Open catalog record',run(()=>openCatalog(libraryApi,ref))));
   area.replaceChildren(selected.length>1?html('p','Selected objects: '+selected.length,{class:'quiet'}):form);
 }
@@ -3117,8 +3117,8 @@ window.studioCommand=run(async command=>{
   if(command==='catalogs')return openCatalog(libraryApi);
   if(command==='appearance' && state.sheet){
     selection.clear();treePicks=null;inspectedTree=null;
-    renderSelection();showPanel('inspector');
-    $('inspector').querySelector('.view-settings input')?.focus();
+    renderSelection();showPanel('visual');
+    $('visual-properties').querySelector('.view-settings input')?.focus();
     return;
   }
   if(command.startsWith('documents-'))return openDocuments(libraryApi,sections[Number(command.slice(10))]);

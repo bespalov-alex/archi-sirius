@@ -17,7 +17,7 @@ Open **Archi Sirius → Settings… → Interface** to choose a light or dark wo
 
 Right-click a model, notation folder, relationship folder or selected objects in **Project Tree** and choose **Delete unused objects…**. Review the list before confirming. The editor checks every view, including closed views, and retains references from other relationships, containment, document scope and catalog mappings. Cleanup evaluates the selection before deletion, so removing an unused relationship preserves its endpoints during that operation. **Edit → Undo** restores the removed objects.
 
-Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Appearance** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
+Use **View** to open or close an individual panel. **Element** edits identity, type, description and custom properties. **Visual** edits the selected drawing, including its display label, shape, fill, text and connector style. Drag any panel by its header. Drag its lower-right corner to resize it while an element is selected. You can also focus the resize handle with Tab and use the arrow keys. **Window → Reset window layout** restores all six panels.
 
 Each open project has a root in **Project Tree**. Choose **File → New project…** to create a project in the database, or **File → Open project from database…** to select an existing one. Click a project root to activate it. Right-click its name and choose **Rename project…** to update its stored name. **File → Close project** closes the active project and keeps the other projects open.
 
@@ -51,9 +51,9 @@ The first element keeps its identity, name, folder and external ID. Unique descr
 
 ## Text, color and exchange
 
-In the macOS app, **Appearance → Font → Choose Font…** opens the system font panel. Click **Choose** to apply the family, size and style to the selected occurrences. Relationship labels support left, center and right alignment, including multiline labels.
+In the macOS app, **Visual → Font → Choose Font…** opens the system font panel. Click **Choose** to apply the family, size and style to the selected occurrences. Relationship labels support left, center and right alignment, including multiline labels.
 
-In **Appearance**, the font selector, size and four emphasis buttons share a row. Choose the **Vertical text** icon for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
+In **Visual**, the font selector, size and four emphasis buttons share a row. Choose the **Vertical text** icon for a quarter-turn, including on a relationship label. Each style belongs to the occurrence in that view. The top swatch row contains the base colors. The middle row emphasizes the hue. The bottom row provides a darker, saturated shade. The white button with a red diagonal resets the field to its default. Use the adjacent color well for an arbitrary color.
 
 | Format | Text orientation |
 |---|---|
@@ -98,7 +98,7 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **Arrange → ArchiMate · connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
-Select a view in **Project Tree** or **Open views** to display its settings in the **Element** toolbox. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Element** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+Select a view in **Project Tree** or **Open views** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
 ## Organize a model
 
@@ -106,7 +106,7 @@ Folders appear before their contents. In the tree, click the first concept, then
 
 The **Relationships** branch mirrors the folder path of each relationship's source, including its notation. Moving the source updates that path. Select relationships of the same type and with the same ordered semantic endpoints and choose **Merge duplicates…**. The first selected relationship survives. Descriptions, custom properties and references from other relationships are retained across views. **Delete from model…** in the tree removes selected concepts or relationships everywhere after confirmation.
 
-## Appearance and panels
+## Visual settings and panels
 
 Select several figures or connectors to apply an appearance change to all compatible selections. Label, font and direction work across both. Choose **Block** or **Symbol** for ArchiMate elements. For a relationship, the controls below **Label** set line style, width and label position. Use the groups in **Font** to set alignment and text rotation. Each color control remembers nine recent custom colors. Nesting offers icon buttons for compatible relationship types and remembers the last confirmed type during the session. Floating panels retain their relative positions as the window expands or contracts.
 
@@ -122,6 +122,6 @@ Select a model in **Project Tree → Models**, then choose **Element → Notatio
 
 ## Opacity and outlines
 
-Select one or more occurrences and use **Appearance → Opacity** (0–100%). For overlapping sets, place two shapes on the same level, lower their opacity and adjust their stacking order. A container’s opacity applies to its own drawing. Children retain their own settings. Shapes support **Outline color** and **Outline width**. For relationships, **Line width** and **Label position along connector** share one row. Default relationships are two diagram pixels wide.
+Select one or more occurrences and use **Visual → Opacity** (0–100%). For overlapping sets, place two shapes on the same level, lower their opacity and adjust their stacking order. A container’s opacity applies to its own drawing. Children retain their own settings. Shapes support **Outline color** and **Outline width**. For relationships, **Line width** and **Label position along connector** share one row. Default relationships are two diagram pixels wide.
 
 Project and model files retain these settings per occurrence. PNG renders the displayed opacity. Draw.io stores the cell opacity, stroke width and stroke color. Open Group XML represents opacity using the alpha channel of supported colors and rounds widths to a positive integer as required by the schema. SequenceDiagram.org exports the textual scenario.
