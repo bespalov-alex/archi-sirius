@@ -9,7 +9,7 @@
 
 With selection tracking enabled in **Projects**, click an empty part of the canvas to reveal the active view. Click a model element or relationship to reveal its tree entry. A search that hides the target is cleared.
 
-**Connect elements** shows the relationship types for the endpoints’ notation. Unavailable types are disabled. Reversing direction updates which types can be selected. The ArchiMate 4 profile offers direct relationships. For two application components, Triggering is classified as derived. A function performed by the first component may trigger a function performed by the second. Draw that triggering relationship between the functions to record the causal sequence. [ArchiMate 4 relationship tables](https://meta.linked.archi/archimate4/relationship-tables/)
+**Connect elements** and **Nest elements** use the active model’s ArchiMate version and the chosen direction. Direct relationships are enabled by default. For example, two application components can be composed in both 3.2 and 4.0. Triggering between those components is a derived relationship. To model such a summary, select **Include derived relationships**, then choose **Triggering** when the behavior of the first component actually triggers behavior of the second. An entry in the table alone does not establish causation. Access between two application components stays disabled. The editor records the selected relationship without generating any intermediate concepts or connectors. [ArchiMate 3.2 relationship tables](https://meta.linked.archi/archimate3/relationship-tables/) · [ArchiMate 4 relationship tables](https://meta.linked.archi/archimate4/relationship-tables/)
 
 An architecture project contains related models and documents. You can open several projects in your workspace.
 
@@ -123,6 +123,8 @@ Zoom with Command/Ctrl and +, − or 0 (100%), or pinch the trackpad over the ca
 ## Model notation and diagram annotations
 
 Select a model in **Projects → Models**, then choose **Element → Notation version**. Existing models default to ArchiMate 3.2. The palette, relationship picker, change-type dialog and recent tools follow the active model. Converting a populated model reviews ambiguous mappings across all its views. Choose **Create an independent model** to retain the original. Open Group exchange export uses the 3.x schema and requests a mapping for 4.0 concepts when needed.
+
+In ArchiMate 4, the palette and change-type dialog list Common, Business, Application, Technology, Strategy, Motivation and Implementation in that order. Common starts with Service, Process and Function and ends with Grouping.
 
 **Palette → Primitives → Diagram annotations** contains **Note** and **Visual Group**. These objects and their connectors belong to their view. They are available on the canvas and travel with that view. In Open Group XML their diagram types are `Label`, `Container` and `Line`.
 

@@ -318,7 +318,6 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 
 #recent-tools:not([hidden]) {display:flex;gap:4px;min-width:0;overflow-x:auto;align-items:center;flex:1;border-inline-start:1px solid var(--stroke);padding-inline-start:8px;margin-inline-start:4px}
 .view-settings {display:grid;gap:10px;min-width:0;margin:0;padding:0;border:0}
-.view-settings legend {font-weight:650;margin-bottom:8px}
 #recent-tools button {flex:none}
 #recent-tools .recent-kind span {display:none}
 .relationship-types {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}

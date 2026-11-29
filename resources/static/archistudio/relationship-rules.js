@@ -57,9 +57,11 @@ export function relationshipChoices(source, target, catalog, nodes = []) {
   }
   const matrix = catalog.matrix;
   const letters = matrix.rows[archiType(source.kind)]?.[archiType(target.kind)] ?? '';
-  const kinds = new Set([...letters].map(letter => matrix.keys[letter]));
-  kinds.add('Association');
-  return catalog.archimateLinks.filter(kind => kinds.has(kind)).map(kind => [kind, title(kind)]);
+  // The table distinguishes direct authoring from an explicitly modeled summary.
+  const classified = new Map([...letters].map(code => [
+    matrix.keys[code.toLowerCase()], code === code.toLowerCase() ? 'derived' : 'direct'
+  ]));
+  return catalog.archimateLinks.filter(kind => classified.has(kind)).map(kind => [kind, title(kind), classified.get(kind)]);
 }
 
 const equivalents = {
@@ -75,5 +77,6 @@ const equivalents = {
 export function compatibleType(current, choices) {
   const allowed = new Set(choices.map(([kind]) => kind));
   if (allowed.has(current)) return current;
-  return (equivalents[current] ?? []).find(kind => allowed.has(kind)) ?? (allowed.has('Association') ? 'Association' : null);
+  const direct = new Set(choices.filter(([, , mode]) => mode !== 'derived').map(([kind]) => kind));
+  return (equivalents[current] ?? []).find(kind => direct.has(kind)) ?? (allowed.has('Association') ? 'Association' : null);
 }

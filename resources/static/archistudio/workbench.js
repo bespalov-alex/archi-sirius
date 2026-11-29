@@ -1001,7 +1001,7 @@ function moveToFolder(model, section, path, data) {
   }
   storeViews(changedSheets);
 }
-function folderBranch(model, section, item, depth = 0) {
+function folderBranch(model, section, item, depth = 0, domainOrder = []) {
   const lookup = model + '/' + section + '/' + JSON.stringify(item.path);
   const details = html('details', null, { class: depth ? 'model-branch model-folder' : 'model-branch' });
   details.open = !!$('tree-search').value || (expandedModels.get(lookup) ?? (depth === 0 && section === 'views' || item.active));
@@ -1025,7 +1025,12 @@ function folderBranch(model, section, item, depth = 0) {
       event.dataTransfer.effectAllowed='move';
     };
   }
-  for(const [,child] of [...item.children].sort(([a],[b])=>a.localeCompare(b)))details.append(folderBranch(model,section,child,depth+1));
+  function compareDomains(a,b) {
+    const first=domainOrder.indexOf(a), second=domainOrder.indexOf(b);
+    return (first < 0 ? domainOrder.length : first) - (second < 0 ? domainOrder.length : second) || a.localeCompare(b);
+  }
+  const children=[...item.children].sort(([a],[b])=>depth === 0 ? compareDomains(a,b) : a.localeCompare(b));
+  for(const [,child] of children)details.append(folderBranch(model,section,child,depth+1,domainOrder));
   const loose=[],domains=new Map();
   for(const row of item.items) {
     const domain=row.dataset.domain;
@@ -1037,10 +1042,13 @@ function folderBranch(model, section, item, depth = 0) {
       group.ontoggle=()=>{if(group.isConnected && !$('tree-search').value)expandedModels.set(key,group.open)};
       const heading=html('summary',domain);heading.prepend(treeIcon('folder'));heading.dataset.treeKey=key;heading.onclick=()=>inspectTree({kind:'section',name:domain,key});
       heading.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[folderCleanup(model,section,item.path,domain)])};
-      group.append(heading);domains.set(domain,group);details.append(group);
+      group.append(heading);domains.set(domain,group);
     }
     domains.get(domain).append(row);
   }
+  const domainEntries=[...domains];
+  if(domainOrder.length)domainEntries.sort(([a],[b])=>compareDomains(a,b));
+  for(const [,group] of domainEntries)details.append(group);
   details.append(...loose);
   if(section==='relationships'){summary.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[folderCleanup(model,section,item.path)])};summary.draggable=false;return details}
   const format = section === 'views' ? VIEW_DRAG : CONCEPT_DRAG;
@@ -1183,7 +1191,10 @@ function renderDiagramList() {
       };
       insertFolder(trees.relationships,relationshipFolder(link,index,concepts),row);
     }
-    for (const [section, tree] of Object.entries(trees)) if(tree.children.size || tree.items.length)model.append(folderBranch(modelId, section, tree));
+    const profile=activeProfile(first);
+    const domainOrder=profile.version==='4' ? profile.groups.map(group=>defaultArchimateFolders[group.key]).filter(Boolean) : [];
+    for (const [section, tree] of Object.entries(trees)) if(tree.children.size || tree.items.length)
+      model.append(folderBranch(modelId, section, tree, 0, section==='archimate' ? domainOrder : []));
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
   }
   function collection(name,children) {
@@ -1588,7 +1599,8 @@ function renderTypeList(list,mode,query,expandedPhases,createItem,profile=active
     const matches = group.types.filter(kind => title(kind).toLowerCase().includes(query) || kind.toLowerCase().includes(query));
     if (!matches.length) continue;
     const details = html('details', null, { open: '' });
-    details.append(html('summary', familyLabel(group.key)));
+    const label = mode === 'archimate' && profile.version === '4' ? group.name.split(' · ')[1] : familyLabel(group.key);
+    details.append(html('summary', label));
     const phaseSections = new Map();
     for (const kind of matches) {
       let section = details;
@@ -2036,7 +2048,7 @@ function renderInspector() {
     looks.firstElementChild.after(pattern,row);
     const source = entity(link.source);
     const target = entity(link.target);
-    const choices = relationshipChoices(source, target, activeProfile(), state.sheet.nodes);
+    const choices = relationshipChoices(source, target, activeProfile(), state.sheet.nodes).filter(([, , mode]) => mode !== 'derived');
     if (!choices.some(([kind]) => kind === link.kind)) choices.unshift([link.kind, title(link.kind)]);
     const kind = select(choices, link.kind, 'relation-kind');
     kind.onchange = () => { link.kind = kind.value; update(); };
@@ -2314,6 +2326,10 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
   const names=nodes.map(n=>caption(n)||title(n.kind)).join(', '),container=caption(parent)||title(parent.kind);
   const verbs={Triggering:'triggers',Aggregation:'aggregates',Composition:'contains',Assignment:'is assigned to',Access:'accesses',Realization:'realizes',Association:'is associated with',Serving:'serves',Flow:'sends a flow to',Specialization:'specializes',Influence:'influences'};
   const reuse=html('div',null,{class:'reuse-relationships'});
+  const summaries=input('allow-summary',false,'checkbox');
+  const summaryField=field('Include derived relationships',summaries,'check-field');
+  const derived=new Set();
+  summaries.onchange=refresh;
   function existing(node,from,to,type,values){
     return matches(from,to,type)?.get(values.get('existing-'+node.id));
   }
@@ -2332,19 +2348,26 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
     }
     const [a,b]=direction.value==='out'?[container,names]:[names,container];
     explain.textContent=value?a+' '+(verbs[value]??('connects via '+title(value)+' to'))+' '+b+'.':names+' will be placed inside '+container+'.';
+    if(derived.has(value))explain.textContent+=' This is a summary. Use it when the underlying relationships justify it for these elements.';
   }
   function refresh(){
     const lists=nodes.map(n=>relationshipChoices(...(direction.value==='out'?[parent,n]:[n,parent]),activeProfile(),state.sheet.nodes));
     const common=lists[0].filter(([k])=>lists.every(l=>l.some(([v])=>v===k)));
+    derived.clear();
+    for(const list of lists)for(const [k,,classification] of list){
+      if(classification==='derived' && common.some(([allowed])=>allowed===k))derived.add(k);
+    }
+    summaryField.hidden=derived.size===0;
     if(nesting)common.unshift(['','Visual nesting only']);
     types.replaceChildren(kind);
     const columns=[['Composition','Aggregation'],['Triggering','Flow'],['Realization','Serving'],['Association','Specialization']];
     const choices=nesting?common:relationshipVocabulary(parent,nodes[0],activeProfile());
-    const allowed=new Set(common.map(([k])=>k));
+    const allowed=new Set(common.filter(([k])=>summaries.checked || !derived.has(k)).map(([k])=>k));
     for(const [k,label] of choices){
       const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});
       b.disabled=!allowed.has(k);
-      if(b.disabled)b.title=label+' is unavailable as a direct relationship for these endpoints in this direction.';
+      if(derived.has(k))b.title=label+' is available as a justified summary of underlying relationships.';
+      else if(b.disabled)b.title=label+' is unavailable for these endpoints in this direction.';
       const col=columns.findIndex(pair=>pair.includes(k));
       if(!k){b.style.gridColumn='1 / -1';b.style.gridRow='1'}
       else if(col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
@@ -2356,13 +2379,14 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
       b.append(relationshipIcon(k),html('span',label));types.append(b)}
     for(const b of buttons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.direction===direction.value));
     const recent=recentLinks();
-    const wanted=kind.value || requestedLinkType || (nesting ? (recall(recentLinkKey()+'.nest')??'') : recent.find(k=>common.some(([v])=>v===k)));selectKind(common.some(([k])=>k===wanted)?wanted:common[0]?.[0]??'');
+    const wanted=kind.value || requestedLinkType || (nesting ? recall(recentLinkKey()+'.nest') : recent.find(k=>allowed.has(k)));
+    selectKind(allowed.has(wanted) ? wanted : allowed.values().next().value ?? '');
   }
   buttons.append(direction);
   for(const [key,label] of [['out',nesting?'Container → element':'First → second'],['in',nesting?'Element → container':'Second → first']]){
     buttons.append(button(label,()=>{direction.value=key;refresh()},{'data-direction':key}));
   }
-  refresh();return {controls:[buttons,types,explain,reuse],kind,existing};
+  refresh();return {controls:[buttons,types,summaryField,explain,reuse],kind,existing};
 }
 function nest(nodes, parent, dropped) {
   const matches=relationshipIndex();
@@ -3282,7 +3306,7 @@ $('arrange-menu').onclick = event => {
 };
 function viewSettings(sheet) {
   const appearance = sheet.appearance;
-  const settings = html('fieldset', null, {class:'view-settings'});
+  const settings = html('fieldset', null, {class:'view-settings','aria-label':'View settings'});
   const spacing = input('spacing', appearance.spacing, 'number');
   Object.assign(spacing, { min: '16', max: '160', required: true });
   const interval=input('grid-step',appearance.gridStep??defaultGridStep,'number');
@@ -3307,7 +3331,7 @@ function viewSettings(sheet) {
     renderCanvas();
     renderNavigator();
   };
-  settings.append(html('legend','View settings'),
+  settings.append(
     field('Canvas grid', grid, 'check-field'),
     field('Grid step, px', interval), field('Connector routing', routeMode),
     button('Clear all manual bends', () => resetRoutes(true)),

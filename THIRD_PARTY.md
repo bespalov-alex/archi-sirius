@@ -8,6 +8,6 @@
 
 The offline document editor bundles TOAST UI Editor, Marked, DOMPurify, docx and pdfmake. Exact package versions and integrity hashes are in [the npm lockfile](authoring/package-lock.json). The browser bundle includes its dependency notices alongside the scripts and styles. Embedded fonts are distributed with pdfmake.
 
-The ArchiMate 4 relationship matrix was adapted from Kalin Maldzhanski's Linked.Archi relationship tables. The JSON encodes directly drawable relationships from the table. [Source](https://meta.linked.archi/archimate4/relationship-tables/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+The ArchiMate 3.2 and 4.0 matrices use Kalin Maldzhanski’s Linked.Archi transcriptions of Appendix B.5. In the workbench JSON, uppercase letters enable direct authoring, including relationships explicitly drawn by the specification’s metamodel figures. Lowercase letters identify types available for a modeled derivation. Junction entries describe connector segments separately. [3.2 source](https://meta.linked.archi/archimate3/relationship-tables/) · [4.0 source](https://meta.linked.archi/archimate4/relationship-tables/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 Project ZIP transport uses fflate 0.8.3, copyright Arjun Barrett, under the MIT license. The distribution includes the license in its third-party notices.

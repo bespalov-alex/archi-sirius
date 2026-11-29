@@ -52,16 +52,25 @@ final class Notation {
 
     private static List<Group> versionFourGroups() {
         var result = new ArrayList<Group>();
+        var domains = Map.of("common", 0, "business", 1, "application", 2, "technology", 3,
+                "strategy", 4, "motivation", 5, "migration", 6);
         for (var group : GROUPS) {
             if (!group.name().startsWith("ArchiMate")) { result.add(group); continue; }
-            var types = new ArrayList<>(group.types().stream().filter(type -> !REMOVED_TYPES.contains(type)
-                && !MERGED_TYPES.containsKey(type) && !type.equals("Path")).toList());
             if (group.key().equals("other")) {
-                types.addAll(MERGED_TYPES.values().stream().distinct().sorted().toList());
-                types.add("Path");
-                result.add(new Group("ArchiMate · Common", "common", group.fill(), group.border(), List.copyOf(types)));
-            } else result.add(new Group(group.name(), group.key(), group.fill(), group.border(), List.copyOf(types)));
+                result.add(new Group("ArchiMate · Common", "common", group.fill(), group.border(),
+                        "Service Process Function Event Role Collaboration Location Path AndJunction OrJunction Grouping"));
+                continue;
+            }
+            var types = group.types().stream().filter(type -> !REMOVED_TYPES.contains(type)
+                    && !MERGED_TYPES.containsKey(type) && !type.equals("Path")).toList();
+            var name = switch (group.key()) {
+                case "technology" -> "ArchiMate · Technology";
+                case "migration" -> "ArchiMate · Implementation";
+                default -> group.name();
+            };
+            result.add(new Group(name, group.key(), group.fill(), group.border(), types));
         }
+        result.sort(java.util.Comparator.comparingInt(group -> domains.getOrDefault(group.key(), domains.size())));
         return List.copyOf(result);
     }
 

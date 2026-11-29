@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { deflateRawSync } from 'node:zlib';
 import { mergeConcepts } from '../resources/static/archistudio/merge.js';
 import { archimateXML, drawioXML } from '../resources/static/archistudio/interchange.js';
+import { profileFor } from '../resources/static/archistudio/model-profiles.js';
 import { relationshipChoices } from '../resources/static/archistudio/relationship-rules.js';
 import { gridPorts, gridStep, linkGeometry, nearestSide, sidePoint } from '../resources/static/archistudio/geometry.js';
 import { arrange, depths } from '../resources/static/archistudio/diagram.js';
@@ -158,6 +159,29 @@ const savedDraft = draftResult.sheets.find(sheet => sheet.id === draftId);
 assert(savedDraft?.modelId && !savedDraft.modelId.startsWith('draft:'));
 console.log('Verified atomic draft commits, folders, multiline labels, edge endpoints, relationship validation and 130 levels of nesting.');
 
+// The direction and profile govern direct authoring. Imported and explicitly
+// modeled summaries can also be saved, but absent entries must be rejected.
+for (const version of ['3.2', '4']) {
+    const profile = profileFor(catalog, version);
+    const component = {kind:'ApplicationComponent', family:'application'};
+    const data = {kind:'DataObject', family:'application'};
+    const modes = (from,to) => new Map(relationshipChoices(from,to,profile).map(([kind,,mode])=>[kind,mode]));
+    assert.equal(modes(component,component).get('Triggering'), 'derived');
+    assert.equal(modes(component,component).get('Composition'), 'direct');
+    assert.equal(modes(component,component).get('Realization'), version === '4' ? undefined : 'direct');
+    assert.equal(modes(component,data).get('Assignment'), version === '4' ? 'direct' : undefined);
+    assert.equal(modes(data,component).has('Assignment'), false);
+    const first = {...other, ...component, id:crypto.randomUUID(), concept:crypto.randomUUID()};
+    const second = {...first, id:crypto.randomUUID(), concept:crypto.randomUUID()};
+    const link = {...validEdge, id:crypto.randomUUID(), source:first.id, target:second.id, kind:'Triggering'};
+    const sheet = {...newDraft, id:crypto.randomUUID(), modelId:'draft:'+crypto.randomUUID(), archimateVersion:version,
+        nodes:[first,second], links:[link]};
+    const commit = (view,status=200) => json(context+'/commit','POST',{active:view.id,updates:[{revision:view.revision,sheet:view}]},status);
+    const result = await commit(sheet);
+    const stored = result.sheets.find(s=>s.id===sheet.id);
+    assert.equal(stored.links[0].kind,'Triggering');
+    await commit({...stored,links:[{...stored.links[0],kind:'Access'}]},400);
+}
 const eventTypes = catalog.groups.find(group => group.key === 'event').types;
 for (const event of ['StartEvent', 'MessageStartEvent', 'ErrorStartEvent', 'NonInterruptingTimerStartEvent',
     'LinkIntermediateCatchEvent', 'EscalationIntermediateThrowEvent', 'ErrorBoundaryEvent',

@@ -13,6 +13,13 @@ try{
   await page.locator('#project-file').setInputFiles({name:'Selection.archiproject',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
   const canvas=page.locator('#diagram'),active=page.locator('#diagrams [data-view][aria-current=true]');
   await active.waitFor();
+  const domains=['Common','Business','Application','Technology','Strategy','Motivation','Implementation'];
+  const common=['Service','Process','Function','Event','Role','Collaboration','Location','Path','And Junction','Or Junction','Grouping'];
+  async function assertTypeOrder(list){
+    assert.deepEqual(await list.locator(':scope > details > summary').allTextContents(),domains);
+    assert.deepEqual(await list.locator(':scope > details').first().locator('button span').allTextContents(),common);
+  }
+  await assertTypeOrder(page.locator('#palette-list'));
   const root=page.locator('#diagrams details[data-project]');
   async function collapse(){
     await root.evaluate(e=>{e.open=false});
@@ -31,6 +38,9 @@ try{
   }
   await collapse();await clickBackground();await active.waitFor();
   assert(await active.evaluate(e=>e.hasAttribute('data-selected')));
+  const settings=page.locator('.view-settings');
+  assert.equal(await settings.locator('legend').count(),0);
+  assert.equal(await settings.getByRole('checkbox',{name:'Canvas grid'}).count(),1);
   await page.locator('#track-selection').click();await collapse();await clickBackground();assert(!await active.isVisible());
   await page.locator('#track-selection').click();
   await page.locator('#tree-search').fill('unrelated');
@@ -45,6 +55,9 @@ try{
   }
   await clickNode(0);
   await page.locator('#diagrams [data-concept="'+nodes[0].concept+'"][aria-pressed=true]').waitFor();
+  await page.getByRole('button',{name:'Change element type…'}).click();
+  await assertTypeOrder(page.locator('.type-picker-list'));
+  await page.locator('#dialog-cancel').click();
   await page.evaluate(()=>window.studioCommand('connect'));
   await clickNode(1);
   const picker=page.locator('#dialog .relationship-types');
@@ -56,8 +69,18 @@ try{
     assert(await picker.locator('[data-kind=Composition]').isEnabled());
     assert.equal(await picker.locator('button:disabled[aria-pressed=true]').count(),0);
   }
-  await picker.locator('[data-kind=Association]').click();
+  const summaries=page.getByRole('checkbox',{name:'Include derived relationships'});
+  assert.equal(await summaries.isChecked(),false);
+  await summaries.check();
+  assert(await picker.locator('[data-kind=Access]').isDisabled());
+  await picker.locator('[data-kind=Triggering]').click();
+  assert.match(await page.locator('#dialog-body p').innerText(),/Receiver triggers Sender.*summary/);
+  await summaries.uncheck();
+  assert(await picker.locator('[data-kind=Triggering]').isDisabled());
+  assert.equal(await picker.locator('[data-kind=Triggering]').getAttribute('aria-pressed'),'false');
+  await summaries.check();
+  await picker.locator('[data-kind=Triggering]').click();
   await page.locator('#dialog-confirm').click();
   await page.locator('#diagrams [data-relationship][aria-pressed=true]').waitFor();
-  console.log('Verified canvas view and element tracking, tracking off, and version-specific disabled connection types in both directions.');
+  console.log('Verified canvas selection tracking, view settings, palette and type-picker order, and direct, derived and unavailable connection types.');
 }finally{await browser.close()}

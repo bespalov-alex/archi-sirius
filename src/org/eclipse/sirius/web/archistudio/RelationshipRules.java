@@ -40,6 +40,7 @@ final class RelationshipRules {
             for (var cell : row.properties()) {
                 var incoming = new StringBuilder(junction.path(cell.getKey()).asString(""));
                 for (char code : cell.getValue().asString().toCharArray()) {
+                    if (!Character.isUpperCase(code)) continue;
                     outgoing.add(code);
                     all.add(code);
                     if (incoming.indexOf(String.valueOf(code)) < 0) incoming.append(code);
@@ -83,8 +84,7 @@ final class RelationshipRules {
         var targetKind = archimateKind(target.kind());
         var letters = (Notation.VERSION_4.equals(version) ? fourRows : matrix.path("rows")).path(sourceKind).path(targetKind).asString("");
         var result = new LinkedHashSet<String>();
-        for (char letter : letters.toCharArray()) result.add(matrix.path("keys").path(String.valueOf(letter)).asString());
-        result.add("Association");
+        for (char letter : letters.toCharArray()) result.add(matrix.path("keys").path(String.valueOf(Character.toLowerCase(letter))).asString());
         return result;
     }
 
