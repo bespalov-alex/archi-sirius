@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 export function el(tag,text,attrs={}){
   const node=document.createElement(tag);
   if(text!=null)node.textContent=text;
@@ -21,12 +22,12 @@ export function bar(...nodes){const row=el('div',null,{class:'library-actions'})
 export function surface(title){
   const dialog=el('dialog',null,{class:'library-dialog'}),body=el('div',null,{class:'library-body'}),heading=el('h2',title);
   const close=()=>{if(!dialog.permitClose||dialog.permitClose())dialog.close()};
-  dialog.append(bar(heading,action('Close',close)),body);
+  dialog.append(bar(heading,action(t('close'),close)),body);
   dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
   dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();return {dialog,body,heading};
 }
 export async function library(path,entry){
-  const res=await fetch('/api/archistudio/library/'+path,entry?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)}:{});
-  if(!res.ok)throw new Error(res.status===409?'Another editor saved changes. Reopen the latest revision before retrying.':'Library request failed ('+res.status+').');
+  const res=await fetch('/api/archistudio/library/'+path,{headers:{'Accept-Language':document.documentElement.lang,...(entry?{'Content-Type':'application/json'}:{})},...(entry?{method:'PUT',body:JSON.stringify(entry)}:{})});
+  if(!res.ok)throw new Error(res.status===409?t('another.editor.saved.changes.reopen.the.latest.revision.before.retrying'):t('library.request.failed.arg0', res.status));
   return res.json();
 }

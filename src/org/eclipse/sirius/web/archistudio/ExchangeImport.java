@@ -45,7 +45,7 @@ final class ExchangeImport {
         }
         if (!"model".equals(model.getLocalName()) || model.getNamespaceURI() == null
                 || !model.getNamespaceURI().matches(EXCHANGE_NAMESPACE + "3[.][0-2]/?")) {
-            throw new IllegalArgumentException("Choose an Open Group ArchiMate XML file or an Archi .archimate model.");
+            throw new IllegalArgumentException(Messages.get("choose.an.open.group.archimate.xml.file.or.an.archi"));
         }
 
         var elements = indexed(items(model, "elements", "element"));
@@ -77,7 +77,7 @@ final class ExchangeImport {
                 var reference = node.getAttribute("elementRef");
                 var concept = elements.get(reference);
                 if (concept == null && !reference.isBlank()) {
-                    report.add("View node " + id + " references an unknown element.");
+                    report.add(Messages.get("view.node.0.references.an.unknown.element", id));
                     continue;
                 }
                 if (!id.isBlank()) {
@@ -97,10 +97,9 @@ final class ExchangeImport {
             connect(sheet, descendants(view, "connection"), relationships, occurrences, report);
             sheets.add(sheet);
         }
-        report.addFirst("Imported " + elements.size() + " elements, " + relationships.size() + " relationships and "
-            + (sheets.size() - 1) + " views. Open a sheet and create an ArchiMate + BPMN representation.");
+        report.addFirst(Messages.get("imported.0.elements.1.relationships.and.2.views.open.a", elements.size(), relationships.size(), sheets.size()-1));
         if (sheets.size() > 1) {
-            report.add("Sirius Web arranges imported diagrams. Source bounds are recorded as element properties.");
+            report.add(Messages.get("sirius.web.arranges.imported.diagrams.source.bounds.are.recorded.as"));
         }
         return new Imported(label(model, "Architecture model"), sheets, report);
     }
@@ -161,12 +160,12 @@ final class ExchangeImport {
                 if (entry == null) break;
                 byte[] bytes = zip.readNBytes(remaining + 1);
                 remaining -= bytes.length;
-                if (remaining < 0) throw new IllegalArgumentException("Compressed Archi model exceeds 30 MB after expansion.");
+                if (remaining < 0) throw new IllegalArgumentException(Messages.get("compressed.archi.model.exceeds.30.mb.after.expansion"));
                 if ("model.xml".equals(entry.getName()) && !entry.isDirectory()) return new ByteArrayInputStream(bytes);
                 zip.closeEntry();
             }
         }
-        throw new IllegalArgumentException("The compressed Archi file does not contain model.xml.");
+        throw new IllegalArgumentException(Messages.get("the.compressed.archi.file.does.not.contain.model.xml"));
     }
 
     private EObject addNode(EObject sheet, String id, Element concept, Element occurrence) {
@@ -207,7 +206,7 @@ final class ExchangeImport {
             });
             if (pending.size() == previous) break;
         }
-        for (var edge : pending) report.add("Relationship " + edge.getAttribute("identifier") + " has an unsupported or missing endpoint.");
+        for (var edge : pending) report.add(Messages.get("relationship.0.has.an.unsupported.or.missing.endpoint", edge.getAttribute("identifier")));
     }
 
     private EObject addLink(EObject sheet, String id, Element definition, EObject source, EObject target) {
@@ -246,7 +245,7 @@ final class ExchangeImport {
         for (var element : elements) {
             var id = element.getAttribute("identifier");
             if (id.isBlank() || result.putIfAbsent(id, element) != null) {
-                throw new IllegalArgumentException("Missing or duplicate identifier in the exchange model.");
+                throw new IllegalArgumentException(Messages.get("missing.or.duplicate.identifier.in.the.exchange.model"));
             }
         }
         return result;

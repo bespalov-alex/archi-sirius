@@ -1,3 +1,5 @@
+import {copyGraph,treeClipboard,preparePaste} from './clipboard.js';
+import {t, english, displayLabel, localizeMarkup, setLanguage} from './i18n.js';
 import {profileFor, typeFamily, migrationChoices, convertProfile} from './model-profiles.js';
 import {projectDirectory,readDirectory,validateManifest,writeDirectory,readDirectoryFile} from './project-directory.js';
 import {packModels,unpackModels} from './model-archive.js';
@@ -11,7 +13,7 @@ import {setGridStep, defaultGridStep} from './lattice.js';
 import {isAnnotation,semanticItems,diagramOnlyIds,addModelRelationships,isInventory as isCatalog,preserveInInventory,removalSet,unusedModelObjects} from './model-operations.js';
 import {mergeConcepts,mergeRelationshipCopies} from './merge.js';
 import {iconControl} from './icons.js';
-import {setupPanels,togglePanel,showPanel,resetPanels} from './panels.js';
+import {setupPanels,refreshPanelLabels,togglePanel,showPanel,resetPanels} from './panels.js';
 import {sequenceText,readSequence,drawioXML,archimateXML} from './interchange.js';
 import { glyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
@@ -49,7 +51,7 @@ function readInterfaceSettings() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(interfaceKey)); } catch {}
   const opacity = saved?.toolboxOpacity;
-  return { theme: saved?.theme === 'dark' ? 'dark' : 'light',
+  return { language: saved?.language === 'ru' ? 'ru' : 'en', theme: saved?.theme === 'dark' ? 'dark' : 'light',
     toolboxOpacity: Number.isInteger(opacity) && opacity >= 10 && opacity <= 100 ? opacity : 100 };
 }
 function applyInterfaceSettings(profile) {
@@ -58,14 +60,16 @@ function applyInterfaceSettings(profile) {
   root.style.setProperty('--toolbox-opacity', String(profile.toolboxOpacity / 100));
 }
 applyInterfaceSettings(readInterfaceSettings());
+localizeMarkup();
 
 function openSettings() {
   const profile = readInterfaceSettings();
-  const theme = select([['light','Light'], ['dark','Dark']], profile.theme, 'theme');
+  const language = select([['en',t('language.english')], ['ru',t('language.russian')]],profile.language,'language');
+  const theme = select([['light',t('light')], ['dark',t('dark')]], profile.theme, 'theme');
   const opacity = input('toolbox-opacity', profile.toolboxOpacity, 'range');
   Object.assign(opacity, { min:'10', max:'100', step:'1', value:String(profile.toolboxOpacity), id:'toolbox-opacity' });
   const percent = html('output', null, { for:opacity.id });
-  const slider = field('Toolbox opacity', opacity);
+  const slider = field(t('toolbox.opacity'), opacity);
   slider.classList.add('opacity-field');
   slider.append(percent);
   const preview = () => {
@@ -76,19 +80,30 @@ function openSettings() {
     applyInterfaceSettings(profile);
   };
   theme.oninput = opacity.oninput = preview;
-  theme.onchange = opacity.onchange = run(async () => {
+  language.onchange = theme.onchange = opacity.onchange = run(async () => {
+    const switched = profile.language !== language.value;
+    profile.language = language.value;
     preview();
     const value = JSON.stringify(profile);
     const native = window.webkit?.messageHandlers?.preferences;
     localStorage.setItem(interfaceKey, value);
     if (native) await native.postMessage({ key:interfaceKey, value });
+    if (switched) {
+      setLanguage(profile.language);
+      localizeMarkup();
+      await setupMenus(true);
+      refreshPanelLabels();
+      render();
+      openSettings();
+      await systemPanel();
+    }
   });
   preview();
   const group = html('fieldset', null, {class:'interface-settings'});
-  group.append(html('legend','Interface'), field('Theme',theme), slider);
+  group.append(html('legend',t('interface')), field(t('language'),language), field(t('theme'),theme), slider);
   $('dialog-cancel').hidden = true;
   dialog.addEventListener('close', () => { $('dialog-cancel').hidden = false; }, {once:true});
-  showDialog('Settings', [group], () => {}, 'Done');
+  showDialog(t('settings'), [group], () => {}, t('done'));
 }
 
 
@@ -97,7 +112,7 @@ function html(tag, content, attributes = {}) {
   if (content != null) node.textContent = content;
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   if (attributes['aria-label']) node.title ||= attributes['aria-label'];
-  if(tag==='summary' && content)node.title='Expand or collapse '+content;
+  if(tag==='summary' && content)node.title=t('expand.or.collapse.arg0', content);
   return node;
 }
 function button(text, handler, attributes = {}) {
@@ -140,7 +155,7 @@ function input(name, value, type = 'text') {
   else element.value = value;
   return element;
 }
-function showDialog(label, children, action, confirmation = 'Save') {
+function showDialog(label, children, action, confirmation = t('save')) {
   $('dialog-title').textContent = label;
   $('dialog-body').replaceChildren(...children);
   $('dialog-confirm').textContent = confirmation;
@@ -160,26 +175,26 @@ $('dialog-form').onsubmit = run(async event => {
     $('dialog-confirm').disabled = false;
   }
 });
-function namedDialog(label, defaultName, onSubmit, confirmLabel = 'Create') {
+function namedDialog(label, defaultName, onSubmit, confirmLabel = t('create')) {
   const name = input('name', defaultName);
   name.maxLength = 250;
   name.required = true;
-  showDialog(label, [field('Name', name)], values => onSubmit(String(values.get('name')).trim()), confirmLabel);
+  showDialog(label, [field(t('name'), name)], values => onSubmit(String(values.get('name')).trim()), confirmLabel);
   name.select();
 }
 
 async function request(path, options = {}) {
   const headers = options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {};
-  const response = await fetch(path, { ...options, headers });
+  const response = await fetch(path, { ...options, headers:{...headers,...options.headers,'Accept-Language':document.documentElement.lang} });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || result.message || 'Request failed (' + response.status + ').');
+  if (!response.ok) throw new Error(displayLabel(result.error || result.message) || t('request.failed.arg0', response.status));
   return result;
 }
 function canEdit() { return !!state.sheet && !state.sheet.readOnly && !state.busy; }
 function remember(name, value) {
   try { const key='archi-sirius.'+name;
     localStorage.setItem(key,value);
-    if(name==='database-url'||name.startsWith('recent-tools.')||name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='project'||name==='open-projects'||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
+    if(name==='database-url'||name.startsWith('palette-sections.')||name.startsWith('recent-tools.')||name.startsWith('colors.')||name.startsWith('path.')||name.startsWith('closed.')||name.startsWith('views.')||name==='project'||name==='open-projects'||name==='track-selection')window.webkit?.messageHandlers?.preferences?.postMessage({key,value}).catch(()=>{});
   } catch { /* storage can be disabled */ }
 }
 function recall(name) {
@@ -195,9 +210,9 @@ function sessionFor(project,sheets=[],documents={revision:0,data:{}}){
 async function library(path,entry){
   if(!path.startsWith('documents/'))return serverLibrary(path,entry);
   const session=sessions.get(path.slice('documents/'.length));
-  if(!session)throw new Error('Open the project first.');
+  if(!session)throw new Error(t('open.the.project.first'));
   if(entry){
-    if(entry.revision!==session.docs.revision)throw new Error('The document collection changed. Reopen the editor to use the latest working copy.');
+    if(entry.revision!==session.docs.revision)throw new Error(t('the.document.collection.changed.reopen.the.editor.to.use.the'));
     session.docs={revision:entry.revision+1,data:structuredClone(entry.data)};
     session.docsDirty=true;
     documentsByProject.set(session.project.id,session.docs.data.documents??[]);
@@ -210,12 +225,12 @@ function database(path='',options={}){
 }
 function connectionDialog(){
   const url=input('url',recall('database-url')||'');
-  showDialog('Database connection',[field('Server URL (empty for this installation)',url)],values=>{
+  showDialog(t('database.connection'),[field(t('server.url.empty.for.this.installation'),url)],values=>{
     const value=values.get('url').trim();
     if(value){
       const server=new URL(value);
       if((server.protocol!=='https:'&&!(server.protocol==='http:'&&['localhost','127.0.0.1'].includes(server.hostname)))||
-          server.username||server.password||server.search||server.hash)throw new Error('Enter an HTTPS server URL or localhost address.');
+          server.username||server.password||server.search||server.hash)throw new Error(t('enter.an.https.server.url.or.localhost.address'));
     }
     remember('database-url',value.replace(/\/$/,''));
   });
@@ -223,27 +238,27 @@ function connectionDialog(){
 async function workingFolder(){
   const native=window.webkit?.messageHandlers?.projectDirectory;
   if(native){const result=await native.postMessage({action:'choose'});return result?{mode:'native',token:result.token}:null}
-  if(!window.showDirectoryPicker)throw new Error('A writable folder requires desktop Chrome, Edge or the macOS app. Use a project ZIP to exchange files in this browser.');
+  if(!window.showDirectoryPicker)throw new Error(t('a.writable.folder.requires.desktop.chrome.edge.or.the.macos'));
   try{
     const dir=await window.showDirectoryPicker({mode:'readwrite'});
-    for await(const [name] of dir)if(name.endsWith('.archiproject'))throw new Error('This folder already contains a project. Open it from Local storage or choose another folder.');
+    for await(const [name] of dir)if(name.endsWith('.archiproject'))throw new Error(t('this.folder.already.contains.a.project.open.it.from.local'));
     return {mode:'folder',dir};
   }catch(error){if(error.name==='AbortError')return null;throw error}
 }
 function projectFields(project){
   const name=input('name',project.name),description=html('textarea',project.description??'',{name:'description',rows:3,maxlength:100000});
   name.required=true;name.maxLength=250;
-  return [field('Name',name),field('Description',description)];
+  return [field(t('name'),name),field(t('description'),description)];
 }
 function editProjectProperties(project){
-  showDialog('Project properties',projectFields(project),values=>{
+  showDialog(t('project.properties'),projectFields(project),values=>{
     setProjectProperties(project,values.get('name'),values.get('description'));
-  },'Apply to working copy');
+  },t('apply.to.working.copy'));
 }
 function newProjectDialog(storage,after){
-  const fields=projectFields({name:''}),target=select([['local','Local folder'],['database','Database with local working copy']],storage??'local','storage');
-  if(!storage)fields.unshift(field('Storage',target));
-  showDialog('New project',fields,async values=>{
+  const fields=projectFields({name:''}),target=select([['local',t('local.folder')],['database',t('database.with.local.working.copy')]],storage??'local','storage');
+  if(!storage)fields.unshift(field(t('storage'),target));
+  showDialog(t('new.project'),fields,async values=>{
     const remote=target.value==='database',writable=!!(window.showDirectoryPicker||window.webkit?.messageHandlers?.projectDirectory);
     const location=writable||remote?await workingFolder():{mode:'zip'};
     if(!location)return;
@@ -252,32 +267,32 @@ function newProjectDialog(storage,after){
     projectLocations.set(state.project.id,location);
     if(remote)await uploadProject();else await saveFileProject();
     if(after)await after();
-  },'Create');
+  },t('create'));
 }
 async function chooseStoredProject() {
   const [entries,{id:repository}]=await Promise.all([database(),database('/identity')]);
-  const panel=surface('Database projects'), table=html('table',null,{class:'vault-projects'});
+  const panel=surface(t('database.projects')), table=html('table',null,{class:'vault-projects'});
   const header=table.createTHead().insertRow();
-  for(const title of ['Project','Description','Models','Documents','Last modified','Actions'])header.append(html('th',title,{scope:'col'}));
+  for(const title of ['Project','Description','Models','Documents','Last modified','Actions'])header.append(html('th',displayLabel(title),{scope:'col'}));
   const body=table.createTBody();
   for(const project of entries){
     const row=body.insertRow();
     for(const value of [project.name,project.description||'—',project.models,project.documents])row.insertCell().textContent=value;
-    row.insertCell().append(html('time',new Date(project.modified).toLocaleString(),{datetime:project.modified,title:project.modified}));
+    row.insertCell().append(html('time',new Date(project.modified).toLocaleString(document.documentElement.lang),{datetime:project.modified,title:project.modified}));
     const actions=row.insertCell();
-    actions.append(action('Open',async()=>{if(await checkoutProject(project,repository))panel.dialog.close()}),
-      action('Edit properties…',async()=>{panel.dialog.close();editStoredProperties(project)}),
-      action('Delete…',()=>confirmVaultDeletion(project,panel)));
+    actions.append(action(t('open'),async()=>{if(await checkoutProject(project,repository))panel.dialog.close()}),
+      action(t('edit.properties'),async()=>{panel.dialog.close();editStoredProperties(project)}),
+      action(t('delete'),()=>confirmVaultDeletion(project,panel)));
   }
-  panel.body.append(entries.length?table:html('p','There are no projects in the Vault.'));
+  panel.body.append(entries.length?table:html('p',t('there.are.no.projects.in.the.vault')));
 }
 function editStoredProperties(project){
-  showDialog('Database project properties',projectFields(project),async values=>{
+  showDialog(t('database.project.properties'),projectFields(project),async values=>{
     await database('/'+project.id,{method:'PUT',body:JSON.stringify({
       expected:project.modified,properties:{name:values.get('name'),description:values.get('description')}
     })});
     await chooseStoredProject();
-  },'Save to database');
+  },t('save.to.database'));
 }
 function snapshotFrame(snapshot,localId){
   return frame(snapshot.project,snapshot.sheets,remapDocuments(snapshot.documents.data,snapshot.project.id,localId,{}));
@@ -302,7 +317,7 @@ async function checkoutProject(project,repository){
   return saveFileProject();
 }
 async function requireWorkingFolder(session){
-  if(session.docs.data.transport?.missing?.length)throw new Error('Restore missing project files before synchronizing.');
+  if(session.docs.data.transport?.missing?.length)throw new Error(t('restore.missing.project.files.before.synchronizing'));
   const location=projectLocations.get(session.project.id);
   if(location&&location.mode!=='zip')return true;
   const dir=await workingFolder();if(!dir)return false;
@@ -335,7 +350,7 @@ async function installFrame(session,merged,snapshot,repository){
 }
 async function uploadProject(){
   const local=state.project,session=sessions.get(local?.id);
-  if(!session||session.source)throw new Error('Select a local project without a database source.');
+  if(!session||session.source)throw new Error(t('select.a.local.project.without.a.database.source'));
   if(!await requireWorkingFolder(session)||!await saveFileProject())return false;
   const unlock=savingDialog();
   try{
@@ -351,40 +366,40 @@ async function uploadProject(){
     const snapshot=await database('/upload',{method:'POST',body:JSON.stringify({localProject:local.id,
       properties:{name:local.name,description:local.description},updates,documents:{revision:0,data:documents}})});
     await installFrame(session,snapshotFrame(snapshot,local.id),snapshot,repository);
-    notice('Project uploaded and working folder linked.');return true;
+    notice(t('project.uploaded.and.working.folder.linked'));return true;
   }finally{unlock()}
 }
 function conflictSummary(value){
-  if(value===undefined)return '(deleted)';
+  if(value===undefined)return t('deleted');
   if(typeof value==='object'&&value!=null)return value.name||value.title||JSON.stringify(value).slice(0,300);
   return String(value).slice(0,400);
 }
 async function resolveMerge(base,local,remote){
   const {conflicts,result}=mergeProject(base,local,remote);
   if(!conflicts.length)return result;
-  const panel=surface('Resolve project changes');
-  panel.body.append(html('p','Choose which changes to keep. Keeping both preserves the database identity and creates a separate local copy.'));
+  const panel=surface(t('resolve.project.changes'));
+  panel.body.append(html('p',t('choose.which.changes.to.keep.keeping.both.preserves.the.database')));
   const controls=conflicts.map(c=>{
-    const choices=[['local','Local — '+conflictSummary(c.local)],['remote','Database — '+conflictSummary(c.remote)]];
-    if(c.kind)choices.unshift(['both','Keep both '+(c.kind==='view'?'views':'documents')]);
+    const choices=[['local',t('local.0',conflictSummary(c.local))],['remote',t('database.0',conflictSummary(c.remote))]];
+    if(c.kind)choices.unshift(['both',c.kind==='view'?t('keep.both.views'):t('keep.both.documents')]);
     const control=select(choices,choices[0][0],'resolution');
     panel.body.append(field(c.path,control));return control;
   });
   return new Promise(resolve=>{
     panel.dialog.addEventListener('close',()=>resolve(null),{once:true});
-    panel.body.append(action('Apply choices',()=>{
+    panel.body.append(action(t('apply.choices'),()=>{
       resolve(mergeProject(base,local,remote,controls.map(c=>c.value)).result);panel.dialog.close();
     }));
   });
 }
 async function synchronize(push){
   const local=state.project,session=sessions.get(local?.id),source=session?.source;
-  if(!source)throw new Error('Select a database-linked working copy.');
+  if(!source)throw new Error(t('select.a.database.linked.working.copy'));
   if(!await requireWorkingFolder(session)||!await saveFileProject())return false;
   const unlock=savingDialog();
   try{
     const repository=(await database('/identity')).id;
-    if(repository!==source.repository)throw new Error('Select the source database in Project → Database → Connection. The working folder is saved.');
+    if(repository!==source.repository)throw new Error(t('select.the.source.database.in.project.database.connection.the.working'));
     const snapshot=await database('/'+source.id),remote=snapshotFrame(snapshot,local.id);
     const current=frame(local,allProjectViews(),remapDocuments(session.docs.data,local.id,local.id,{}));
     const merged=await resolveMerge(source.base,current,remote);
@@ -410,15 +425,15 @@ async function synchronize(push){
       next=snapshotFrame(confirmed,local.id);
     }
     await installFrame(session,next,confirmed,repository);
-    notice(push?'Working copy and database synchronized.':'Database changes pulled into the working folder.');
+    notice(push?t('working.copy.and.database.synchronized'):t('database.changes.pulled.into.the.working.folder'));
     return true;
   }finally{unlock()}
 }
 
 function confirmVaultDeletion(project,panel){
-  const modal=surface('Delete database project permanently?');
-  modal.body.append(html('p','Delete “'+project.name+'”, its models, views and documents from the database? Local working copies remain on disk. This cannot be undone.'),
-    action('Cancel',()=>modal.dialog.close()),action('Delete permanently',async()=>{
+  const modal=surface(t('delete.database.project.permanently'));
+  modal.body.append(html('p',t('delete.arg0.its.models.views.and.documents.from.the.database', project.name)),
+    action(t('cancel'),()=>modal.dialog.close()),action(t('delete.permanently'),async()=>{
       await database('/'+project.id+'?expected='+encodeURIComponent(project.modified),{method:'DELETE'});
       modal.dialog.close();panel.dialog.close();
       // Existing local folders remain usable after deletion of their source.
@@ -430,10 +445,10 @@ function confirmVaultDeletion(project,panel){
 async function renameProject(project) {
   if(!sessions.has(project.id))await openProject(project);
   project=sessions.get(project.id).project;
-  namedDialog('Rename project',project.name,name=>setProjectName(project,name),'Rename');
+  namedDialog(t('rename.project.label'),project.name,name=>setProjectName(project,name),t('rename'));
 }
 function setProjectProperties(project,name,description){
-  if(!name.trim())throw new Error('Enter a project name.');
+  if(!name.trim())throw new Error(t('enter.a.project.name'));
   project.name=name.trim();project.description=description;
   renderProjects();renderDiagramList();saveIndicator();
 }
@@ -449,7 +464,7 @@ async function openProject(project, focusFirst = false) {
   state.busy = true;
   try {
     const session=sessions.get(project.id);
-    if(!session)throw new Error('Open the local project folder first.');
+    if(!session)throw new Error(t('open.the.local.project.folder.first'));
     project=session.project;
     state.projects=state.projects.map(p=>p.id===project.id?project:p);
     const docs=session.docs;
@@ -491,7 +506,7 @@ async function newDiagram(name, model = null, folder = []) {
   const sheet = { id: crypto.randomUUID(), name: model ? name : 'Empty', documentation: '', externalId: '', readOnly: false,
     archimateVersion: reference?.archimateVersion ?? state.catalog.defaultVersion,
     modelId: model ?? 'draft:' + crypto.randomUUID(), modelName: reference?.modelName ?? name, revision: '',
-    appearance: { mode: 'classic', captions: true, grid: true, orthogonal: true, spacing: 44, routing: 'smart' },
+    appearance: { mode: 'classic', captions: true, grid: true, orthogonal: true, spacing: 44, routing: 'smooth' },
     details: { folder }, folders: [], nodes: [], links: [] };
   journal().active = previous;
   chooseSheet(sheet);
@@ -535,8 +550,8 @@ function updateProjectMenus(){
 }
 function saveIndicator() {
   updateProjectMenus();
-  $('save-status').textContent = state.busy ? 'Loading…' : state.sheet?.readOnly ? 'Read-only'
-    : isDirty() ? 'Unsaved changes' : state.sheet ? 'Saved' : '';
+  $('save-status').textContent = state.busy ? t('loading') : state.sheet?.readOnly ? t('read.only')
+    : isDirty() ? t('unsaved.changes') : state.sheet ? t('saved') : '';
   $('save-changes').disabled = state.busy || (!isDirty() && !projectLocations.has(state.project?.id));
   const history = journal();
   $('undo').disabled = !history.past.length || state.busy;
@@ -630,8 +645,8 @@ function historyAfterSave(previous, saved, pending) {
 }
 
 function savingDialog(){
-  const progress=html('dialog',null,{'aria-label':'Saving project'});
-  progress.append(html('p','Saving project…'));
+  const progress=html('dialog',null,{'aria-label':t('saving.project')});
+  progress.append(html('p',t('progress.saving')));
   progress.oncancel=event=>event.preventDefault();
   document.body.append(progress);progress.showModal();
   return ()=>{progress.close();progress.remove()};
@@ -668,22 +683,22 @@ function closeProject() {
   const finish=async()=>{for(const w of windows)w.close();await forgetProject(project.id)};
   const linked=sessions.get(project.id)?.source;
   if(!isDirty() && !linked?.pending && !editors.some(e=>e.dirty()))return finish();
-  const discard=button(linked?'Close without saving or pushing':'Discard changes and close',run(async()=>{dialog.close();await finish()}));
-  showDialog('Close project?', [html('p','Save changes to “'+project.name+'” before closing?'),discard],async()=>{
+  const discard=button(linked?t('close.without.saving.or.pushing'):t('discard.changes.and.close'),run(async()=>{dialog.close();await finish()}));
+  showDialog(t('close.project'), [html('p',t('save.changes.to.arg0.before.closing', project.name)),discard],async()=>{
     discard.disabled=true;
     try {
       for(const editor of editors)if(editor.dirty())await editor.save();
       if(await saveChanges()!==false && (!linked || await synchronize(true)))await finish();
     } finally {discard.disabled=false}
-  },linked?'Save, push and close':'Save and close');
+  },linked?t('save.push.and.close'):t('save.and.close'));
 }
 
 function renameModel(id) {
   const views=modelViews(id);
   if(!views.length || views.some(s=>s.readOnly))return;
-  namedDialog('Rename model',views[0].modelName,name=>{
+  namedDialog(t('rename.model.label'),views[0].modelName,name=>{
     if(name)setModelName(id,name);
-  },'Rename');
+  },t('rename'));
 }
 function setModelName(id,name) {
   commitModelEdit(id,modelViews(id).map(s=>({...draftTarget(s),modelName:name})));
@@ -691,11 +706,11 @@ function setModelName(id,name) {
 function deleteModel(id) {
   const views=modelViews(id);
   if(!views.length || views.some(s=>s.readOnly))return;
-  showDialog('Delete model?', [html('p','Delete “'+views[0].modelName+'” and all its views from this project?')],()=>{
+  showDialog(t('delete.model'), [html('p',t('delete.arg0.and.all.its.views.from.this.project', views[0].modelName))],()=>{
     commitModelEdit(id,views.map(s=>({...s,deleted:true})));
     for(const s of views)openIds().delete(s.id);
     saveOpenViews();
-  },'Delete model');
+  },t('action.delete.model'));
 }
 
 window.addEventListener('beforeunload', event => {
@@ -748,10 +763,10 @@ async function importModel(file, format) {
     const views=result.sheets.map(sheet=>({...sheet,modelId:'draft:'+sheet.modelId,revision:''}));
     captureDrafts(views);
     chooseSheet(views.find(sheet=>sheet.id===result.active));
-    if (format === 'model') notice('Model opened in the current project.');
+    if (format === 'model') notice(t('model.opened.in.the.current.project'));
     else {
-      const warnings = result.report.slice(1).filter(line => !line.startsWith('Sirius Web arranges'));
-      const summary = result.report[0]?.startsWith('Draw.io:') ? 'Draw.io diagram imported.' : 'ArchiMate model imported.';
+      const warnings = result.report.slice(1).filter(line => line!==t('sirius.web.arranges.imported.diagrams.source.bounds.are.recorded.as') && !line.startsWith('Sirius Web arranges'));
+      const summary = result.report[0]?.startsWith('Draw.io:') ? t('draw.io.diagram.imported') : t('archimate.model.imported');
       notice(summary + (warnings.length ? '\n' + warnings.slice(0, 4).join('\n') : ''), warnings.length > 0);
     }
   } finally {
@@ -762,15 +777,15 @@ async function importModel(file, format) {
 $('examples').onclick = run(async () => {
   const examples = await request('/archistudio/examples.json');
   if (dialog.open || state.busy) return;
-  const choice = select(examples.map(example => [example.id, example.name]), examples[0].id, 'example');
-  const description = html('p', examples[0].description, { class: 'quiet' });
+  const choice = select(examples.map(example => [example.id,t('example.'+example.id+'.name')]), examples[0].id, 'example');
+  const description = html('p', t('example.'+examples[0].id+'.description'), { class: 'quiet' });
   const selectedExample = () => examples.find(example => example.id === choice.value);
-  choice.onchange = () => { description.textContent = selectedExample().description; };
-  showDialog('Example models', [field('Example', choice), description], async () => {
+  choice.onchange = () => { description.textContent = t('example.'+choice.value+'.description'); };
+  showDialog(t('example.models'), [field(t('example'), choice), description], async () => {
     const example = selectedExample();
     const file = new File([JSON.stringify(example.model)], filename(example.name) + '.archisirius', { type: 'application/json' });
     await importModel(file, 'model');
-  }, 'Open');
+  }, t('open'));
 });
 
 async function saveFile(blob, name) {
@@ -810,7 +825,7 @@ function fileNameField(project,model=null){
     control.value=base?filename(base)+ext:bundleFilename(project,model);
     remember(fileNameKey(project,model),control.value);
   };
-  return field('File name',control);
+  return field(t('file.name'),control);
 }
 async function saveBundle(blob,project,model=null){
   const result=await saveFile(blob,bundleFilename(project,model));
@@ -819,7 +834,7 @@ async function saveBundle(blob,project,model=null){
 }
 function filename(label) { return (label || 'archi-sirius').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100); }
 $('new-project').onclick = () => newProjectDialog();
-$('new-diagram').onclick = () => !state.project?newProjectDialog():namedDialog('New model', '', newDiagram);
+$('new-diagram').onclick = () => !state.project?newProjectDialog():namedDialog(t('new.model'), '', newDiagram);
 $('projects').onchange = run(event => openProject(state.projects.find(item => item.id === event.target.value)));
 $('xml-file').onchange = run(() => openFile($('xml-file'), 'xml'));
 $('model-file').onchange = run(() => openFile($('model-file'), 'model'));
@@ -830,17 +845,17 @@ $('save-model').onclick = run(async () => {
   const file = { format:'archi-sirius', version:2, models:await archive('pack',sheets) };
   const saved = await saveBundle(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),state.project.id,sheets[0].modelId);
   if(typeof saved==='string') for(const sheet of sheets)remember('path.'+sheet.id,saved);
-  if (saved !== false) notice('Model file saved.');
+  if (saved !== false) notice(t('model.file.saved'));
 });
 $('export-png').onclick = run(async () => {
   if (!state.sheet) return;
   const saved = await saveFile(await png(state.sheet), filename(state.sheet.name) + '.png');
-  if (saved !== false) notice('PNG exported.');
+  if (saved !== false) notice(t('png.exported'));
 });
 
 function renderProjects() {
   const options = state.projects.map(project => html('option', project.name, { value: project.id }));
-  if (!state.project) options.unshift(html('option', 'No project', { value: '' }));
+  if (!state.project) options.unshift(html('option', t('no.project'), { value: '' }));
   $('projects').replaceChildren(...options);
   $('projects').value = state.project?.id??'';
 }
@@ -879,19 +894,19 @@ function folderPaths(sheet,section) {
   return paths;
 }
 function assertFreeFolder(sheets,section,path) {
-  if(sheets.some(s=>folderPaths(s,section).some(p=>prefix(p,path)))) throw new Error('A folder with that name already exists.');
+  if(sheets.some(s=>folderPaths(s,section).some(p=>prefix(p,path)))) throw new Error(t('a.folder.with.that.name.already.exists'));
 }
 function createFolder(model,section,path) {
   const sheets=modelViews(model), owner=sheets.find(s=>!s.readOnly);
   if(!owner || state.busy)return;
   const name=input('name','');name.required=true;name.maxLength=250;
   const group=select(Object.entries(sectionNames),section??'views','section');
-  showDialog('New folder',[...(!section?[field('Section',group)]:[]),field('Name',name)],()=>{
-    const text=name.value.trim();if(!text)throw new Error('Enter a folder name.');
+  showDialog(t('new.folder'),[...(!section?[field(t('section'),group)]:[]),field(t('name'),name)],()=>{
+    const text=name.value.trim();if(!text)throw new Error(t('enter.a.folder.name'));
     const target=draftTarget(owner), nested=[...path,text], key=section??group.value;
     assertFreeFolder(sheets,key,nested);
     target.folders.push({section:key,path:nested});storeViews([target]);
-  },'Create');
+  },t('create'));
   name.focus();
 }
 function editFolder(model,section,path,destination) {
@@ -900,7 +915,7 @@ function editFolder(model,section,path,destination) {
   const removing=destination===null;
   if(!removing) {
     if(JSON.stringify(destination)===JSON.stringify(path))return;
-    if(prefix(destination,path))throw new Error('Choose a destination outside this folder.');
+    if(prefix(destination,path))throw new Error(t('choose.a.destination.outside.this.folder'));
     assertFreeFolder(sheets,section,destination);
   }
   const rewrite=p=>[...destination,...p.slice(path.length)];
@@ -957,20 +972,20 @@ function editFolder(model,section,path,destination) {
 function folderMenu(event,model,section,path) {
   event.preventDefault();event.stopPropagation();
   const disabled=state.busy || modelViews(model).some(s=>s.readOnly);
-  const entries=[contextAction('New folder…',()=>createFolder(model,section,path),disabled)];
-  if(section==='views')entries.push(contextAction('New view…',()=>namedDialog('New view','',name=>newDiagram(name,model,path)),disabled));
+  const entries=[contextAction(t('action.new.folder'),()=>createFolder(model,section,path),disabled)];
+  if(section==='views')entries.push(contextAction(t('new.view'),()=>namedDialog(t('new.view.label'),'',name=>newDiagram(name,model,path)),disabled));
   if(path.length) {
-    entries.push(contextAction('Rename folder…',()=>{
+    entries.push(contextAction(t('rename.folder'),()=>{
       const name=input('name',path.at(-1));name.required=true;name.maxLength=250;
-      showDialog('Rename folder',[field('Name',name)],()=>{
-        if(!name.value.trim())throw new Error('Enter a folder name.');
+      showDialog(t('action.rename.folder'),[field(t('name'),name)],()=>{
+        if(!name.value.trim())throw new Error(t('enter.a.folder.name'));
         editFolder(model,section,path,[...path.slice(0,-1),name.value.trim()]);
-      },'Rename');name.select();
-    },disabled),contextAction('Delete folder…',()=>showDialog('Delete folder and contents?',[
-      html('p','Delete “'+path.join(' / ')+'” and its subfolders? '+(section==='views'
-        ? 'All views in this folder will be removed.'
-        : 'Its elements and their relationships will be removed from every view in this model.'))],
-      ()=>editFolder(model,section,path,null),'Delete'),disabled));
+      },t('rename'));name.select();
+    },disabled),contextAction(t('delete.folder'),()=>showDialog(t('delete.folder.and.contents'),[
+      html('p',t('delete.arg0.and.its.subfolders.arg1', path.join(' / '), section==='views'
+        ? t('all.views.in.this.folder.will.be.removed')
+        : t('its.elements.and.their.relationships.will.be.removed.from.every')))],
+      ()=>editFolder(model,section,path,null),t('action.delete')),disabled));
   }
   if(section!=='views')entries.push(folderCleanup(model,section,path));
   openTreeMenu(event,entries);
@@ -985,7 +1000,7 @@ function moveToFolder(model, section, path, data) {
   if (data.model !== model) return;
   if(data.concepts?.length && section!=='views'){
     const found=new Set(modelViews(model).flatMap(s=>s.nodes.filter(n=>notation(n.family)===section).map(n=>n.concept)));
-    if(data.concepts.some(id=>!found.has(id))){notice('Choose a folder in the notation shared by all selected elements.');return}
+    if(data.concepts.some(id=>!found.has(id))){notice(t('choose.a.folder.in.the.notation.shared.by.all.selected'));return}
   }
   const changedSheets = [];
   for (const source of visibleSheets().filter(sheet => sheet.modelId === model && !sheet.readOnly)) {
@@ -1006,10 +1021,10 @@ function folderBranch(model, section, item, depth = 0, domainOrder = []) {
   const details = html('details', null, { class: depth ? 'model-branch model-folder' : 'model-branch' });
   details.open = !!$('tree-search').value || (expandedModels.get(lookup) ?? (depth === 0 && section === 'views' || item.active));
   details.ontoggle = () => { if (!$('tree-search').value && details.isConnected) expandedModels.set(lookup, details.open); };
-  const summary = html('summary', depth ? item.path.at(-1) : sectionNames[section]??'Relationships');
+  const summary = html('summary', depth ? (item.domainFolder ? displayLabel(item.path.at(-1)) : item.path.at(-1)) : displayLabel(sectionNames[section])??t('relationships'));
   summary.dataset.treeKey=lookup;
   summary.prepend(treeIcon(depth?'folder':section));
-  summary.title='Expand or collapse '+summary.textContent+(depth?'. Drag to move this folder.':'');
+  summary.title=t('expand.or.collapse.arg0.arg1', summary.textContent, depth?t('drag.to.move.this.folder'):'');
   details.append(summary);
   summary.onclick=()=>{
     const real=depth && section!=='relationships' && modelViews(model).some(s=>
@@ -1040,7 +1055,7 @@ function folderBranch(model, section, item, depth = 0, domainOrder = []) {
       const key=lookup+'/domain/'+domain;
       group.open=!!$('tree-search').value || (expandedModels.get(key)??false);
       group.ontoggle=()=>{if(group.isConnected && !$('tree-search').value)expandedModels.set(key,group.open)};
-      const heading=html('summary',domain);heading.prepend(treeIcon('folder'));heading.dataset.treeKey=key;heading.onclick=()=>inspectTree({kind:'section',name:domain,key});
+      const heading=html('summary',displayLabel(domain));heading.prepend(treeIcon('folder'));heading.dataset.treeKey=key;heading.onclick=()=>inspectTree({kind:'section',name:domain,key});
       heading.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[folderCleanup(model,section,item.path,domain)])};
       group.append(heading);domains.set(domain,group);
     }
@@ -1105,7 +1120,7 @@ function renderDiagramList() {
     model.ontoggle = () => { if (!query && model.isConnected) expandedModels.set(modelId, model.open); };
     const label = html('summary', null, { class: 'model-title' });
     label.dataset.treeKey=modelId;
-    label.title='Model properties and folders for '+first.modelName;
+    label.title=t('model.properties.and.folders.for.arg0', first.modelName);
     label.append(treeIcon('model'),html('span',first.modelName));
     label.onclick=()=>inspectTree({kind:'model',model:modelId});
     label.oncontextmenu=event=>treeMenu(event,modelId);
@@ -1120,7 +1135,7 @@ function renderDiagramList() {
       }, { 'aria-current': String(sheet.id === state.sheet?.id), title: sheet.name, 'data-view': sheet.id, draggable: 'true' });
       view.prepend(treeIcon('view'));
       view.oncontextmenu=e=>{e.preventDefault();const docs=(documentsByProject.get(state.project.id)??[]).filter(d=>d.views?.some(v=>v.id===sheet.id)||d.scopeViews?.includes(sheet.id));
-        openTreeMenu(e,[...(docs.length?[contextSubmenu('Used in documents',docs.map(d=>contextAction(d.title,run(()=>openDocuments(libraryApi,d.section,d.id)))))]:[]),contextAction('Delete view…',()=>deleteView(sheet),sheet.readOnly)])};
+        openTreeMenu(e,[...(docs.length?[contextSubmenu(t('used.in.documents'),docs.map(d=>contextAction(d.title,run(()=>openDocuments(libraryApi,d.section,d.id)))))]:[]),contextAction(t('delete.view'),()=>deleteView(sheet),sheet.readOnly)])};
       view.ondragover=event=>{
         if(!sheet.readOnly && event.dataTransfer.types.includes(CONCEPT_DRAG)){event.preventDefault();event.dataTransfer.dropEffect='copy'}
       };
@@ -1150,29 +1165,31 @@ function renderDiagramList() {
     const selectedConcepts=new Set(active ? state.sheet.nodes.filter(n=>selection.has(n.id)).map(n=>n.concept) : []);
     for (const node of concepts.values()) {
       if(query && !node.name.toLocaleLowerCase().includes(query))continue;
-      const selected=treePicks ? !treePicks.links && treePicks.model===modelId && treePicks.ids.includes(node.concept) : trackSelection && selectedConcepts.has(node.concept);
+      const selected=treePicks ? pickedIds(modelId,false).includes(node.concept) : trackSelection && selectedConcepts.has(node.concept);
       const row=paletteItem(node.kind,node.family,node.name||title(node.kind),event=>{
         if(state.busy)return;
         pickTreeItem(event,modelId,node.concept,false);
       },'palette-item');
       row.dataset.domain=defaultArchimateFolders[node.family]??familyLabel(node.family);
-      row.title=(node.name||title(node.kind))+' · '+title(node.kind)+'. Click to select, Shift-click to select multiple, or drag onto a view.';
+      row.title=t('arg0.arg1.click.to.select.shift.click.to.select.multiple', node.name||title(node.kind), title(node.kind));
       row.dataset.concept=node.concept;row.setAttribute('aria-pressed',String(selected));
       row.ondblclick=()=>{if(state.sheet)focusConcept(modelId,node.concept)};
       row.oncontextmenu=event=>{
         event.preventDefault();
-        const ids=treePicks?.model===modelId?treePicks.ids:[...selectedConcepts];
+        const ids=treePicks ? pickedIds(modelId,false) : [...selectedConcepts];
         const picked=ids.includes(node.concept)?ids:[node.concept];
-        openTreeMenu(event,[...(systemRef(node)?[contextAction('Open catalog record',run(()=>openCatalog(libraryApi,systemRef(node))))]:[]),contextAction('Delete from model…',()=>deleteFromTree(modelId,picked,false)),contextAction('Show in view',()=>focusConcept(modelId,node.concept)),
-          contextAction('Merge duplicates…',()=>mergeSelection(modelId,picked,null),picked.length<2),
-          cleanupAction(modelId,'Selected elements',n=>n.family && picked.includes(n.concept))]);
+        openTreeMenu(event,[contextAction(t('copy'),()=>copyTree({model:modelId,ids:picked,links:false,otherIds:selected?pickedIds(modelId,true):[]})),...(systemRef(node)?[contextAction(t('open.catalog.record'),run(()=>openCatalog(libraryApi,systemRef(node))))]:[]),contextAction(t('delete.from.model'),()=>deleteFromTree(modelId,picked,false)),contextAction(t('show.in.view'),()=>focusConcept(modelId,node.concept)),
+          contextAction(t('merge.duplicates'),()=>mergeSelection(modelId,picked,null),picked.length<2),
+          cleanupAction(modelId,t('selected.elements'),n=>n.family && picked.includes(n.concept))]);
       };
       row.draggable = true;
       row.ondragstart = event => {
-        event.dataTransfer.setData(CONCEPT_DRAG, JSON.stringify({ concept: node.concept, concepts:treePicks?.model===modelId && !treePicks.links && treePicks.ids.includes(node.concept)?treePicks.ids:[node.concept], model: modelId }));
+        event.dataTransfer.setData(CONCEPT_DRAG, JSON.stringify({ concept: node.concept, concepts:pickedIds(modelId,false).includes(node.concept)?pickedIds(modelId,false):[node.concept], model: modelId }));
         event.dataTransfer.effectAllowed = 'copyMove';
       };
-      insertFolder(trees[notation(node.family)], pathOf(node), row);
+      const path=pathOf(node),tree=trees[notation(node.family)];
+      insertFolder(tree,path,row);
+      if(!node.details?.folder?.length && path.length===1)tree.children.get(path[0]).domainFolder=true;
     }
     for(const [key,{link,index}] of relationships){
       const source=index.get(link.source),target=index.get(link.target);
@@ -1180,14 +1197,14 @@ function renderDiagramList() {
       if(query && !name.toLocaleLowerCase().includes(query))continue;
       const row=button(name,e=>pickTreeItem(e,modelId,key,true),{class:'palette-item','data-relationship':key});
       row.prepend(relationshipIcon(link.kind));
-      const picked=treePicks ? (treePicks.model===modelId && treePicks.links ? treePicks.ids : [])
+      const picked=treePicks ? pickedIds(modelId,true)
         : trackSelection && active ? state.sheet.links.filter(l=>selection.has(l.id)).map(linkKey) : [];
       row.setAttribute('aria-pressed',String(picked.includes(key)));
       row.oncontextmenu=e=>{
         e.preventDefault();const ids=picked.includes(key)?picked:[key];
-        openTreeMenu(e,[contextAction('Merge duplicates…',()=>mergeRelationships(modelId,ids),ids.length<2),
-          contextAction('Delete from model…',()=>deleteFromTree(modelId,ids,true)),
-          cleanupAction(modelId,'Selected relationships',l=>!l.family && ids.includes(linkKey(l)))]);
+        openTreeMenu(e,[contextAction(t('copy'),()=>copyTree({model:modelId,ids,links:true,otherIds:picked.includes(key)?pickedIds(modelId,false):[]})),contextAction(t('merge.duplicates'),()=>mergeRelationships(modelId,ids),ids.length<2),
+          contextAction(t('delete.from.model'),()=>deleteFromTree(modelId,ids,true)),
+          cleanupAction(modelId,t('selected.relationships'),l=>!l.family && ids.includes(linkKey(l)))]);
       };
       insertFolder(trees.relationships,relationshipFolder(link,index,concepts),row);
     }
@@ -1198,7 +1215,7 @@ function renderDiagramList() {
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
   }
   function collection(name,children) {
-    const branch=html('details'),heading=html('summary',name);
+    const branch=html('details'),heading=html('summary',displayLabel(name));
     heading.prepend(treeIcon('folder'));
     const key=state.project.id+'/'+name;
     branch.open=!!query || (expandedModels.get(key)??true);
@@ -1217,7 +1234,7 @@ function renderDiagramList() {
         const open=run(()=>openDocuments(libraryApi,section,d.id));
         const row=button(d.title,event=>{if(event.detail===0)open();else inspectTree({kind:'document',id:d.id})});
         row.dataset.treeKey='document/'+d.id;
-        row.ondblclick=open;row.title='Select document properties. Double-click to open.';
+        row.ondblclick=open;row.title=t('select.document.properties.double.click.to.open');
         row.prepend(treeIcon('view'));
         return row;
       });
@@ -1234,9 +1251,9 @@ function renderDiagramList() {
     const heading=html('summary',project.name,{'aria-current':String(active)});
     heading.prepend(treeIcon('model'));
     heading.dataset.treeKey='project/'+id;
-    heading.title=(sessions.get(project.id)?.source?'Database working copy':'Local project')+' · '+(active?'Expand or collapse ':'Activate ')+project.name;
+    heading.title=(sessions.get(project.id)?.source?t('database.working.copy'):t('local.project'))+' · '+(active?t('expand.or.collapse.arg0',project.name):t('activate.0',project.name));
     heading.oncontextmenu=e=>{
-      e.preventDefault();openTreeMenu(e,[contextAction('Rename project…',()=>renameProject(project))]);
+      e.preventDefault();openTreeMenu(e,[contextAction(t('rename.project'),()=>renameProject(project))]);
     };
     root.append(heading);
     if(active){
@@ -1262,29 +1279,33 @@ function treeIcon(kind) {
   const path=paths[kind]??paths.folder;
   return svg('svg',{viewBox:'0 0 20 20',class:'tree-icon','aria-hidden':'true'},svg('path',{d:path,fill:'none',stroke:'currentColor','stroke-width':1.5}));
 }
+function pickedIds(model,links) {
+  if(treePicks?.model!==model)return [];
+  return !!treePicks.links===links ? treePicks.ids : treePicks.otherIds??[];
+}
 function pickTreeItem(event,model,id,links) {
   inspectedModel=model;
   const key=links?'relationship':'concept',row=event.currentTarget;
-  const same=treePicks?.model===model && !!treePicks.links===links;
+  const additive=event.metaKey||event.ctrlKey;
+  const previous=pickedIds(model,links),otherIds=additive?pickedIds(model,!links):[];
   let ids=[id];
   if(event.shiftKey && treeAnchor?.model===model && treeAnchor.links===links){
     const rows=[...row.closest('[data-model]').querySelectorAll('[data-'+key+']')].filter(r=>r.getClientRects().length);
     const a=rows.findIndex(r=>r.dataset[key]===treeAnchor.id),b=rows.indexOf(row);
     if(a>=0 && b>=0)ids=rows.slice(Math.min(a,b),Math.max(a,b)+1).map(r=>r.dataset[key]);
   }else{
-    if((event.metaKey||event.ctrlKey) && same)ids=treePicks.ids.includes(id)?treePicks.ids.filter(i=>i!==id):[...treePicks.ids,id];
+    if(additive)ids=previous.includes(id)?previous.filter(i=>i!==id):[...previous,id];
     treeAnchor={model,id,links};
   }
   if(trackSelection && state.sheet && !links && ids.length===1 && !event.shiftKey && !event.ctrlKey && !event.metaKey)focusConcept(model,id);
-  treePicks={model,ids,links};
+  treePicks=ids.length ? {model,ids,links,otherIds} : {model,ids:otherIds,links:!links};
   if(trackSelection && state.sheet?.modelId===model){
     selection.clear();
-    for(const k of ids){
-      const item=links?state.sheet.links.find(l=>linkKey(l)===k):state.sheet.nodes.find(n=>n.concept===k);
-      if(item)selection.add(item.id);
+    for(const [pool,ident,keys] of [[state.sheet.nodes,n=>n.concept,pickedIds(model,false)], [state.sheet.links,linkKey,pickedIds(model,true)]]){
+      for(const k of keys){const item=pool.find(x=>ident(x)===k);if(item)selection.add(item.id)}
     }
   }
-  inspectedTree=ids.length===1 && !(trackSelection && state.sheet?.modelId===model && selection.size===1)
+  inspectedTree=ids.length===1 && !otherIds.length && !(trackSelection && state.sheet?.modelId===model && selection.size===1)
     ? {kind:links?'relationship':'element',model,id} : null;
   renderSelection();
 }
@@ -1297,15 +1318,15 @@ function renderOpenViews() {
     const s=index.get(id);
     if(!s)continue;
     const row=html('div',null,{class:'view-row'});
-    const activate=button(s.name,()=>{$('tree-search').value='';chooseSheet(s)},{'aria-current':String(state.sheet?.id===id),title:'Open '+s.modelName+' / '+s.name});
+    const activate=button(s.name,()=>{$('tree-search').value='';chooseSheet(s)},{'aria-current':String(state.sheet?.id===id),title:t('open.arg0.arg1', s.modelName, s.name)});
     const close=iconControl(button(null,()=>{
       openIds().delete(id);saveOpenViews();
       if(state.sheet?.id===id)chooseSheet(index.get([...openIds()].filter(k=>index.has(k)).at(-1)));
       else renderOpenViews();
-    }),'close','Close view '+s.name);
+    }),'close',t('close.view.arg0', s.name));
     row.append(activate,close);rows.push(row);
   }
-  $('open-views').replaceChildren(...(rows.length?rows:[html('p','Choose a view in the project tree.',{class:'quiet'})]));
+  $('open-views').replaceChildren(...(rows.length?rows:[html('p',t('choose.a.view.in.the.project.tree'),{class:'quiet'})]));
 }
 function saveOpenViews(){if(state.project)remember('views.'+state.project.id,JSON.stringify([...openIds()]))}
 function revealTreeRow(row,scroll=true) {
@@ -1339,10 +1360,10 @@ function* textAttributes(value) {
 function findElements() {
   const views=visibleSheets(),models=new Map(views.map(s=>[s.modelId,s.modelName]));
   const query=input('query','', 'search');
-  const scope=select([['','All open models'],...models],'','scope');
-  const match=select([['contains','Contains'],['exact','Exact text']],'contains','match');
-  const fields=select([['name','Name'],['all','All text attributes']],'name','fields');
-  const results=html('div',null,{class:'search-results','aria-label':'Matching elements'});
+  const scope=select([['',t('all.open.models')],...models],'','scope');
+  const match=select([['contains',t('contains')],['exact',t('exact.text')]],'contains','match');
+  const fields=select([['name',t('name')],['all',t('all.text.attributes')]],'name','fields');
+  const results=html('div',null,{class:'search-results','aria-label':t('matching.elements')});
   let first;
   const focus=(s,n)=>{dialog.close();$('tree-search').value='';treePicks=null;focusConcept(s.modelId,n.concept,s.id)};
   const search=()=>{
@@ -1361,11 +1382,11 @@ function findElements() {
         results.append(button((n.name||title(n.kind))+' · '+s.modelName+' / '+s.name,select));
       }
     }
-    if(!first)results.append(html('p','No matching elements.',{class:'quiet'}));
+    if(!first)results.append(html('p',t('no.matching.elements'),{class:'quiet'}));
   };
   for(const el of [query,scope,match,fields])el.oninput=search;
   const replacement=input('replacement','');
-  const replace=button('Replace all matches…',run(()=>{
+  const replace=button(t('replace.all.matches'),run(()=>{
     const needle=query.value;if(!needle)return;
     const escaped=Array.from(needle,c=>'\\^$.*+?()[]{}|'.includes(c)?'\\'+c:c).join('');
     const regex=new RegExp(match.value==='exact'?'^'+escaped+'$':escaped,'gi');
@@ -1377,7 +1398,7 @@ function findElements() {
         if(typeof obj?.[key]!=='string')return;
         const value=obj[key].replace(regex,()=>replacement.value);
         if(value===obj[key])return;
-        if(value.length>limit)throw new Error('Replacement exceeds the field length.');
+        if(value.length>limit)throw new Error(t('replacement.exceeds.the.field.length'));
         obj[key]=value;count++;
       };
       for(const obj of [...sheet.nodes,...sheet.links]){
@@ -1387,14 +1408,14 @@ function findElements() {
           for(const p of obj.details?.properties??[]){edit(p,'key',500);edit(p,'value',100000)}
         }
       }
-      if(count>before){if(sheet.readOnly)throw new Error('A matching view is read-only.');changedViews.push(sheet)}
+      if(count>before){if(sheet.readOnly)throw new Error(t('a.matching.view.is.read.only'));changedViews.push(sheet)}
     }
-    if(!count){notice('No editable text matches.');return}
-    if(!window.confirm('Replace '+count+' matching fields in '+changedViews.length+' views?'))return;
+    if(!count){notice(t('no.editable.text.matches'));return}
+    if(!window.confirm(t('replace.0.matching.fields.in.1.views',count,changedViews.length)))return;
     captureDrafts(changedViews);state.sheet=changedViews.find(s=>s.id===state.sheet?.id)??state.sheet;dialog.close();render();
   }));
-  showDialog('Find element',[field('Search text',query),field('Match',match),field('Search in',fields),field('Model',scope),results,field('Replace with',replacement),replace],
-    ()=>{if(!first)throw new Error('Enter text matching a model element.');first()},'Open first match');
+  showDialog(t('find.element'),[field(t('search.text'),query),field(t('match'),match),field(t('search.in'),fields),field(t('model'),scope),results,field(t('replace.with'),replacement),replace],
+    ()=>{if(!first)throw new Error(t('enter.text.matching.a.model.element'));first()},t('open.first.match'));
   query.focus();
 }
 function mergeSelection(model,ids,preferred) {
@@ -1404,8 +1425,8 @@ function mergeSelection(model,ids,preferred) {
   const plan=mergeConcepts(sheets,order,preferred,(link,source,target,nodes)=>
     relationshipChoices(source,target,activeProfile(sheets[0]),nodes).some(([kind])=>kind===link.kind));
   const first=plan.flatMap(s=>s.nodes).find(n=>n.concept===order[0]);
-  showDialog('Merge duplicate elements?',[
-    html('p','Keep “'+first.name+'” and merge '+(order.length-1)+' other element(s) into it across this model. Their relationships, descriptions and custom properties will be retained.')
+  showDialog(t('merge.duplicate.elements'),[
+    html('p',t('keep.arg0.and.merge.arg1.other.element.s.into.it', first.name, order.length-1))
   ],()=>{
     const expected=Object.fromEntries(state.sheets.filter(s=>s.modelId===model).map(s=>[s.id,s.revision]));
     captureDrafts(plan,null,expected);
@@ -1413,14 +1434,15 @@ function mergeSelection(model,ids,preferred) {
     const current=plan.find(s=>s.id===state.sheet?.id);
     if(current)state.sheet=editableSheet(current);
     focusConcept(model,order[0]);render();
-  },'Merge');
+  },t('merge'));
 }
 function treeMenu(event,id,path=[]){
   event.preventDefault();
-  openTreeMenu(event,[contextAction('New folder…',()=>createFolder(id,null,[])),
-    contextAction('New view…',()=>namedDialog('New view','',name=>newDiagram(name,id,path))),
-    contextAction('Model properties',()=>inspectTree({kind:'model',model:id})),contextAction('Rename model…',()=>renameModel(id)),contextAction('Close model views',()=>closeModelViews(id)),
-    cleanupAction(id,'Entire model',()=>true),contextAction('Delete model…',()=>deleteModel(id))]);
+  openTreeMenu(event,[contextAction(t('paste.occurrence'),run(()=>pasteNodes(clipboard,true,id)),!clipboard||state.busy||modelViews(id).some(v=>v.readOnly)),
+    contextAction(t('paste.independent.clone'),run(()=>pasteNodes(clipboard,false,id)),!clipboard||state.busy||modelViews(id).some(v=>v.readOnly)),html('hr'),contextAction(t('action.new.folder'),()=>createFolder(id,null,[])),
+    contextAction(t('new.view'),()=>namedDialog(t('new.view.label'),'',name=>newDiagram(name,id,path))),
+    contextAction(t('model.properties'),()=>inspectTree({kind:'model',model:id})),contextAction(t('rename.model'),()=>renameModel(id)),contextAction(t('close.model.views'),()=>closeModelViews(id)),
+    cleanupAction(id,'Entire model',()=>true),contextAction(t('menu.delete.model'),()=>deleteModel(id))]);
 }
 function markTreeSelection() {
   const tree=$('diagrams'), target=inspectedTree;
@@ -1456,14 +1478,14 @@ function treeNameField(value,rename,readOnly=false,limit=250,allowEmpty=false) {
     try {await rename(next);value=next}
     finally {control.value=value;control.disabled=readOnly}
   });
-  return field('Name',control);
+  return field(t('name'),control);
 }
 
 async function setDocumentName(projectId,document,name) {
   const path='documents/'+projectId;
   const entry=await library(path);
   const current=entry.data.documents.find(d=>d.id===document.id);
-  if(!current || current.title!==document.title)throw new Error('Document changed. Reload the project before renaming.');
+  if(!current || current.title!==document.title)throw new Error(t('document.changed.reload.the.project.before.renaming'));
   current.title=name;
   if(current.section===sections[2] && current.status==='Active' && current.revisions?.length)current.status='Draft';
   const saved=await library(path,{revision:entry.revision,data:entry.data});
@@ -1476,7 +1498,7 @@ function treeOccurrences(sheet,target) {
 }
 function renameTreeOccurrences(target,name) {
   const owners=modelViews(target.model).filter(sheet=>treeOccurrences(sheet,target).length);
-  if(owners.some(sheet=>sheet.readOnly))throw new Error('This model is read-only.');
+  if(owners.some(sheet=>sheet.readOnly))throw new Error(t('this.model.is.read.only'));
   const views=owners.map(draftTarget);
   for(const sheet of views)for(const item of treeOccurrences(sheet,target))item.name=name;
   captureDrafts(views,'tree-name:'+target.model+'/'+target.id);
@@ -1493,13 +1515,13 @@ function renderTreeData(target,area) {
     nameField=treeNameField(target.project.name,name=>setProjectName(target.project,name));
     const p=target.project,description=html('textarea',p.description??'',{rows:3,maxlength:100000});
     description.oninput=()=>setProjectProperties(p,p.name,description.value);
-    action=html('div',null,{class:'project-fields'});action.append(field('Description',description),fileNameField(p.id));
+    action=html('div',null,{class:'project-fields'});action.append(field(t('description'),description),fileNameField(p.id));
   }else if(kind==='document'){
     const projectId=state.project.id;
     const doc=documentsByProject.get(projectId)?.find(d=>d.id===id);
     if(doc){
       nameField=treeNameField(doc.title,name=>setDocumentName(projectId,doc,name));
-      action=button('Open document',run(()=>openDocuments(libraryApi,doc.section,id)));
+      action=button(t('open.document'),run(()=>openDocuments(libraryApi,doc.section,id)));
     }
   }else if(kind==='folder'){
     nameField=treeNameField(target.path.at(-1),name=>{
@@ -1530,12 +1552,12 @@ function convertWithReview(sheets, version, apply, exporting=false) {
   const required=migrationChoices(sheets,state.catalog,version);
   const controls=[], selections=new Map();
   for(const [id,{node,options}] of required) {
-    const control=select([['','Choose a type…'],...options.map(k=>[k,title(k)])],'','type-'+id);
+    const control=select([['',t('choose.a.type')],...options.map(k=>[k,title(k)])],'','type-'+id);
     control.required=true;
     controls.push(field(node.name+' ('+title(node.kind)+')',control));
     selections.set(id,control);
   }
-  const destination=select([['current','Update this model'],['copy','Create an independent model']],'current','conversion-target');
+  const destination=select([['current',t('update.this.model')],['copy',t('create.an.independent.model')]],'current','conversion-target');
   const convert=async()=>{
     const plan=convertProfile(sheets,state.catalog,version,new Map([...selections].map(([id,c])=>[id,c.value])));
     if(destination.value==='copy'){
@@ -1547,10 +1569,10 @@ function convertWithReview(sheets, version, apply, exporting=false) {
     return apply(plan);
   };
   if(!sheets.some(s=>s.nodes.length) || exporting && !controls.length) return convert();
-  showDialog(exporting?'Export as ArchiMate '+version:'Change ArchiMate version',
-    [html('p',exporting?'Choose how each element will appear in the exchange file.':
-      'Convert every view in this model to ArchiMate '+version+'. Existing semantic identifiers are preserved.'),...(exporting?[]:[field('Destination',destination)]),...controls],
-    convert,exporting?'Export':'Convert model');
+  showDialog(exporting?t('export.as.archimate.arg0', version):t('change.archimate.version'),
+    [html('p',exporting?t('choose.how.each.element.will.appear.in.the.exchange.file'):
+      t('convert.every.view.in.this.model.to.archimate.arg0.existing', version)),...(exporting?[]:[field(t('destination'),destination)]),...controls],
+    convert,exporting?t('export'):t('convert.model'));
 }
 
 function modelInspector(id){
@@ -1562,7 +1584,7 @@ function modelInspector(id){
   notes.oninput=()=>{const views=sheets.map(s=>draftTarget(visibleSheets().find(v=>v.id===s.id)));
     for(const view of views)view.details={...view.details,modelDescription:notes.value};
     captureDrafts(views,'model-description:'+id)};
-  $('visual-properties').replaceChildren(html('p','Select a view, element or relationship to edit its visual settings.',{class:'quiet'}));
+  $('visual-properties').replaceChildren(html('p',t('select.a.view.element.or.relationship.to.edit.its.visual'),{class:'quiet'}));
   const current=activeProfile(first).version;
   const versions=select(Object.keys(state.catalog.profiles).sort().map(v=>[v,'ArchiMate '+v]),current,'archimate-version');
   versions.disabled=sheets.some(s=>s.readOnly);
@@ -1572,7 +1594,7 @@ function modelInspector(id){
       cancelTool(); commitModelEdit(id,plan);
     });
   });
-  $('inspector').replaceChildren(html('h3','Model'),field('Notation version',versions),treeNameField(first.modelName,name=>setModelName(id,name),sheets.some(s=>s.readOnly)),fileNameField(state.project.id,id),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??'Stored in the Sirius project'),field('Model description',notes));
+  $('inspector').replaceChildren(html('h3',t('model')),field(t('notation.version'),versions),treeNameField(first.modelName,name=>setModelName(id,name),sheets.some(s=>s.readOnly)),fileNameField(state.project.id,id),html('p',sheets.map(s=>recall('path.'+s.id)).find(Boolean)??t('stored.in.the.sirius.project')),field(t('model.description'),notes));
 }
 function paletteItem(kind, family, label, handler, className) {
   const item = button(null, handler, { class: className, title: label });
@@ -1582,7 +1604,16 @@ function paletteItem(kind, family, label, handler, className) {
   item.append(glyph(kind, family), html('span', label));
   return item;
 }
-const expandedEventPhases = new Set(['StartEvent']);
+const paletteSections = new Map();
+function expansionFor(profile, mode) {
+  const key='palette-sections.'+(mode==='archimate' ? profile.version+'.' : '')+mode;
+  if(!paletteSections.has(key)){
+    let saved;
+    try { saved=JSON.parse(recall(key)); } catch {}
+    paletteSections.set(key,new Set(Array.isArray(saved)?saved:[]));
+  }
+  return {expanded:paletteSections.get(key),save:()=>remember(key,JSON.stringify([...paletteSections.get(key)]))};
+}
 const eventPhases = {
   StartEvent: 'Start',
   IntermediateCatchEvent: 'Intermediate catch',
@@ -1594,12 +1625,22 @@ const eventPhases = {
 function renderTypeList(list,mode,query,expandedPhases,createItem,profile=activeProfile(), scope=null) {
   const groups=profile.groups.filter(group=>notation(group.key)===mode);
   const visible = [];
+  const {expanded,save}=expandedPhases ?? expansionFor(profile,mode);
+  function bindSection(details,key){
+    details.open=!!query || expanded.has(key);
+    details.ontoggle=()=>{
+      if(query || !details.isConnected || details.open===expanded.has(key))return;
+      if(details.open)expanded.add(key);else expanded.delete(key);
+      save();
+    };
+  }
   for (const group of groups) {
     if(scope !== null && (group.key === 'annotation') !== scope) continue;
-    const matches = group.types.filter(kind => title(kind).toLowerCase().includes(query) || kind.toLowerCase().includes(query));
+    const matches = group.types.filter(kind => title(kind).toLowerCase().includes(query) || kind.toLowerCase().includes(query) || kind.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().includes(query));
     if (!matches.length) continue;
-    const details = html('details', null, { open: '' });
-    const label = mode === 'archimate' && profile.version === '4' ? group.name.split(' · ')[1] : familyLabel(group.key);
+    const details = html('details');
+    bindSection(details,group.key);
+    const label = mode === 'archimate' && profile.version === '4' ? displayLabel(group.name.split(' · ')[1]) : displayLabel(familyLabel(group.key));
     details.append(html('summary', label));
     const phaseSections = new Map();
     for (const kind of matches) {
@@ -1608,9 +1649,8 @@ function renderTypeList(list,mode,query,expandedPhases,createItem,profile=active
       if (phase) {
         if (!phaseSections.has(phase)) {
           const wrapper = html('details', null, { class: 'event-phase' });
-          wrapper.open = !!query || expandedPhases.has(phase);
-          const heading = html('summary', eventPhases[phase]);
-          heading.onclick = () => wrapper.open ? expandedPhases.delete(phase) : expandedPhases.add(phase);
+          bindSection(wrapper,phase);
+          const heading = html('summary', displayLabel(eventPhases[phase]));
           wrapper.append(heading);
           details.append(wrapper);
           phaseSections.set(phase, wrapper);
@@ -1621,12 +1661,17 @@ function renderTypeList(list,mode,query,expandedPhases,createItem,profile=active
     }
     visible.push(details);
   }
-  list.replaceChildren(...(visible.length ? visible : [html('p', 'No matches.', {class:'quiet'})]));
+  list.replaceChildren(...(visible.length ? visible : [html('p', t('no.matches'), {class:'quiet'})]));
 }
 
+const paletteOffsets=new Map();
 function renderPalette() {
   if(!state.catalog)return;
-  renderTypeList($('palette-list'),state.palette,$('palette-search').value.toLowerCase().trim(),expandedEventPhases,(kind,family)=>{
+  const list=$('palette-list'),profile=activeProfile(),search=$('palette-search').value.toLowerCase().trim();
+  const location=state.palette+(state.palette==='archimate'?'/'+profile.version:'')+(search?'/search':'');
+  if(list.dataset.location)paletteOffsets.set(list.dataset.location,list.scrollTop);
+  list.dataset.location=location;
+  renderTypeList(list,state.palette,search,null,(kind,family)=>{
     const item = paletteItem(kind, family, title(kind), () => chooseTool(kind,family), 'palette-item');
     item.dataset.kind=kind;
     item.dataset.family=family;
@@ -1639,6 +1684,7 @@ function renderPalette() {
     };
     return item;
   });
+  list.scrollTop=paletteOffsets.get(location)??0;
 }
 
 $('palette-search').oninput = renderPalette;
@@ -1646,13 +1692,12 @@ $('palette-tabs').onclick = event => {
   if (!event.target.dataset.mode) return;
   state.palette = event.target.dataset.mode;
   for (const tab of $('palette-tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', tab.dataset.mode === state.palette);
-  $('palette-list').scrollTop = 0;
   renderPalette();
 };
 
 function jump(node) {
   inspectedTree=null;
-  if(trackSelection)treePicks=null;
+  treePicks=null;
   selection.clear();
   selection.add(node.id);
   const visible=clearCanvasWidth();
@@ -1663,7 +1708,7 @@ function jump(node) {
 function renderNavigator() {
   const container = $('navigator-list');
   if (!state.sheet?.nodes.length) {
-    container.replaceChildren(html('p', 'Diagram elements will appear here.', { class: 'quiet' }));
+    container.replaceChildren(html('p', t('diagram.elements.will.appear.here'), { class: 'quiet' }));
     return;
   }
   const query = $('navigator-search').value.trim().toLowerCase();
@@ -1671,7 +1716,7 @@ function renderNavigator() {
   const groups = [];
   for (const [mode, family] of [['ArchiMate', 'archimate'], ['BPMN', 'bpmn'], ['Sequence', 'sequence'], ['Primitives', 'free']]) {
     const section = html('details', null, { open: '' });
-    section.append(html('summary', mode));
+    section.append(html('summary', displayLabel(mode)));
     const nodes = state.sheet.nodes.filter(node => notation(node.family) === family);
     const children = new Map();
     for (const node of nodes) {
@@ -1697,7 +1742,7 @@ function renderNavigator() {
   }
   const byId = new Map(state.sheet.nodes.map(node => [node.id, node]));
   const links = html('details', null, { open: '' });
-  links.append(html('summary', 'Relationships'));
+  links.append(html('summary', t('relationships')));
   for (const link of state.sheet.links) {
     const source = byId.get(link.source)?.name;
     const target = byId.get(link.target)?.name;
@@ -1710,7 +1755,7 @@ function renderNavigator() {
     }, { class: 'nav-row', title: label, 'aria-current': String(selection.has(link.id)) }));
   }
   if (links.children.length > 1) groups.push(links);
-  container.replaceChildren(...(groups.length ? groups : [html('p', 'No matches.', { class: 'quiet' })]));
+  container.replaceChildren(...(groups.length ? groups : [html('p', t('no.matches'), { class: 'quiet' })]));
 }
 $('navigator-search').oninput = renderNavigator;
 
@@ -1721,12 +1766,13 @@ const shades=[0,.14,.43].flatMap(depth=>colorPalette.map(hex=>{
   const light=Math.max(...components);
   return '#'+components.map(c=>Math.max(0,Math.round((c-(light-c)*depth*2.7)*(1-depth))).toString(16).padStart(2,'0')).join('');
 }));
-function colorField(label, value, defaultColor, onColor) {
+function colorField(key, value, defaultColor, onColor) {
+  const label=t(key);
   const root = html('div', null, { class: 'form-field' });
   const ramp = html('div', null, { class: 'color-ramp' });
   const custom = input('custom-color', value ?? defaultColor, 'color');
-  custom.title='Choose a custom '+label.toLowerCase();
-  custom.setAttribute('aria-label', label + ' · custom color');
+  custom.title=t('choose.a.custom.arg0', label.toLowerCase());
+  custom.setAttribute('aria-label', t('arg0.custom.color', label));
   const set = color => {
     onColor(color);
     custom.value = color ?? defaultColor;
@@ -1739,14 +1785,14 @@ function colorField(label, value, defaultColor, onColor) {
   }
   custom.oninput = () => set(custom.value);
   const row = html('div', null, { class: 'color-field' });
-  row.append(custom, button('', () => set(null),{class:'reset-color','aria-label':'Reset '+label.toLowerCase()+' to default'}));
-  const historyKey='colors.'+label;
+  row.append(custom, button('', () => set(null),{class:'reset-color','aria-label':t('reset.arg0.to.default', label.toLowerCase())}));
+  const historyKey='colors.'+english(key);
   let recent=JSON.parse(recall(historyKey)??'[]');
-  const slots=html('div',null,{class:'recent-colors',role:'group','aria-label':'Recent custom colors'});
+  const slots=html('div',null,{class:'recent-colors',role:'group','aria-label':t('recent.custom.colors')});
   function paint(){
     slots.replaceChildren();
     for(let i=0;i<9;i++){
-      const color=recent[i],slot=button('',()=>set(color),{'aria-label':color?'Use '+color:'Empty custom color slot'});
+      const color=recent[i],slot=button('',()=>set(color),{'aria-label':color?t('use.arg0', color):t('empty.custom.color.slot')});
       slot.disabled=!color;
       if(color)slot.style.backgroundColor=color;
       slots.append(slot);
@@ -1762,9 +1808,9 @@ function colorField(label, value, defaultColor, onColor) {
 }
 function propertiesEditor(object, update) {
   const root = html('div', null, { class: 'property-list' });
-  root.append(html('h2', 'Custom properties'));
+  root.append(html('h2', t('custom.properties')));
   const list = html('div', null, { class: 'property-list' });
-  const add = button('＋ Property', () => {
+  const add = button(t('property'), () => {
     if (!canEdit()) return;
     addRow({ key: '', value: '' }, list.children.length);
     list.lastElementChild?.querySelector('input')?.focus();
@@ -1778,12 +1824,12 @@ function propertiesEditor(object, update) {
   function addRow(entry, i) {
     const row = html('div', null, { class: 'property-line' });
     const key = input('property-key', entry.key);
-    key.placeholder = 'Key';key.title='Edit property key';
+    key.placeholder = t('key');key.title=t('edit.property.key');
     key.maxLength = 500;
-    key.setAttribute('aria-label', 'Property key');
-    const value = html('textarea', entry.value, { name: 'property-value', placeholder: 'Value', 'aria-label': 'Property value' });
+    key.setAttribute('aria-label', t('property.key'));
+    const value = html('textarea', entry.value, { name: 'property-value', placeholder: t('value'), 'aria-label': t('property.value') });
     key.oninput = value.oninput = () => collect('properties:' + i);
-    row.append(key, value, button('×', () => { row.remove(); collect(null); }, { 'aria-label': 'Delete property' }));
+    row.append(key, value, button('×', () => { row.remove(); collect(null); }, { 'aria-label': t('delete.property') }));
     list.append(row);
   }
   for (const [i, property] of (object.details?.properties ?? []).entries()) addRow(property, i);
@@ -1792,17 +1838,17 @@ function propertiesEditor(object, update) {
 }
 
 function changeTypeButton(node,model){
-  return button('Change element type…',()=>{
+  return button(t('change.element.type'),()=>{
     let mode=notation(node.family),choice=null;
     const tabs=$('palette-tabs').cloneNode(true);
     tabs.removeAttribute('id');
     const search=input('type-search','','search');
-    search.placeholder='Find element type';
-    search.setAttribute('aria-label','Find element type');
+    search.placeholder=t('find.element.type');
+    search.setAttribute('aria-label',t('find.element.type'));
     const list=html('div',null,{class:'palette-list type-picker-list'});
-    const phases=new Set(expandedEventPhases);
+    const phases={expanded:new Set([node.family]),save:()=>{}};
     const currentPhase=eventSpec(node.kind)?.phase;
-    if(currentPhase)phases.add(currentPhase);
+    if(currentPhase)phases.expanded.add(currentPhase);
 
     function refresh(){
       choice=null;
@@ -1828,12 +1874,12 @@ function changeTypeButton(node,model){
       mode=e.target.dataset.mode;list.scrollTop=0;refresh();
     };
     search.oninput=refresh;
-    showDialog('Change element type',[tabs,search,list],()=>{
+    showDialog(t('dialog.change.type'),[tabs,search,list],()=>{
       if(choice)changeEntityType(model,node,choice);
-    },'Change type');
+    },t('change.type'));
     refresh();
     list.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
-  },{title:'Change element type ('+title(node.kind)+')'});
+  },{title:t('change.element.type.arg0', title(node.kind))});
 }
 
 function changeEntityType(model,node,{kind,family}) {
@@ -1841,7 +1887,7 @@ function changeEntityType(model,node,{kind,family}) {
   const changes = [];
   let converted = 0;
   const owners=modelViews(model).filter(s=>s.nodes.some(n=>n.concept===node.concept));
-  if(owners.some(s=>s.readOnly))throw new Error('This model is read-only.');
+  if(owners.some(s=>s.readOnly))throw new Error(t('this.model.is.read.only'));
   for (const source of owners) {
     const sheet = draftTarget(source);
     const affected = new Set(sheet.nodes.filter(item => item.concept === node.concept).map(item => item.id));
@@ -1867,16 +1913,17 @@ function changeEntityType(model,node,{kind,family}) {
     changes.push(sheet);
   }
   storeViews(changes);
-  if (converted) notice('Converted relationships: ' + converted + '.');
+  if (converted) notice(t('converted.relationships.arg0', converted));
 }
 
 function renderInspector() {
   const area = $('inspector'), visual=$('visual-properties');
-  visual.replaceChildren(html('p','Select a view, element or relationship to edit its visual settings.',{class:'quiet'}));
+  const scrollTop=visual.scrollTop;
+  if(inspectedTree || !state.sheet)visual.replaceChildren(html('p',t('select.a.view.element.or.relationship.to.edit.its.visual'),{class:'quiet'}));
   if(inspectedTree){renderTreeData(inspectedTree,area);return}
   const node = state.sheet?.nodes.find(item => selection.has(item.id));
   const link = state.sheet?.links.find(item => selection.has(item.id));
-  if(!state.sheet){area.replaceChildren(html('p','Open a diagram.',{class:'quiet'}));return}
+  if(!state.sheet){area.replaceChildren(html('p',t('open.a.diagram'),{class:'quiet'}));return}
   const selected=[...selection].map(entity).filter(Boolean);
   const selectedLinks=selected.filter(item=>!item.family);
   const object = node ?? link ?? state.sheet;
@@ -1885,7 +1932,7 @@ function renderInspector() {
   form.onsubmit = event => event.preventDefault();
   const name = input('name', object.name);
   name.maxLength = node || link ? 100000 : 250;
-  if (link) name.placeholder = 'Enter the relationship label';
+  if (link) name.placeholder = t('enter.the.relationship.label');
   const notes = html('textarea', object.documentation, { name: 'documentation', maxlength: '100000' });
   const update = (key = null) => {
     changed(key ? object.id + ':' + key : null);
@@ -1896,7 +1943,7 @@ function renderInspector() {
   };
   name.oninput = () => {
     if (!canEdit() || (object === state.sheet && !name.value.trim())) return;
-    if((node||link) && treePicks?.model===state.sheet.modelId && treePicks.ids.length===1 &&
+    if((node||link) && treePicks?.model===state.sheet.modelId && treePicks.ids.length===1 && !treePicks.otherIds?.length &&
        treePicks.ids[0]===(node?node.concept:linkKey(link))){
       renameTreeOccurrences({kind:node?'element':'relationship',model:treePicks.model,id:treePicks.ids[0]},name.value);
       renderCanvas();renderNavigator();renderDiagramList();
@@ -1914,18 +1961,18 @@ function renderInspector() {
     } else object.documentation = notes.value;
     changed(object.id + ':documentation');
   };
-  form.append(field(link ? 'Relationship name' : 'Name', name));
+  form.append(field(link ? t('relationship.name') : t('name'), name));
   if (node || link) {
     const label = html('textarea', object.details?.label ?? '', { name: 'display-label', maxlength: '100000',
-      placeholder: 'Optional display text for this view' });
+      placeholder: t('optional.display.text.for.this.view') });
     label.oninput = () => {
       if (!canEdit()) return;
       for(const item of selected)item.details={...item.details,label:label.value};
       update('label');
     };
-    label.rows=2;looks.append(field('Label', label));
+    label.rows=2;looks.append(field(t('label'), label));
   }
-  const description=field('Description', notes);
+  const description=field(t('description'), notes);
   form.append(description);
   if (object === state.sheet) looks.append(viewSettings(state.sheet));
   if (node || link) form.prepend(html('div', title(object.kind), { class: 'quiet' }));
@@ -1933,8 +1980,8 @@ function renderInspector() {
     form.append(changeTypeButton(node,state.sheet.modelId));
     const archimate=selected.filter(n=>n.family && notation(n.family)==='archimate');
     if(archimate.length) {
-      const modes=html('div',null,{class:'symbol-toggle',role:'group','aria-label':'Symbol'});
-      for(const [value,text] of [['classic','Block'],['symbol','Symbol']]){
+      const modes=html('div',null,{class:'symbol-toggle',role:'group','aria-label':t('symbol')});
+      for(const [value,text] of [['classic',t('block')],['symbol',t('symbol')]]){
         const control=button(text,()=>{
           for(const n of archimate)n.presentation=value;
           update();renderInspector();
@@ -1955,10 +2002,10 @@ function renderInspector() {
       }
       update();
     };
-    const font = select([['system', 'System'], ['sans', 'Arial'], ['serif', 'Georgia'], ['mono', 'Monospace']], style.font ?? 'system', 'font');
+    const font = select([['system', t('system.font')], ['sans', t('arial')], ['serif', t('georgia')], ['mono', t('monospace')]], style.font ?? 'system', 'font');
     const nativeFont=window.webkit?.messageHandlers?.chooseFont;
     if(style.font && !Array.from(font.options).some(o=>o.value===style.font))font.add(new Option(style.font,style.font,true,true));
-    if(nativeFont)font.add(new Option('Choose Font…','@choose'));
+    if(nativeFont)font.add(new Option(t('choose.font'),'@choose'));
     font.onchange = run(async()=>{
       if(font.value!=='@choose'){set('font',font.value);return}
       font.value=style.font??'system';
@@ -1979,35 +2026,35 @@ function renderInspector() {
       const row=html('div',null,{class:'format-buttons symbol-toggle',role:'group','aria-label':label});row.append(...buttons);return row;
     };
     const fontRow=html('div',null,{class:'font-row'});
-    size.title='Font size';size.setAttribute('aria-label','Size');
-    fontRow.append(field('Font',font),size);
+    size.title=t('font.size');size.setAttribute('aria-label',t('size'));
+    fontRow.append(field(t('font'),font),size);
     const styles=Object.entries({bold:'Bold',italic:'Italic',underline:'Underline',strike:'Strikethrough'}).map(([key,label])=>{
       const b=iconControl(button(null,()=>{
         const on=b.getAttribute('aria-pressed')!=='true';
         b.setAttribute('aria-pressed',String(on));set(key,on);
-      },{'aria-pressed':String(!!style[key])}),key,label);
+      },{'aria-pressed':String(!!style[key])}),key,displayLabel(label));
       return b;
     });
     let alignmentRow;
     if(node){
       const pair=document.createDocumentFragment();
-      pair.append(alignment('Vertical','vertical',[['top','Align top'],['middle','Center vertically'],['bottom','Align bottom']],style.vertical??'middle'),
-        alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center'));
+      pair.append(alignment(t('vertical'),'vertical',[['top',t('align.top')],['middle',t('center.vertically')],['bottom',t('align.bottom')]],style.vertical??'middle'),
+        alignment(t('horizontal'),'horizontal',[['left',t('align.left')],['center',t('center.horizontally')],['right',t('align.right')]],style.horizontal??'center'));
       alignmentRow=pair;
-      looks.append(colorField('Fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)));
+      looks.append(colorField('fill',style.fill,tone(node.family,node.kind)[0],value=>set('fill',value)));
     }
-    if(!alignmentRow)alignmentRow=alignment('Horizontal','horizontal',[['left','Align left'],['center','Center horizontally'],['right','Align right']],style.horizontal??'center');
-    const styleGroup=html('div',null,{class:'format-buttons',role:'group','aria-label':'Font style'});
+    if(!alignmentRow)alignmentRow=alignment(t('horizontal'),'horizontal',[['left',t('align.left')],['center',t('center.horizontally')],['right',t('align.right')]],style.horizontal??'center');
+    const styleGroup=html('div',null,{class:'format-buttons',role:'group','aria-label':t('font.style')});
     styleGroup.append(...styles);fontRow.append(styleGroup);
     const pool=['Pool','Lane'].includes(node?.kind);
-    const direction=alignment('Text direction','orientation',[['vertical','Vertical text'],['horizontal','Horizontal text']],style.orientation??(pool?'vertical':'horizontal'));
+    const direction=alignment(t('text.direction'),'orientation',[['vertical',t('vertical.text')],['horizontal',t('horizontal.text')]],style.orientation??(pool?'vertical':'horizontal'));
     const typography=html('fieldset',null,{class:'typography'});
     const alignRow=html('div',null,{class:'align-controls'});
     if(alignmentRow)alignRow.append(alignmentRow);alignRow.append(direction);
-    typography.append(html('legend','Font'),fontRow,alignRow);
+    typography.append(html('legend',t('font')),fontRow,alignRow);
     looks.firstElementChild.after(typography);
-    looks.append(colorField('Text color',style.ink,'#19324f',value=>set('ink',value)),
-      colorField('Text background',style.background,'#ffffff',value=>set('background',value)));
+    looks.append(colorField('text.color',style.ink,'#19324f',value=>set('ink',value)),
+      colorField('text.background',style.background,'#ffffff',value=>set('background',value)));
   }
   const setPaint=(items,key,value)=>{
     for(const item of items)item.details={...item.details,line:{...item.details?.line,[key]:value}};
@@ -2018,7 +2065,7 @@ function renderInspector() {
     Object.assign(alpha,{min:'0',max:'100',step:'1'});
     const output=html('output',alpha.value+'%');
     alpha.oninput=()=>{output.textContent=alpha.value+'%';setPaint(selected,'opacity',alpha.valueAsNumber/100)};
-    const row=html('div',null,{class:'opacity-row'});row.append(field('Opacity',alpha),output);looks.append(row);
+    const row=html('div',null,{class:'opacity-row'});row.append(field(t('opacity'),alpha),output);looks.append(row);
   }
   if (node) {
     const nodes=selected.filter(item=>item.family);
@@ -2026,25 +2073,25 @@ function renderInspector() {
     const width=input('outline-width',line.width??1.45,'number');
     Object.assign(width,{min:'.5',max:'12',step:'any',required:true});
     width.oninput=()=>{if(width.checkValidity())setPaint(nodes,'width',width.valueAsNumber)};
-    looks.append(colorField('Outline color',line.color,tone(node.family,node.kind)[1],color=>setPaint(nodes,'color',color)),field('Outline width',width));
+    looks.append(colorField('outline.color',line.color,tone(node.family,node.kind)[1],color=>setPaint(nodes,'color',color)),field(t('outline.width'),width));
   }
   if (link) {
     const line=link.details?.line??{};
     const setLine=(key,value)=>{for(const item of selectedLinks)item.details={...item.details,line:{...item.details?.line,[key]:value}};update()};
     const width=input('line-width',line.width??2,'number');Object.assign(width,{min:'0.5',max:'12',step:'any',required:true});
     width.oninput=()=>{if(width.checkValidity())setLine('width',width.valueAsNumber)};
-    const pattern=html('div',null,{class:'symbol-toggle line-pattern',role:'group','aria-label':'Line style'});
-    for(const [key,label] of [['','Default'],['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']]){
-      pattern.append(button(label,()=>{
+    const pattern=html('div',null,{class:'symbol-toggle line-pattern',role:'group','aria-label':t('line.style')});
+    for(const [key,label] of [['','Default'],['solid',t('solid')],['dashed',t('dashed')],['dotted',t('dotted')]]){
+      pattern.append(button(displayLabel(label),()=>{
         setLine('pattern',key||null);
         for(const option of pattern.children)option.setAttribute('aria-pressed',String(option.dataset.pattern===key));
       },{'data-pattern':key,'aria-pressed':String(selectedLinks.every(l=>(l.details?.line?.pattern??'')===key))}));
     }
-    looks.append(colorField('Line color',line.color,'#4c6481',v=>setLine('color',v)));
+    looks.append(colorField('line.color',line.color,'#4c6481',v=>setLine('color',v)));
     const pos=input('position',Math.round((link.details?.text?.position??.5)*100),'range');
     pos.oninput=()=>{for(const item of selectedLinks)item.details={...item.details,text:{...item.details?.text,position:Number(pos.value)/100}};update('position')};
     const row=html('div',null,{class:'connector-metrics'});
-    row.append(field('Line width',width),field('Label position along connector',pos));
+    row.append(field(t('line.width'),width),field(t('label.position.along.connector'),pos));
     looks.firstElementChild.after(pattern,row);
     const source = entity(link.source);
     const target = entity(link.target);
@@ -2052,10 +2099,10 @@ function renderInspector() {
     if (!choices.some(([kind]) => kind === link.kind)) choices.unshift([link.kind, title(link.kind)]);
     const kind = select(choices, link.kind, 'relation-kind');
     kind.onchange = () => { link.kind = kind.value; update(); };
-    form.prepend(field('Relationship type', kind));
+    form.prepend(field(t('relationship.type'), kind));
     form.append(html('div', [caption(source) || title(source?.kind), caption(target) || title(target?.kind)].join(' → '), { class: 'quiet' }));
-    if (selectedLinks.some(l=>l.route)) looks.append(button('Clear all bends', () => resetRoutes()),
-      button('Reset entire route', () => { for(const item of selectedLinks)item.route=null; update(); renderInspector(); }));
+    if (selectedLinks.some(l=>l.route)) looks.append(button(t('clear.all.bends'), () => resetRoutes()),
+      button(t('reset.entire.route'), () => { for(const item of selectedLinks)item.route=null; update(); renderInspector(); }));
   }
   if (node || link) description.after(propertiesEditor(object, key => {
     if (node) for (const occurrence of state.sheet.nodes) if (occurrence.concept === node.concept && occurrence !== node) {
@@ -2065,8 +2112,9 @@ function renderInspector() {
   }));
   for (const control of [...form.elements,...looks.elements]) if(!canEdit())control.disabled=true;
   visual.replaceChildren(looks);
-  const ref=node&&systemRef(node);if(ref)form.prepend(button('Open catalog record',run(()=>openCatalog(libraryApi,ref))));
-  area.replaceChildren(selected.length>1?html('p','Selected objects: '+selected.length,{class:'quiet'}):form);
+  visual.scrollTop=scrollTop;
+  const ref=node&&systemRef(node);if(ref)form.prepend(button(t('open.catalog.record'),run(()=>openCatalog(libraryApi,ref))));
+  area.replaceChildren(selected.length>1?html('p',t('selected.objects.arg0', selected.length),{class:'quiet'}):form);
 }
 function updateToolbar() {
   const edit = canEdit();
@@ -2074,8 +2122,8 @@ function updateToolbar() {
   const selected = selection.size;
   $('connect').disabled = !edit;
   $('remove').disabled = !edit || !selected;
-  $('copy').disabled = !node;
-  $('paste').disabled = !edit;
+  $('copy').disabled = !selected && !treePicks?.ids?.length;
+  $('paste').disabled = !edit && inspectedTree?.kind!=='model';
 
   $('note').disabled=!edit; $('fit-width').disabled=$('fit').disabled = !state.sheet;
   $('export-png').disabled = !state.sheet?.nodes.length || state.busy;
@@ -2093,8 +2141,8 @@ function updateToolbar() {
   }
   $('connect').setAttribute('aria-pressed', String(state.tool === 'link'));
   $('canvas-instruction').textContent = state.tool === 'link'
-    ? state.linkFrom ? 'Select the target element' : 'Select the source element'
-    : state.tool ? 'Click the canvas to place ' + title(state.tool.kind) : '';
+    ? state.linkFrom ? t('select.the.target.element') : t('select.the.source.element')
+    : state.tool ? t('click.the.canvas.to.place.arg0', title(state.tool.kind)) : '';
   if (state.tool) canvas.dataset.tool = state.tool==='link'?'connect':'active';
   else delete canvas.dataset.tool;
 }
@@ -2104,22 +2152,22 @@ function renderBlank() {
   if (empty.hidden) return;
   if (!state.sheet) {
     if(!state.project && !state.busy){
-      const actions=[button('New project…',()=>$('new-project').click()),button('Open project file…',run(pickProject))];
-      actions.push(button('Browse database…',run(chooseStoredProject)));
-      empty.replaceChildren(html('h1','No project open'),...actions);return;
+      const actions=[button(t('menu.new.project'),()=>$('new-project').click()),button(t('open.project.file'),run(pickProject))];
+      actions.push(button(t('browse.database'),run(chooseStoredProject)));
+      empty.replaceChildren(html('h1',t('no.project.open')),...actions);return;
     }
-    if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1','No view open'),html('p','Choose a view in the project tree to continue editing.'));return}
-    empty.replaceChildren(html('h1', state.busy ? 'Opening project…' : 'Create a diagram'),
-      html('p', 'Import Open Group XML or start with an empty canvas.'),
-      button('New diagram', () => namedDialog('New diagram', '', newDiagram), { class: 'primary' }));
+    if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1',t('no.view.open')),html('p',t('choose.a.view.in.the.project.tree.to.continue.editing')));return}
+    empty.replaceChildren(html('h1', state.busy ? t('opening.project') : t('create.a.diagram')),
+      html('p', t('import.open.group.xml.or.start.with.an.empty.canvas')),
+      button(t('new.diagram'), () => namedDialog('New diagram', '', newDiagram), { class: 'primary' }));
   } else {
-    empty.replaceChildren(html('h1', 'Empty diagram'), html('p', 'Choose a palette item and click the canvas or drag it onto the diagram.'));
+    empty.replaceChildren(html('h1', t('empty.diagram')), html('p', t('choose.a.palette.item.and.click.the.canvas.or.drag')));
   }
 }
 function renderSelection() { renderOpenViews(); renderDiagramList(); renderNavigator(); renderInspector(); updateToolbar(); renderCanvas(); }
 function render() {
   renderTools(); renderProjects(); renderPalette(); renderSelection(); renderBlank();
-  $('active-title').textContent = state.sheet?.name ?? 'Workspace';
+  $('active-title').textContent = state.sheet?.name ?? t('workspace');
   saveIndicator();
 }
 
@@ -2204,7 +2252,7 @@ function modelPoint(event) {
 }
 function cancelTool() { requestedLinkType=''; state.tool = null; state.linkFrom = null; state.hover = null; }
 function addNode(tool, position, free = false, target = null, batch = false) {
-  if(!activeProfile().groups.some(g=>g.key===tool.family && g.types.includes(tool.kind))) throw new Error('This type is unavailable in the active model.');
+  if(!activeProfile().groups.some(g=>g.key===tool.family && g.types.includes(tool.kind))) throw new Error(t('this.type.is.unavailable.in.the.active.model'));
   const size = measure(tool.family, tool.kind);
   const id = crypto.randomUUID();
   const node = { id, name: title(tool.kind), documentation: '', externalId: '',
@@ -2272,7 +2320,7 @@ function placeRelationship(from,to,kind,existing,nested=false){
 }
 function connectNodes(source, target, anchor = null, drop = null, free = false) {
   const picker=relationshipPicker(source,[target],false);
-  showDialog('Connect elements',picker.controls,values=>{
+  showDialog(t('connect.elements'),picker.controls,values=>{
     const reverse=values.get('direction')==='in';
     const [from,to]=reverse?[target,source]:[source,target];
     const kind=String(values.get('kind'));
@@ -2289,7 +2337,7 @@ function connectNodes(source, target, anchor = null, drop = null, free = false) 
     selection.add(link.id);
     if(added)changed();
     renderSelection();
-  }, 'Create relationship');
+  }, t('create.relationship'));
 }
 
 function detach(node) { node.parent = null; }
@@ -2321,13 +2369,13 @@ function relationshipIcon(kind) {
 }
 function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
   const direction=input('direction','out','hidden'),kind=input('kind','','hidden');
-  const buttons=html('div',null,{class:'symbol-toggle',role:'group','aria-label':'Relationship direction'});
-  const types=html('div',null,{class:'relationship-types',role:'group','aria-label':'Relationship type'}),explain=html('p');
+  const buttons=html('div',null,{class:'symbol-toggle',role:'group','aria-label':t('relationship.direction')});
+  const types=html('div',null,{class:'relationship-types',role:'group','aria-label':t('relationship.type')}),explain=html('p');
   const names=nodes.map(n=>caption(n)||title(n.kind)).join(', '),container=caption(parent)||title(parent.kind);
   const verbs={Triggering:'triggers',Aggregation:'aggregates',Composition:'contains',Assignment:'is assigned to',Access:'accesses',Realization:'realizes',Association:'is associated with',Serving:'serves',Flow:'sends a flow to',Specialization:'specializes',Influence:'influences'};
   const reuse=html('div',null,{class:'reuse-relationships'});
   const summaries=input('allow-summary',false,'checkbox');
-  const summaryField=field('Include derived relationships',summaries,'check-field');
+  const summaryField=field(t('include.derived.relationships'),summaries,'check-field');
   const derived=new Set();
   summaries.onchange=refresh;
   function existing(node,from,to,type,values){
@@ -2341,14 +2389,14 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
       const [from,to]=direction.value==='out'?[parent,n]:[n,parent];
       const found=matches(from,to,value);
       if(!found?.size)continue;
-      const options=[...found].map(([id,l])=>[id,'Reuse '+(l.name||title(l.kind))+(found.size>1?' · '+id:'')]);
-      options.push(['','Create independent relationship']);
-      reuse.append(field('Model relationship · '+(caption(from)||title(from.kind))+' → '+(caption(to)||title(to.kind)),
+      const options=[...found].map(([id,l])=>[id,t('reuse.0',l.name||title(l.kind))+(found.size>1?' · '+id:'')]);
+      options.push(['',t('create.independent.relationship')]);
+      reuse.append(field(t('model.relationship.arg0.arg1', caption(from)||title(from.kind), caption(to)||title(to.kind)),
         select(options,options[0][0],'existing-'+n.id)));
     }
     const [a,b]=direction.value==='out'?[container,names]:[names,container];
-    explain.textContent=value?a+' '+(verbs[value]??('connects via '+title(value)+' to'))+' '+b+'.':names+' will be placed inside '+container+'.';
-    if(derived.has(value))explain.textContent+=' This is a summary. Use it when the underlying relationships justify it for these elements.';
+    explain.textContent=value?(verbs[value]?a+' '+displayLabel(verbs[value])+' '+b+'.':t('0.connects.to.1.via.2',a,b,title(value))):t('arg0.will.be.placed.inside.arg1', names, container);
+    if(derived.has(value))explain.textContent+=t('this.is.a.summary.use.it.when.the.underlying.relationships');
   }
   function refresh(){
     const lists=nodes.map(n=>relationshipChoices(...(direction.value==='out'?[parent,n]:[n,parent]),activeProfile(),state.sheet.nodes));
@@ -2358,16 +2406,16 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
       if(classification==='derived' && common.some(([allowed])=>allowed===k))derived.add(k);
     }
     summaryField.hidden=derived.size===0;
-    if(nesting)common.unshift(['','Visual nesting only']);
+    if(nesting)common.unshift(['',t('visual.nesting.only')]);
     types.replaceChildren(kind);
     const columns=[['Composition','Aggregation'],['Triggering','Flow'],['Realization','Serving'],['Association','Specialization']];
     const choices=nesting?common:relationshipVocabulary(parent,nodes[0],activeProfile());
     const allowed=new Set(common.filter(([k])=>summaries.checked || !derived.has(k)).map(([k])=>k));
     for(const [k,label] of choices){
-      const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':label});
+      const b=button(null,()=>selectKind(k),{'data-kind':k,'aria-label':displayLabel(label)});
       b.disabled=!allowed.has(k);
-      if(derived.has(k))b.title=label+' is available as a justified summary of underlying relationships.';
-      else if(b.disabled)b.title=label+' is unavailable for these endpoints in this direction.';
+      if(derived.has(k))b.title=t('arg0.is.available.as.a.justified.summary.of.underlying.relationships', label);
+      else if(b.disabled)b.title=t('arg0.is.unavailable.for.these.endpoints.in.this.direction', label);
       const col=columns.findIndex(pair=>pair.includes(k));
       if(!k){b.style.gridColumn='1 / -1';b.style.gridRow='1'}
       else if(col>=0){b.style.gridColumn=String(col+1);b.style.gridRow=String(columns[col].indexOf(k)+(nesting?2:1))}
@@ -2376,14 +2424,14 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex()){
         const i=others.findIndex(([key])=>key===k);
         b.style.gridRow=String((nesting?4:3)+Math.floor(i/4));b.style.gridColumn=String(i%4+1);
       }
-      b.append(relationshipIcon(k),html('span',label));types.append(b)}
+      b.append(relationshipIcon(k),html('span',displayLabel(label)));types.append(b)}
     for(const b of buttons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.direction===direction.value));
     const recent=recentLinks();
     const wanted=kind.value || requestedLinkType || (nesting ? recall(recentLinkKey()+'.nest') : recent.find(k=>allowed.has(k)));
     selectKind(allowed.has(wanted) ? wanted : allowed.values().next().value ?? '');
   }
   buttons.append(direction);
-  for(const [key,label] of [['out',nesting?'Container → element':'First → second'],['in',nesting?'Element → container':'Second → first']]){
+  for(const [key,label] of [['out',nesting?t('container.element'):t('first.second')],['in',nesting?t('element.container'):t('second.first')]]){
     buttons.append(button(label,()=>{direction.value=key;refresh()},{'data-direction':key}));
   }
   refresh();return {controls:[buttons,types,summaryField,explain,reuse],kind,existing};
@@ -2422,10 +2470,10 @@ function nest(nodes, parent, dropped) {
     renderSelection();
   };
   if(parent.kind==='VisualGroup' || nodes.every(known)){apply(new Map([['kind','']]));return}
-  showDialog('Nest elements', [
-    html('p', 'Nest ' + nodes.length + (nodes.length===1?' element':' elements') + ' inside “' + parent.name + '”.', { class: 'quiet' }),
+  showDialog(t('nest.elements'), [
+    html('p', t('nest.arg0.arg1.inside.arg2', nodes.length, nodes.length===1?' element':' elements', parent.name), { class: 'quiet' }),
     ...picker.controls
-  ], values=>{remember(recentLinkKey()+'.nest',picker.kind.value);apply(values)}, 'Nest');
+  ], values=>{remember(recentLinkKey()+'.nest',picker.kind.value);apply(values)}, t('nest'));
 
 }
 
@@ -2502,7 +2550,7 @@ let suppressSegmentMenu = false;
 canvas.onpointerdown = event => {
   suppressSegmentMenu = false;
   inspectedTree=null;
-  if(trackSelection)treePicks=null;
+  treePicks=null;
   if (!state.sheet) return;
   if (event.button === 1 || (spaceHeld && event.button === 0)) {
     pointerEdit(event, 'pan', { px: event.clientX, py: event.clientY, camera: { ...state.camera } });
@@ -2742,7 +2790,7 @@ function finishPointer(event, cancelled) {
     if (cancelled) drag.link.route = drag.before;
     else if (drag.segmentLayout && drag.link.route?.points?.length > 200) {
       drag.link.route = drag.before;
-      notice('This route exceeds 200 bends. Remove a bend before moving this segment.');
+      notice(t('this.route.exceeds.200.bends.remove.a.bend.before.moving'));
     }
     else if (drag.moved && drag.link.route !== drag.before) {
       if (drag.sequence) extendLifelines(state.sheet);
@@ -2827,7 +2875,7 @@ function folderCleanup(model, section, path, domain) {
 }
 
 function cleanupAction(model, scope, includes) {
-  return contextAction('Delete unused objects…', () => reviewUnused(model,scope,includes),
+  return contextAction(t('delete.unused.objects'), () => reviewUnused(model,scope,includes),
     state.busy || modelViews(model).some(sheet => sheet.readOnly));
 }
 
@@ -2835,9 +2883,9 @@ async function reviewUnused(model, scope, includes) {
   const project = state.project.id;
   async function candidates() {
     const [documents, catalogs] = await Promise.all([library('documents/'+project), library('catalogs')]);
-    if (state.project?.id !== project) throw new Error('The active project has changed.');
+    if (state.project?.id !== project) throw new Error(t('the.active.project.has.changed'));
     const sheets = modelViews(model);
-    if (!sheets.length || sheets.some(s => s.readOnly)) throw new Error('This model is unavailable for editing.');
+    if (!sheets.length || sheets.some(s => s.readOnly)) throw new Error(t('this.model.is.unavailable.for.editing'));
     const nodes = new Set(), links = new Set();
     function protectSystem(system) {
       for (const p of system?.processMappings ?? []) if (p.project === project) nodes.add(p.concept);
@@ -2859,14 +2907,14 @@ async function reviewUnused(model, scope, includes) {
   }
   const found = await candidates();
   if (!found.elements.size && !found.relationships.size) {
-    notice('No unused objects in this selection.'); return;
+    notice(t('no.unused.objects.in.this.selection')); return;
   }
   const preview = html('ul',null,{class:'cleanup-preview'});
   for (const item of [...found.elements.values(), ...found.relationships.values()]) {
     preview.append(html('li',(item.name || title(item.kind))+' · '+title(item.kind)));
   }
-  showDialog('Delete unused objects?', [
-    html('p', scope+' · '+found.elements.size+' element(s), '+found.relationships.size+' relationship(s).'),
+  showDialog(t('confirm.delete.unused'), [
+    html('p', t('arg0.arg1.element.s.arg2.relationship.s', scope, found.elements.size, found.relationships.size)),
     preview
   ], async () => {
     const current = await candidates();
@@ -2879,25 +2927,25 @@ async function reviewUnused(model, scope, includes) {
     if (plan.length) {
       inspectedTree = null;
       commitModelEdit(model,plan);
-    } else notice('The selected objects are now in use or have already been removed.');
-  }, 'Delete');
+    } else notice(t('the.selected.objects.are.now.in.use.or.have.already'));
+  }, t('action.delete'));
 }
 function deleteFromTree(model,keys,relationships){
   const ids=new Set(keys);
-  showDialog('Delete from model?', [html('p','Permanently remove '+ids.size+' selected '+(relationships?'relationship(s)':'element(s)')+' and their dependent relationships from this model and every view?')],()=>{
+  showDialog(t('confirm.delete.from.model'), [html('p',t('permanently.remove.arg0.selected.arg1.and.their.dependent.relationships.from', ids.size, relationships?'relationship(s)':'element(s)'))],()=>{
     const plan=[];
     for(const source of modelViews(model)){
       const sheet=editableSheet(source);
       const matches=relationships?sheet.links.filter(l=>ids.has(linkKey(l))):sheet.nodes.filter(n=>ids.has(n.concept));
       if(!matches.length)continue;
-      if(sheet.readOnly)throw new Error('The selection belongs to a read-only model.');
+      if(sheet.readOnly)throw new Error(t('the.selection.belongs.to.a.read.only.model'));
       const removed=removalSet(sheet,matches.map(m=>m.id),false);
       sheet.nodes=sheet.nodes.filter(n=>!removed.has(n.id));
       for(const n of sheet.nodes)if(removed.has(n.parent))n.parent=null;
       sheet.links=sheet.links.filter(l=>!removed.has(l.id));plan.push(sheet);
     }
     if(plan.length)commitModelEdit(model,plan);
-  },'Delete from model');
+  },t('action.delete.from.model'));
 }
 function catalogFor(sheet,views){
   const existing=views.find(isCatalog);
@@ -2905,27 +2953,27 @@ function catalogFor(sheet,views){
 }
 function deleteView(source){
   if(source.readOnly)return;
-  showDialog('Delete view?', [html('p','Remove “'+source.name+'” from the model? Its elements and relationships will remain in the project tree.')],()=>{
+  showDialog(t('confirm.delete.view'), [html('p',t('remove.arg0.from.the.model.its.elements.and.relationships.will', source.name))],()=>{
     const sheet=draftTarget(source),catalog=catalogFor(sheet,modelViews(sheet.modelId));
     preserveInInventory(sheet,catalog,[...sheet.nodes,...sheet.links].map(n=>n.id));
     catalog.folders.push(...sheet.folders.filter(f=>!catalog.folders.some(other=>JSON.stringify(f)===JSON.stringify(other))));
     openIds().delete(sheet.id);saveOpenViews();
     commitModelEdit(sheet.modelId,[{...sheet,deleted:true},catalog]);
-  },'Delete view');
+  },t('action.delete.view'));
 }
 function mergeRelationships(model,ids){
   const plan=mergeRelationshipCopies(modelViews(model),ids);
-  showDialog('Merge duplicate relationships?', [html('p','Keep the first selected relationship and merge the other '+(ids.length-1)+' into it across this model?')],()=>commitModelEdit(model,plan),'Merge');
+  showDialog(t('merge.duplicate.relationships'), [html('p',t('keep.the.first.selected.relationship.and.merge.the.other.arg0', ids.length-1))],()=>commitModelEdit(model,plan),t('merge'));
 }
 function removeSelection() {
   if(!canEdit() || !selection.size)return;
   const active=state.sheet,views=modelViews(active.modelId);
-  const scope=html('fieldset',null,{class:'delete-scope'});scope.append(html('legend','Remove from'));
+  const scope=html('fieldset',null,{class:'delete-scope'});scope.append(html('legend',t('remove.from')));
   const current=input('scope','view','radio'),entire=input('scope','model','radio');current.checked=true;
   const options=html('div',null,{class:'delete-options'});
-  options.append(field('Current view only',current,'scope-option'),field('Entire model',entire,'scope-option'));scope.append(options);
+  options.append(field(t('current.view.only'),current,'scope-option'),field(t('entire.model'),entire,'scope-option'));scope.append(options);
   const nested=input('nested',false,'checkbox');
-  showDialog('Delete selection',[scope,field('Include nested elements',nested)],()=>{
+  showDialog(t('delete.selection'),[scope,field(t('include.nested.elements'),nested)],()=>{
     const local=removalSet(active,selection,nested.checked);
     const concepts=new Set(active.nodes.filter(n=>local.has(n.id)).map(n=>n.concept));
     const links=new Set(active.links.filter(l=>local.has(l.id)).map(l=>l.externalId||l.id));
@@ -2946,19 +2994,19 @@ function removeSelection() {
       const ids=sheet.id===active.id && current.checked?local:removalSet(sheet,[
         ...sheet.nodes.filter(n=>concepts.has(n.concept)).map(n=>n.id),...sheet.links.filter(l=>links.has(l.externalId||l.id)).map(l=>l.id)],false);
       if(!ids.size)continue;
-      if(sheet.readOnly)throw new Error('A selected item belongs to a read-only view.');
+      if(sheet.readOnly)throw new Error(t('a.selected.item.belongs.to.a.read.only.view'));
       sheet.nodes=sheet.nodes.filter(n=>!ids.has(n.id));
       for(const n of sheet.nodes)if(ids.has(n.parent))n.parent=null;
       sheet.links=sheet.links.filter(l=>!ids.has(l.id));plan.push(sheet);
     }
-    if(entire.checked && plan.some(s=>s.id!==active.id && !isCatalog(s)) && !window.confirm('Also delete these elements and relationships from every other view that uses them?'))return;
+    if(entire.checked && plan.some(s=>s.id!==active.id && !isCatalog(s)) && !window.confirm(t('also.delete.these.elements.and.relationships.from.every.other.view')))return;
     if(current.checked){
       const inventory=catalogFor(active,views);
       preserveInInventory(active,inventory,local);plan.push(inventory);
     }
     captureDrafts(plan,null,Object.fromEntries(state.sheets.filter(s=>s.modelId===active.modelId).map(s=>[s.id,s.revision])));
     state.sheet=plan.find(s=>s.id===active.id);selection.clear();render();
-  },'Delete');
+  },t('action.delete'));
 }
 $('remove').onclick = removeSelection;
 function groupSelection() {
@@ -3014,7 +3062,7 @@ function resetRoutes(all = false) {
   if (altered) {
     changed();
     renderSelection();
-  } else notice('The selected relationships have no manual bends.');
+  } else notice(t('the.selected.relationships.have.no.manual.bends'));
 }
 function changeStack(command) {
   const chosen = selectedRoots();
@@ -3060,7 +3108,7 @@ function contextSubmenu(label, actions) {
   return menu;
 }
 canvas.oncontextmenu = event => {
-  if(trackSelection)treePicks=null;
+  treePicks=null;
   event.preventDefault();
   if (state.drag?.segmentLayout) { state.drag.deferredMenu = event; return; }
   if (suppressSegmentMenu && event.ctrlKey) return;
@@ -3075,42 +3123,43 @@ canvas.oncontextmenu = event => {
   const entries = [];
   const selectedNodes=[...selection].map(entity).filter(n=>n?.family);
   const selectedConcepts=[...new Set(selectedNodes.filter(n=>!isAnnotation(n)).map(n=>n.concept))];
-  if (object) entries.push(contextAction('Rename', () => renameOnCanvas(object), !edit));
+  if (object) entries.push(contextAction(t('rename'), () => renameOnCanvas(object), !edit));
   if (nodes.length) {
     if(entries.length)entries.push(html('hr'));
-    entries.push(contextAction('Copy', () => $('copy').click()),
-      contextAction('Place another occurrence',()=>{copyNodes();pasteNodes(clipboard,true)},!edit),
-      contextAction('Duplicate independently', () => { copyNodes(); pasteNodes(clipboard,false); }, !edit),
-      contextAction('Paste occurrence', () => $('paste').click(), !edit),contextAction('Paste independent clone',()=>window.studioCommand('paste-clone'),!edit), html('hr'),
-      contextAction('Merge duplicates…',()=>mergeSelection(state.sheet.modelId,selectedConcepts,selectedNodes[0].id),!edit || selectedConcepts.length<2),
-      contextAction('Create relationship', () => $('connect').click(), !edit),
-      contextAction('Fit to contents',()=>applyArrangement('fit-content'),!edit),
-      contextAction('Group', groupSelection, !edit || nodes.length < 2),
-      contextAction('Ungroup', ungroupSelection, !edit || !nodes.some(node => node.kind === 'Grouping')),
+    entries.push(contextAction(t('copy'), () => $('copy').click()),
+      contextAction(t('place.another.occurrence'),()=>{copyNodes();pasteNodes(clipboard,true)},!edit),
+      contextAction(t('duplicate.independently'), () => { copyNodes(); pasteNodes(clipboard,false); }, !edit),
+      contextAction(t('paste.occurrence'), () => $('paste').click(), !edit),contextAction(t('paste.independent.clone'),()=>window.studioCommand('paste-clone'),!edit), html('hr'),
+      contextAction(t('merge.duplicates'),()=>mergeSelection(state.sheet.modelId,selectedConcepts,selectedNodes[0].id),!edit || selectedConcepts.length<2),
+      contextAction(t('create.relationship'), () => $('connect').click(), !edit),
+      contextAction(t('fit.to.contents'),()=>applyArrangement('fit-content'),!edit),
+      contextAction(t('group'), groupSelection, !edit || nodes.length < 2),
+      contextAction(t('ungroup'), ungroupSelection, !edit || !nodes.some(node => node.kind === 'Grouping')),
 
-      html('hr'),contextSubmenu('Stacking order', [
-        contextAction('Bring to front', () => changeStack('top'), !edit),
-        contextAction('Bring forward', () => changeStack('forward'), !edit),
-        contextAction('Send backward', () => changeStack('back'), !edit),
-        contextAction('Send to back', () => changeStack('bottom'), !edit)
+      html('hr'),contextSubmenu(t('stacking.order'), [
+        contextAction(t('bring.to.front'), () => changeStack('top'), !edit),
+        contextAction(t('bring.forward'), () => changeStack('forward'), !edit),
+        contextAction(t('send.backward'), () => changeStack('back'), !edit),
+        contextAction(t('send.to.back'), () => changeStack('bottom'), !edit)
       ]),
-      contextSubmenu('Align', [
-        contextAction('Left edges', () => applyArrangement('left'), !edit || nodes.length < 2),
-        contextAction('Top edges', () => applyArrangement('top'), !edit || nodes.length < 2),
-        contextAction('Distribute evenly', () => applyArrangement('horizontal'), !edit || nodes.length < 2)
+      contextSubmenu(t('align'), [
+        contextAction(t('left.edges'), () => applyArrangement('left'), !edit || nodes.length < 2),
+        contextAction(t('top.edges'), () => applyArrangement('top'), !edit || nodes.length < 2),
+        contextAction(t('distribute.evenly'), () => applyArrangement('horizontal'), !edit || nodes.length < 2)
       ]));
   }
   if(link && !nodes.length){
     const local=diagramOnlyIds(state.sheet);
     const keys=[...new Set([...selection].filter(id=>!local.has(id)).map(entity).filter(Boolean).map(linkKey))];
-    entries.push(contextAction('Merge duplicates…',()=>mergeRelationships(state.sheet.modelId,keys),!edit || keys.length<2));
+    entries.push(contextAction(t('merge.duplicates'),()=>mergeRelationships(state.sheet.modelId,keys),!edit || keys.length<2));
   }
-  if (link) entries.push(html('hr'),contextAction('Connect to object', () => $('connect').click(), !edit),
-    contextAction('Clear selected connector bends', () => resetRoutes(), !edit));
-  if(!nodes.length)entries.push(contextAction('Paste', () => $('paste').click(), !edit));
-  entries.push(html('hr'),contextAction('Clear bends in diagram', () => resetRoutes(true), !edit),html('hr'),
-    contextAction(selection.size===1 && object?'Delete '+(link?'relationship':'element'):'Delete selection', removeSelection, !edit || !selection.size),
-    html('hr'),contextAction('Fit diagram to window', fit));
+  if (link) entries.push(html('hr'),contextAction(t('connect.to.object'), () => $('connect').click(), !edit),
+    contextAction(t('clear.selected.connector.bends'), () => resetRoutes(), !edit));
+  if(link && !nodes.length)entries.push(contextAction(t('copy'),()=>$('copy').click()),contextAction(t('duplicate.independently'),run(()=>{if(copyNodes())pasteNodes(clipboard,false)}),!edit));
+  if(!nodes.length)entries.push(contextAction(t('paste'), () => $('paste').click(), !edit));
+  entries.push(html('hr'),contextAction(t('clear.bends.in.diagram'), () => resetRoutes(true), !edit),html('hr'),
+    contextAction(selection.size===1 && object?t('delete.arg0', link?t('relationship').toLowerCase():t('element').toLowerCase()):t('delete.selection'), removeSelection, !edit || !selection.size),
+    html('hr'),contextAction(t('fit.diagram.to.window'), fit));
   openTreeMenu(event,entries);
   renderSelection();
 };
@@ -3119,83 +3168,52 @@ document.addEventListener('pointerdown', event => {
 });
 
 function editingText(target) { return target instanceof Element && !!target.closest('input,textarea,select,[contenteditable]'); }
-function copyNodes() {
-  if (!state.sheet) return null;
-  const branch=new Set();
-  for(const id of selection) for(const child of ancestry(state.sheet.nodes,id))branch.add(child);
-  const nodes=state.sheet.nodes.filter(n=>branch.has(n.id));
-  if(!nodes.length)return null;
-  const ids = new Set(nodes.map(node => node.id));
-  const links=[];
-  for(let count=-1;count!==ids.size;){
-    count=ids.size;
-    for(const l of state.sheet.links)if(!ids.has(l.id)&&ids.has(l.source)&&ids.has(l.target)){ids.add(l.id);links.push(l)}
-  }
-  clipboard = structuredClone({
-    format: 'archi-sirius-clipboard', model: state.sheet.modelId, sheet: state.sheet.id, nodes,
-    links
-  });
-  notice(nodes.length === 1 ? 'Element copied.' : 'Elements copied.');
-  return JSON.stringify(clipboard);
+function copyNodes(picks=treePicks) {
+  const data=picks?.ids.length ? treeClipboard(modelViews(picks.model),picks) :
+    state.sheet && copyGraph(state.sheet,selection);
+  if(!data?.nodes.length)return null;
+  clipboard=data;
+  notice(t('selection.copied'));
+  return JSON.stringify(data);
+}
+function copyTree(picks){
+  const raw=copyNodes(picks);
+  if(raw)navigator.clipboard?.writeText(raw).catch(()=>{});
 }
 function parseClipboard(raw) {
   try {
     const data = JSON.parse(raw);
     if (data.format !== 'archi-sirius-clipboard' || !Array.isArray(data.nodes) || !Array.isArray(data.links)
         || !data.nodes.length || data.nodes.length > 1000 || data.links.length > 4000) return null;
+    if(!data.links.every(l=>l && typeof l.kind==='string' && typeof l.id==='string' && typeof l.source==='string' && typeof l.target==='string'))return null;
+    if(new Set([...data.nodes,...data.links].map(item=>item?.id)).size!==data.nodes.length+data.links.length)return null;
+    if(data.endpointNodes!=null&&!Array.isArray(data.endpointNodes))return null;
     if (!data.nodes.every(node => node && typeof node.name === 'string' && typeof node.id === 'string'
         && typeof node.kind === 'string' && typeof node.family === 'string'
         && [node.x, node.y, node.width, node.height].every(Number.isFinite))) return null;
     return data;
   } catch { return null; }
 }
-function pasteNodes(data,reference=true) {
-  if (!canEdit() || !data) return;
-  if(reference && data.model!==state.sheet.modelId)throw new Error('References must belong to the current model.');
-  if(data.nodes.some(n=>!typeFamily(activeProfile(),n.kind,notation(n.family))))throw new Error('The clipboard contains a type unavailable in this model.');
-  const local=diagramOnlyIds(data);
-  if(reference){
-    const canonical=new Map(modelViews(state.sheet.modelId).flatMap(s=>s.nodes.map(n=>[n.concept,n])));
-    if(data.nodes.some(n=>!isAnnotation(n) && !canonical.has(n.concept)))throw new Error('A copied element no longer exists in this model.');
-    data={...data,nodes:data.nodes.map(n=>{if(isAnnotation(n))return n;const item=canonical.get(n.concept);return {...n,kind:item.kind,family:item.family,name:item.name,documentation:item.documentation,
-      details:{...n.details,folder:item.details?.folder,properties:item.details?.properties}}})};
-  }
-  const from = bounds(data.nodes);
-  const sameSheet = data.sheet === state.sheet.id;
-
-  const dims = dimensions();
-  const shift = { x: sameSheet ? gridStep : state.camera.x + (dims.width - from.width) / 2 - from.x,
-    y: sameSheet ? gridStep : state.camera.y + (dims.height - from.height) / 2 - from.y };
-  const ids = new Map(data.nodes.map(node => [node.id, crypto.randomUUID()]));
-  const concepts = new Map();
-  selection.clear();
-  for (const origin of data.nodes) {
-    const node = structuredClone(origin);
-    node.id = ids.get(origin.id);
-    node.parent = ids.get(origin.parent) ?? null;
-    if(isAnnotation(node)){node.concept=node.id;node.externalId='';node.family='annotation'}
-    else if(!reference){
-      const original = origin.concept ?? origin.id;
-      if (!concepts.has(original)) concepts.set(original, node.id);
-      node.concept = concepts.get(original);
-      node.externalId = '';
-    }
-    node.x = snap(node.x + shift.x, false);
-    node.y = snap(node.y + shift.y, false);
-    state.sheet.nodes.push(node);
-    selection.add(node.id);
-  }
-  for (const origin of data.links) {
-    if (!origin || !ids.has(origin.source) || !ids.has(origin.target)) continue;
-    const link = structuredClone(origin);
-    const copyId=crypto.randomUUID();
-    Object.assign(link, { id: copyId, externalId:reference && !local.has(origin.id)?(origin.externalId||origin.id):'', source: ids.get(origin.source), target: ids.get(origin.target) });
-    const kind = compatibleType(link.kind, relationshipChoices(entity(link.source), entity(link.target), activeProfile(), state.sheet.nodes));
-    if (!kind) continue;
-    link.kind = kind;
-    for (const point of link.route?.points ?? []) { point.x += shift.x; point.y += shift.y; }
-    state.sheet.links.push(link);ids.set(origin.id,copyId);
-  }
+function pasteNodes(data,reference=true,model=inspectedTree?.kind==='model'?inspectedTree.model:null) {
+  if (!data || state.busy || !model&&!canEdit()) return;
+  const views=modelViews(model??state.sheet.modelId);
+  if(!views.length || views.some(s=>s.readOnly))throw new Error(t('this.model.is.read.only'));
+  const target=model?catalogFor(views[0],views):state.sheet;
+  const profile=activeProfile(target);
+  data={...data,nodes:data.nodes.map(node=>{
+    const family=typeFamily(profile,node.kind,notation(node.family));
+    if(!family)throw new Error(t('the.clipboard.contains.a.type.unavailable.in.this.model'));
+    return family===node.family?node:{...node,family};
+  })};
+  const from=bounds(data.nodes),dims=dimensions(),sameSheet=data.sheet===target.id;
+  const shift=model?{x:0,y:0}:sameSheet?{x:gridStep,y:gridStep}:
+    {x:state.camera.x+(dims.width-from.width)/2-from.x,y:state.camera.y+(dims.height-from.height)/2-from.y};
+  const result=preparePaste(data,target,views,{reference,inventory:!!model,shift,position:value=>snap(value,false),
+    allowed:(kind,source,to,nodes)=>relationshipChoices(source,to,profile,nodes).some(([k])=>k===kind)});
+  target.nodes.push(...result.nodes);target.links.push(...result.links);
+  if(model){if(result.nodes.length||result.links.length)commitModelEdit(model,[target]);return}
+  selection.clear();treePicks=null;inspectedTree=null;
+  for(const id of result.added)selection.add(id);
   if (sameSheet) clipboard = { ...data, nodes: data.nodes.map(node => ({ ...node, x: node.x + shift.x, y: node.y + shift.y })),
     links: data.links.map(link => ({ ...link, route: link.route?.points
       ? { ...link.route, points: link.route.points.map(point => ({ x: point.x + shift.x, y: point.y + shift.y })) } : link.route })) };
@@ -3212,7 +3230,7 @@ $('copy').onclick = () => {
 $('paste').onclick = run(async () => {
   const data = clipboard ?? (navigator.clipboard ? parseClipboard(await navigator.clipboard.readText().catch(() => '')) : null);
   if (data) pasteNodes(data);
-  else notice('Copy an element or a selection on the canvas.');
+  else notice(t('copy.an.element.or.a.selection.on.the.canvas'));
 });
 document.addEventListener('copy', event => {
   if (editingText(event.target) || document.querySelector('dialog[open]')) return;
@@ -3222,7 +3240,7 @@ document.addEventListener('copy', event => {
   event.preventDefault();
 });
 document.addEventListener('paste', event => {
-  if (editingText(event.target) || document.querySelector('dialog[open]') || !canEdit()) return;
+  if (editingText(event.target) || document.querySelector('dialog[open]') || !canEdit() && inspectedTree?.kind!=='model') return;
   const data = parseClipboard(event.clipboardData.getData('text/plain')) ?? clipboard;
   if (!data) return;
   event.preventDefault();
@@ -3273,11 +3291,11 @@ function applyArrangement(command) {
   if(!canEdit())return;
   if(command==='relations'){
     const count=addModelRelationships(state.sheet,modelViews(state.sheet.modelId),selection);
-    if(count){changed();renderSelection()}notice('Relationships added: '+count);return;
+    if(count){changed();renderSelection()}notice(t('relationships.added.arg0', count));return;
   }
   if(command==='appearance'){
     const [first,...others]=[...selection].map(entity).filter(Boolean);
-    if(!first || !others.length){notice('Select a source and at least one target.');return}
+    if(!first || !others.length){notice(t('select.a.source.and.at.least.one.target'));return}
     for(const item of others){
       if(item.family && first.family){item.style={...first.style,fill:first.style?.fill??tone(first.family,first.kind)[0]};item.presentation=first.presentation}
       const text=structuredClone(first.details?.text??{});
@@ -3296,7 +3314,7 @@ function applyArrangement(command) {
     }
     changed();
     renderSelection();
-  } else notice('Select at least two elements.');
+  } else notice(t('select.at.least.two.elements'));
 }
 $('arrange-menu').onclick = event => {
   const command = event.target.dataset.arrange;
@@ -3306,14 +3324,14 @@ $('arrange-menu').onclick = event => {
 };
 function viewSettings(sheet) {
   const appearance = sheet.appearance;
-  const settings = html('fieldset', null, {class:'view-settings','aria-label':'View settings'});
+  const settings = html('fieldset', null, {class:'view-settings','aria-label':t('view.settings')});
   const spacing = input('spacing', appearance.spacing, 'number');
   Object.assign(spacing, { min: '16', max: '160', required: true });
   const interval=input('grid-step',appearance.gridStep??defaultGridStep,'number');
   Object.assign(interval,{min:'1',max:'64',step:'1',required:true});
   const grid = input('grid', appearance.grid, 'checkbox');
-  const routeMode = select([['straight', 'Straight'], ['orthogonal', 'Orthogonal'],
-    ['smart', 'Automatic obstacle avoidance'], ['smooth', 'Rounded corners with obstacle avoidance']], routing(appearance), 'routing');
+  const routeMode = select([['straight', t('straight')], ['orthogonal', t('orthogonal')],
+    ['smart', t('automatic.obstacle.avoidance')], ['smooth', t('rounded.corners.with.obstacle.avoidance')]], routing(appearance), 'routing');
   settings.oninput = ({target}) => {
     if (state.sheet !== sheet || !canEdit() || !target.checkValidity()) return;
     if (target === spacing) {
@@ -3332,10 +3350,10 @@ function viewSettings(sheet) {
     renderNavigator();
   };
   settings.append(
-    field('Canvas grid', grid, 'check-field'),
-    field('Grid step, px', interval), field('Connector routing', routeMode),
-    button('Clear all manual bends', () => resetRoutes(true)),
-    field('Layout spacing, px', spacing),button('Arrange on grid',()=>applyArrangement('grid'))
+    field(t('canvas.grid'), grid, 'check-field'),
+    field(t('grid.step.px'), interval), field(t('connector.routing'), routeMode),
+    button(t('clear.all.manual.bends'), () => resetRoutes(true)),
+    field(t('layout.spacing.px'), spacing),button(t('arrange.on.grid'),()=>applyArrangement('grid'))
   );
   return settings;
 }
@@ -3344,15 +3362,15 @@ function modelSheets() {
   return visibleSheets().filter(s=>s.modelId===state.sheet?.modelId).map(draftTarget);
 }
 function pick(title, options, initial, action) {
-  if (!options.length) {notice('No options available.');return}
+  if (!options.length) {notice(t('no.options.available'));return}
   const control=select(options,initial??options[0][0],'choice');
-  showDialog(title,[field('Selection',control)],v=>action(v.get('choice')),'Choose');
+  showDialog(title,[field(t('selection'),control)],v=>action(v.get('choice')),t('choose'));
 }
 function exportView(format) {
   const exporters={sequence:[sequenceText,'txt'],archimate:[archimateXML,'xml'],drawio:[drawioXML,'drawio']};
   const sheets=modelSheets().filter(s=>!isCatalog(s)).filter(s=>format==='drawio'||s.nodes.some(n=>notation(n.family)===format || format==='archimate' && isAnnotation(n)));
   const preferred=sheets.find(s=>s.id===state.sheet?.id)??sheets[0];
-  pick('Export view',sheets.map(s=>[s.id,s.name]),preferred?.id,async id=>{
+  pick(t('export.view'),sheets.map(s=>[s.id,s.name]),preferred?.id,async id=>{
     const sheet=sheets.find(s=>s.id===id);
     const [convert,extension]=exporters[format];
     const write=view=>saveFile(new Blob([convert(view)],{type:format==='sequence'?'text/plain':'application/xml'}),filename(view.name)+'.'+extension);
@@ -3364,15 +3382,15 @@ function exportView(format) {
 }
 $('sequence-file').onchange=run(async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file)return;
-  if(file.size>3000000) throw new Error('Text diagram exceeds 3 MB.');
+  if(file.size>3000000) throw new Error(t('text.diagram.exceeds.3.mb'));
   const model=readSequence(await file.text(),'Sequence diagram');
   await importModel(new File([JSON.stringify(model)],file.name+'.archisirius'),'model');
   remember('path.'+state.sheet.id,window.studioPickedPath??file.name);
 });
 function cutSelection() {
-  if (!canEdit() || !copyNodes()) return;
+  if (!canEdit() || !selection.size || !copyNodes(null)) return;
   const view=editableSheet(state.sheet),inventory=catalogFor(view,modelViews(view.modelId));
-  const ids=removalSet(view,clipboard.nodes.map(n=>n.id),false);
+  const ids=removalSet(view,[...selection],true);
   preserveInInventory(view,inventory,ids);
   view.nodes=view.nodes.filter(n=>!ids.has(n.id));view.links=view.links.filter(l=>!ids.has(l.id));
   state.sheet=view;selection.clear();captureDrafts([view,inventory]);render();
@@ -3420,7 +3438,7 @@ window.studioCommand=run(async command=>{
     case 'open-stored-project':return chooseStoredProject();
     case 'reset-layout':return resetPanels();
     case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModelViews(id);return}
-    case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog('New view','',name=>newDiagram(name,model));return}
+    case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog(t('new.view.label'),'',name=>newDiagram(name,model));return}
     case 'paste-clone':{const data=clipboard??parseClipboard(await navigator.clipboard?.readText().catch(()=>''));if(data)pasteNodes(data,false);return}
     case 'clone':if(copyNodes())pasteNodes(clipboard,false);return;
     case 'close-all':return closeModelViews(null);
@@ -3441,7 +3459,7 @@ const libraryApi={
   project:()=>state.project,allViews:allProjectViews,views:()=>allProjectViews().filter(s=>!isCatalog(s)),saveFile,filename,refreshTree:docs=>{documentsByProject.set(state.project.id,docs);renderDiagramList()},
   refreshCatalog:systemPanel,
   place(record,position){
-    if(!canEdit())throw new Error('Open an editable view to place a system.');
+    if(!canEdit())throw new Error(t('open.an.editable.view.to.place.a.system'));
     const existing=modelViews(state.sheet.modelId).flatMap(s=>s.nodes).find(n=>{
       const ref=systemRef(n);return ref?.id===record.id&&ref.catalogId===record.catalogId;
     });
@@ -3455,14 +3473,14 @@ const libraryApi={
 };
 async function systemPanel(){
   const panel=$('system-panel'),catalogs=await library('catalogs');
-  panel.replaceChildren(button('Manage catalogs…',run(()=>openCatalog(libraryApi))));
+  panel.replaceChildren(button(t('manage.catalogs'),run(()=>openCatalog(libraryApi))));
   for(const c of catalogs){
     const branch=html('details'),head=html('summary',c.data.organization+' / '+c.data.name);branch.append(head);
     const active=c.data.systems.filter(s=>!s.archived),byId=new Map(active.map(s=>[s.id,s])),branches=new Map();
     for(const s of active){
       const tree=html('details'),header=html('summary',s.name);
       header.draggable=true;header.ondragstart=e=>e.dataTransfer.setData('application/x-studio-system',JSON.stringify({...s,catalogId:c.id}));
-      tree.append(header,button('Place on active view',run(()=>libraryApi.place({...s,catalogId:c.id}))),button('Open record',run(()=>openCatalog(libraryApi,{...s,catalogId:c.id}))));
+      tree.append(header,button(t('place.on.active.view'),run(()=>libraryApi.place({...s,catalogId:c.id}))),button(t('open.record'),run(()=>openCatalog(libraryApi,{...s,catalogId:c.id}))));
       branches.set(s.id,tree);
     }
     for(const s of active)(byId.has(s.parent)?branches.get(s.parent):branch).append(branches.get(s.id));
@@ -3478,19 +3496,19 @@ function archive(operation,data){
   return operation==='pack'?packModels(data):unpackModels(data,state.catalog.profiles);
 }
 function saveFileProject(){
-  if(!state.project)throw new Error('Open a project first.');
+  if(!state.project)throw new Error(t('open.a.project.first'));
   const location=projectLocations.get(state.project.id);
   return location?saveProjectFile(location.mode,location.dir,location.token):chooseProjectDestination();
 }
 function chooseProjectDestination(){
-  if(!state.project)throw new Error('Open a project first.');
+  if(!state.project)throw new Error(t('open.a.project.first'));
   if(window.webkit?.messageHandlers?.projectDirectory)return saveProjectFile();
   if(!window.showDirectoryPicker)return saveProjectFile('zip');
-  const panel=surface('Save project file');
-  const destination=select([['folder','Project folder'],['zip','Download project folder as ZIP']],'folder','destination');
+  const panel=surface(t('save.project.file'));
+  const destination=select([['folder',t('project.folder')],['zip',t('download.project.folder.as.zip')]],'folder','destination');
   return new Promise(resolve=>{
     panel.dialog.addEventListener('close',()=>resolve(false),{once:true});
-    panel.body.append(field('Destination',destination),action('Save',async()=>{
+    panel.body.append(field(t('destination'),destination),action(t('save'),async()=>{
       const mode=destination.value;
       let dir;
       try{if(mode==='folder')dir=await window.showDirectoryPicker({mode:'readwrite'})}
@@ -3511,17 +3529,17 @@ function pickProject(){
   return window.showDirectoryPicker({mode:'readwrite'}).then(async dir=>{
     const names=[];
     for await(const [name,item] of dir)if(item.kind==='file'&&name.endsWith('.archiproject'))names.push(name);
-    if(names.length!==1)throw new Error('Choose a folder containing one .archiproject manifest.');
+    if(names.length!==1)throw new Error(t('choose.a.folder.containing.one.archiproject.manifest'));
     const name=names[0],manifest=JSON.parse(await readDirectoryFile(dir,name));
     await restoreProject(manifest.version===3?await readDirectory(manifest,path=>readDirectoryFile(dir,path)):manifest,name,{mode:'folder',dir});
   }).catch(error=>{if(error.name!=='AbortError')throw error});
 }
 async function saveProjectFile(mode,dir,token,exportOnly=false){
-  if(dir?.requestPermission && await dir.requestPermission({mode:'readwrite'})!=='granted')throw new Error('Grant write access to the project folder, or use Project → Export project archive… to save a copy.');
-  if(!state.project)throw new Error('Open a project first.');
+  if(dir?.requestPermission && await dir.requestPermission({mode:'readwrite'})!=='granted')throw new Error(t('grant.write.access.to.the.project.folder.or.use.project'));
+  if(!state.project)throw new Error(t('open.a.project.first'));
   const owner=state.project;
   for(const editor of draftEditors.values())if(editor.dirty())await editor.save();
-  if(state.project?.id!==owner.id)throw new Error('The active project changed during save.');
+  if(state.project?.id!==owner.id)throw new Error(t('the.active.project.changed.during.save'));
   state.busy=true;render();
   const unlock=savingDialog();
   try {
@@ -3555,14 +3573,14 @@ async function saveProjectFile(mode,dir,token,exportOnly=false){
       owner.modified=modified;
       session.savedDocuments=structuredClone(entry.data);session.docsDirty=false;session.newFile=false;session.savedName=owner.name;session.savedDescription=owner.description;
     }
-    notice(exportOnly?'Project archive exported.':'Working copy saved.');return true;
+    notice(exportOnly?t('project.archive.exported'):t('working.copy.saved'));return true;
   }finally{unlock();state.busy=false;render()}
 }
 $('project-folder').onchange=run(async event=>{
   const files=new Map([...event.target.files].map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
   event.target.value='';
   const manifests=[...files.keys()].filter(path=>!path.includes('/') && path.endsWith('.archiproject'));
-  if(manifests.length!==1)throw new Error('Choose a folder containing one .archiproject manifest.');
+  if(manifests.length!==1)throw new Error(t('choose.a.folder.containing.one.archiproject.manifest'));
   const name=manifests[0],manifest=JSON.parse(await files.get(name).text());
   await restoreProject(manifest.version===3?await readDirectory(manifest,path=>files.get(path)?.text()):manifest,name);
 });
@@ -3570,20 +3588,20 @@ $('project-file').onchange=run(async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   if(file.name.toLowerCase().endsWith('.zip')){
     const {openProjectZip}=await import('./vendor/project-zip.js');
-    const zip=openProjectZip(new Uint8Array(await file.arrayBuffer()));
+    const zip=openProjectZip(new Uint8Array(await file.arrayBuffer()),t);
     validateManifest(zip.manifest);
     return restoreProject(await readDirectory(zip.manifest,zip.readFiles(zip.manifest.files)),zip.name);
   }
   const manifest=JSON.parse(await file.text());
-  if(manifest.version===3)throw new Error('Choose Open project → Project folder to grant access to the files listed in this manifest.');
+  if(manifest.version===3)throw new Error(t('choose.open.project.project.folder.to.grant.access.to.the'));
   await restoreProject(manifest,file.name);
 });
 async function restoreProject(b,name,location){
   if(b.format==='archi-sirius-project' && b.version===2 && Array.isArray(b.models))b.sheets=await archive('unpack',b.models);
-  if(b.format!=='archi-sirius-project'||![1,2].includes(b.version)||!Array.isArray(b.sheets)||!b.documents?.data)throw new Error('Choose an Archi Sirius project file.');
-  if(b.source&&(!b.source.base?.views||!b.source.id||!b.source.repository))throw new Error('Invalid project database source.');
+  if(b.format!=='archi-sirius-project'||![1,2].includes(b.version)||!Array.isArray(b.sheets)||!b.documents?.data)throw new Error(t('choose.an.archi.sirius.project.file'));
+  if(b.source&&(!b.source.base?.views||!b.source.id||!b.source.repository))throw new Error(t('invalid.project.database.source'));
   const open=sessions.get(b.project);
-  if(open)throw new Error('This project is already open. Close it before opening another copy.');
+  if(open)throw new Error(t('this.project.is.already.open.close.it.before.opening.another'));
   const project={id:b.project||crypto.randomUUID(),name:b.name||'Imported project',description:b.description??'',modified:b.modified,file:true};
   const data=remapDocuments(b.documents.data,b.project,project.id,{});
   if(b.missing?.length)data.transport={project:project.id,missing:b.missing};
@@ -3595,16 +3613,16 @@ async function restoreProject(b,name,location){
   remember(fileNameKey(project.id),name);
   for(const [id,file] of Object.entries(b.modelFiles??{}))remember(fileNameKey(project.id,id),file);
   await openProject(project,true);
-  if(b.missing?.length)showDialog('Project opened with missing files',[html('pre',b.missing.map(ref=>ref.path).join('\n'))],()=>{},'OK');
-  else notice('Project file opened.');
+  if(b.missing?.length)showDialog(t('project.opened.with.missing.files'),[html('pre',b.missing.map(ref=>ref.path).join('\n'))],()=>{},t('ok'));
+  else notice(t('project.file.opened'));
 }
-async function setupMenus(){
+async function setupMenus(refresh=false){
   for(const el of document.querySelectorAll('button,input,select,textarea,summary')) {
     if(!el.title)el.title=el.getAttribute('aria-label')||el.placeholder||el.textContent.trim();
   }
-  canvas.title='Drag empty space to select. Hold Space and drag to pan.';
+  canvas.title=t('drag.empty.space.to.select.hold.space.and.drag.to');
   canvas.setAttribute('aria-description',canvas.title);
-  const track=iconControl($('track-selection'),'track','Track canvas selection in the project tree');
+  const track=iconControl($('track-selection'),'track',t('track.canvas.selection.in.the.project.tree'));
   track.setAttribute('aria-pressed',String(trackSelection));
   track.onclick=()=>{
     if(trackSelection)treePicks={model:state.sheet?.modelId,ids:[...selection].map(id=>entity(id)?.concept).filter(Boolean)};
@@ -3612,14 +3630,16 @@ async function setupMenus(){
     trackSelection=!trackSelection;remember('track-selection',String(trackSelection));track.setAttribute('aria-pressed',String(trackSelection));renderDiagramList();
   };
   $('tree-search').oninput=renderDiagramList;
-  for(const el of document.querySelectorAll('[aria-label="Diagram tools"] > button, #arrange-menu > summary, #new-diagram')) {
+  for(const el of document.querySelectorAll('.toolbar > button, #arrange-menu > summary, #new-diagram')) {
     const icon=el.id==='new-diagram'?'add':el.id||'arrange';
-    iconControl(el,icon,el.title||el.getAttribute('aria-label')||el.textContent.replace('⌄','').trim());
+    const key=el.getAttribute('data-i18n-title') || el.getAttribute('data-i18n-aria-label') || el.dataset.i18n || el.querySelector('[data-i18n]')?.dataset.i18n || el.dataset.iconLabel;
+    if(key){el.dataset.iconLabel=key;delete el.dataset.i18n;}
+    iconControl(el,icon,key?t(key):el.title);
   }
-  document.addEventListener('pointerdown',event=>{
+  if(!refresh)document.addEventListener('pointerdown',event=>{
     for(const menu of document.querySelectorAll('#arrange-menu[open],#layer-menu[open],#app-menus details[open]'))if(!menu.contains(event.target))menu.open=false;
   });
-  if(window.webkit?.messageHandlers?.saveExport){setupPanels();return}
+  if(window.webkit?.messageHandlers?.saveExport){if(!refresh)setupPanels();return}
   const groups=await request('/archistudio/menus.json');
   function menuGroup(name,entries,nested=false){
     const root=html('details'),menu=html('div',null,{class:'menu'});
@@ -3627,8 +3647,8 @@ async function setupMenus(){
     root.ontoggle=()=>{if(root.open)for(const other of root.parentNode?.children??[])if(other!==root&&other.tagName==='DETAILS')other.open=false};
     for(const [label,id] of entries){
       if(!id){menu.append(html('hr'));continue}
-      if(id.startsWith('@')){menu.append(menuGroup(label,groups[id.slice(1)],true));continue}
-      const item=button(label,()=>{for(const d of $('app-menus').querySelectorAll('details[open]'))d.open=false;window.studioCommand(id)});
+      if(id.startsWith('@')){menu.append(menuGroup(t(label),groups[id.slice(1)],true));continue}
+      const item=button(t(label),()=>{for(const d of $('app-menus').querySelectorAll('details[open]'))d.open=false;window.studioCommand(id)});
       if(['file-save','export-project-zip','upload-project','close-project','vault-save','reload-project'].includes(id))
         item.dataset.projectCommand=id==='reload-project'?'vault-reload':id;
       menu.append(item);
@@ -3636,8 +3656,9 @@ async function setupMenus(){
     if(nested)root.className='storage-submenu';
     return root;
   }
-  for(const name of ['Archi Sirius','Project','Edit','Workspace','View','Window'])$('app-menus').append(menuGroup(name,groups[name]));
-  lastMenuSource=null;updateProjectMenus();setupPanels();
+  $('app-menus').replaceChildren();
+  for(const name of ['Archi Sirius','Project','Edit','Workspace','View','Window'])$('app-menus').append(menuGroup(name==='View'?t('menu.view'):displayLabel(name),groups[name]));
+  lastMenuSource=null;updateProjectMenus();if(!refresh)setupPanels();
 }
 function chooseTool(kind, family) {
   if (!canEdit() || !activeProfile().groups.some(g=>g.key===family && g.types.includes(kind))) return;
@@ -3692,7 +3713,7 @@ function renderTools(){
   for(const kind of relationships){
     const b=button(null,()=>{if(!canEdit())return;state.tool='link';requestedLinkType=kind;
       state.linkFrom=selection.size===1?entity(selection.values().next().value):null;updateToolbar();renderCanvas()},
-      {class:'recent-kind',title:'Connect using '+title(kind),'aria-label':'Connect using '+title(kind)});
+      {class:'recent-kind',title:t('connect.using.arg0', title(kind)),'aria-label':t('connect.using.arg0', title(kind))});
     b.append(relationshipIcon(kind));bar.append(b);
   }
 }

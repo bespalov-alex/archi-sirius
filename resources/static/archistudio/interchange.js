@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {isAnnotation,diagramOnlyIds} from './model-operations.js';
 import { notation, tone } from './notation.js';
 import { caption } from './diagram.js';
@@ -74,17 +75,17 @@ export function readSequence(text, fallback) {
     if(note){auxiliary('SequenceNote',note[2],person(note[1].trim()).x,tick,154,66);tick+=66;continue}
     if(/^else\b/.test(row)&&frames.length){auxiliary('SequenceNote',row,44,tick,154,44);tick+=44;continue}
     const msg=row.match(/^(.+?)\s*(-->>|-->|->>|->|<<--|<--|<<-|<-)\s*([^:]+):\s*(.*)$/);
-    if(!msg) throw new Error('Line '+(i+1)+' contains an unsupported SequenceDiagram.org statement.');
+    if(!msg) throw new Error(t('sequence.unsupported.line', i+1));
     let a=person(msg[1].trim()), b=person(msg[3].trim());
     if(msg[2].startsWith('<')) [a,b]=[b,a];
     links.push({id:uid(),source:a.id,target:b.id,kind:msg[2].includes('--')?'ReturnMessage':msg[2].length===3?'AsynchronousMessage':'SynchronousMessage',
       name:msg[4].replaceAll('\\n','\n'),documentation:'',externalId:'',nested:false,route:{points:[],messageOffset:tick-92}});tick+=44;
   }
   for(const node of people.values())node.height=Math.max(330,tick-node.y+44);
-  if(frames.length)throw new Error('The file contains an unclosed fragment.');
-  if(!nodes.length) throw new Error('The file contains no participants or messages.');
+  if(frames.length)throw new Error(t('the.file.contains.an.unclosed.fragment'));
+  if(!nodes.length) throw new Error(t('the.file.contains.no.participants.or.messages'));
   return {format:'archi-sirius',version:1,sheets:[{id:uid(),modelId:uid(),modelName:name,name,documentation:'',externalId:'',readOnly:false,
-    appearance:{mode:'classic',captions:true,grid:true,orthogonal:true,spacing:44,routing:'smart'},nodes,links,folders:[]}]};
+    appearance:{mode:'classic',captions:true,grid:true,orthogonal:true,spacing:44,routing:'smooth'},nodes,links,folders:[]}]};
 }
 
 // The exchange schema represents opacity on colors and requires integral line widths.
@@ -107,7 +108,7 @@ function drawioPaint(item) {
 }
 
 export function archimateXML(sheet) {
-  if (sheet.archimateVersion && sheet.archimateVersion !== '3.2') throw new Error('Choose an ArchiMate 3.2 mapping before exporting.');
+  if (sheet.archimateVersion && sheet.archimateVersion !== '3.2') throw new Error(t('choose.an.archimate.3.2.mapping.before.exporting'));
   const nodes=sheet.nodes.filter(n=>notation(n.family)==='archimate'||isAnnotation(n));
   const ids=new Map(nodes.map((n,i)=>[n.id,'v'+i]));
   const local=diagramOnlyIds(sheet), semantic=new Map(), concepts=new Map(), elements=[], relations=[], connections=[];

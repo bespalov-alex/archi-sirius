@@ -16,7 +16,7 @@ record ModelArchive(String id, String name, Map<String,String> notations, Map<St
         for (var sheet : sheets) {
             var model = models.computeIfAbsent(sheet.modelId(), id -> new ModelArchive(id, sheet.modelName(),
                 Map.of("archimate", sheet.archimateVersion()), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>()));
-            if (!model.notations.get("archimate").equals(sheet.archimateVersion())) throw new IllegalArgumentException("Inconsistent model version.");
+            if (!model.notations.get("archimate").equals(sheet.archimateVersion())) throw new IllegalArgumentException(Messages.get("inconsistent.model.version"));
             ObjectNode view = json.valueToTree(sheet);
             view.without(List.of("modelId", "modelName", "archimateVersion"));
             var refs = new HashMap<String,String>();
@@ -66,7 +66,7 @@ record ModelArchive(String id, String name, Map<String,String> notations, Map<St
         for (var model : models) {
             if (model.id == null || !seen.add(model.id) || model.objects == null || model.views == null
                     || model.notations == null || !Notation.PROFILES.containsKey(model.notations.get("archimate")))
-                throw new IllegalArgumentException("Invalid model or notation version in project file.");
+                throw new IllegalArgumentException(Messages.get("invalid.model.or.notation.version.in.project.file"));
             var graphs = new ArrayList<>(model.views);
             if (model.inventories != null) graphs.addAll(model.inventories);
             for (var graph : graphs) {
@@ -77,16 +77,16 @@ record ModelArchive(String id, String name, Map<String,String> notations, Map<St
                     if (entry.hasNonNull("object")) endpoints.put(entry.path("id").asString(), entry.path("object").asString());
                 }
                 for (var collection : List.of("nodes","links")) for (var entry : view.path(collection)) {
-                    if (!(entry instanceof ObjectNode occurrence)) throw new IllegalArgumentException("Invalid occurrence.");
+                    if (!(entry instanceof ObjectNode occurrence)) throw new IllegalArgumentException(Messages.get("invalid.occurrence"));
                     if (!occurrence.has("object")) continue;
                     var reference = occurrence.remove("object").asString();
                     var definition = model.objects.get(reference);
-                    if (definition == null) throw new IllegalArgumentException("Unknown model object: " + reference);
+                    if (definition == null) throw new IllegalArgumentException(Messages.get("unknown.model.object.arg0", reference));
                     var values = definition.deepCopy();
                     if (occurrence.remove("overrides") instanceof ObjectNode overrides) values.setAll(overrides);
                     if (collection.equals("links")) for (var end : List.of("source","target")) {
                         if (!Objects.equals(endpoints.get(occurrence.path(end).asString()), values.path(end + "Object").asString()))
-                            throw new IllegalArgumentException("Invalid " + end + " occurrence for " + reference);
+                            throw new IllegalArgumentException(Messages.get("invalid.0.occurrence.for.1", end, reference));
                     }
                     for (var field : FIELDS) if (values.has(field)) occurrence.set(field, values.get(field));
                     if (occurrence.get("details") instanceof ObjectNode details && values.get("details") instanceof ObjectNode semantic)

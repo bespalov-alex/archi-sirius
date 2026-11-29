@@ -1,74 +1,74 @@
 {
   "Archi Sirius": [
-    ["Settings…", "settings", ","]
+    ["menu.settings", "settings", ","]
   ],
   "Project": [
-    ["Local storage", "@Local storage"],
-    ["Database", "@Database"],
+    ["local.storage", "@Local storage"],
+    ["database", "@Database"],
     [],
-    ["Save working copy", "file-save", "s"],
-    ["Close selected project…", "close-project", "w"],
+    ["save.working.copy", "file-save", "s"],
+    ["close.selected.project", "close-project", "w"],
     [],
-    ["Export project archive…", "export-project-zip"],
-    ["Export model file…", "save-model"],
-    ["Export ArchiMate…", "archimate-export"],
-    ["Export Draw.io…", "drawio-export"],
-    ["Export SequenceDiagram.org…", "sequence-export"],
+    ["export.project.archive", "export-project-zip"],
+    ["export.model.file", "save-model"],
+    ["export.archimate", "archimate-export"],
+    ["export.draw.io", "drawio-export"],
+    ["export.sequencediagram.org", "sequence-export"],
     [],
-    ["Import model file…", "model-file"],
-    ["Import ArchiMate / Draw.io…", "xml-file"],
-    ["Import SequenceDiagram.org…", "sequence-file"],
+    ["import.model.file", "model-file"],
+    ["import.archimate.draw.io", "xml-file"],
+    ["import.sequencediagram.org", "sequence-file"],
     [],
-    ["Export view as PNG…", "export-png"]
+    ["export.view.as.png", "export-png"]
   ],
   "Local storage": [
-    ["Open project folder…", "project-file", "o"],
-    ["New project…", "local-new"],
-    ["Open project archive…", "open-project-zip"]
+    ["open.project.folder", "project-file", "o"],
+    ["menu.new.project", "local-new"],
+    ["open.project.archive", "open-project-zip"]
   ],
   "Database": [
-    ["Browse projects…", "open-stored-project"],
-    ["New project…", "vault-new"],
-    ["Upload local project…", "upload-project"],
+    ["browse.projects", "open-stored-project"],
+    ["menu.new.project", "vault-new"],
+    ["upload.local.project", "upload-project"],
     [],
-    ["Push changes…", "vault-save"],
-    ["Pull changes…", "reload-project"],
+    ["push.changes", "vault-save"],
+    ["pull.changes", "reload-project"],
     [],
-    ["Connection…", "database-connection"]
+    ["connection", "database-connection"]
   ],
   "Edit": [
-    ["Undo", "undo", "z"],
-    ["Redo", "redo", "Z"],
+    ["undo", "undo", "z"],
+    ["redo", "redo", "Z"],
     [],
-    ["Copy", "copy", "c"],
-    ["Cut", "cut", "x"],
-    ["Paste", "paste", "v"],
-    ["Clone independently", "clone", "D"],
-    ["Paste independent clone", "paste-clone", "V"],
+    ["copy", "copy", "c"],
+    ["cut", "cut", "x"],
+    ["paste", "paste", "v"],
+    ["clone.independently", "clone", "D"],
+    ["paste.independent.clone", "paste-clone", "V"],
     [],
-    ["Select all", "all", "a"],
-    ["Find and replace…", "find-element", "f"]
+    ["select.all", "all", "a"],
+    ["find.and.replace", "find-element", "f"]
   ],
   "Workspace": [
-    ["Examples…", "examples"],
+    ["menu.examples", "examples"],
     [],
-    ["Solutions…", "documents-0"],
-    ["ADR…", "documents-1"],
-    ["Standards & Guidelines…", "documents-2"],
+    ["solutions", "documents-0"],
+    ["adr", "documents-1"],
+    ["standards.guidelines", "documents-2"],
     [],
-    ["Systems catalog…", "catalogs"]
+    ["menu.systems", "catalogs"]
   ],
   "View": [
-    ["Projects", "panel-diagrams"],
-    ["System catalog toolbox", "panel-systems"],
-    ["Palette", "panel-palette"],
-    ["Open Items", "panel-openviews"],
-    ["Element", "panel-inspector"],
-    ["Visual", "panel-visual"],
-    ["Navigator", "panel-navigator"],
-    ["View settings", "appearance"]
+    ["projects", "panel-diagrams"],
+    ["system.catalog.toolbox", "panel-systems"],
+    ["palette", "panel-palette"],
+    ["open.items", "panel-openviews"],
+    ["element", "panel-inspector"],
+    ["visual", "panel-visual"],
+    ["navigator", "panel-navigator"],
+    ["view.settings", "appearance"]
   ],
   "Window": [
-    ["Reset window layout", "reset-layout"]
+    ["reset.window.layout", "reset-layout"]
   ]
 }

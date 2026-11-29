@@ -103,7 +103,7 @@ public class WorkbenchController {
 
     private ResponseEntity<?> importFile(UUID context,MultipartFile file,String format) throws IOException {
         if (file.isEmpty() || file.getSize() > 30 * 1024 * 1024) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Choose a non-empty file no larger than 30 MB."));
+            return ResponseEntity.badRequest().body(Map.of("error", Messages.get("choose.a.non.empty.file.no.larger.than.30.mb")));
         }
         var name = file.getOriginalFilename();
         if (name == null || name.isBlank()) name = "Imported model";
@@ -119,11 +119,11 @@ public class WorkbenchController {
                     model = new Workbench.ModelFile("archi-sirius", 1, ModelArchive.unpack(archive.models(), json));
                 } else model = json.treeToValue(tree, Workbench.ModelFile.class);
             } catch (tools.jackson.core.JacksonException | IllegalArgumentException exception) {
-                return ResponseEntity.badRequest().body(Map.of("error", "The selected file is not a valid Archi Sirius model."));
+                return ResponseEntity.badRequest().body(Map.of("error", Messages.get("the.selected.file.is.not.a.valid.archi.sirius.model")));
             }
             return parsed(context,new Workbench.Input(UUID.randomUUID(),"open",null,null,model,null,name));
         }
-        return ResponseEntity.badRequest().body(Map.of("error", "Unknown file format."));
+        return ResponseEntity.badRequest().body(Map.of("error", Messages.get("unknown.file.format")));
     }
 
     private ResponseEntity<?> parsed(UUID context, Workbench.Input input) throws IOException {
@@ -133,7 +133,7 @@ public class WorkbenchController {
         temporary.getDomain().getResourceSet().getPackageRegistry().put(Model.URI,Model.PACKAGE);
         try{return ResponseEntity.ok(workbench.preview(temporary,input));}
         catch(IllegalArgumentException | org.xml.sax.SAXException | javax.xml.parsers.ParserConfigurationException e){
-            return ResponseEntity.badRequest().body(Map.of("error","Could not import model: "+e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error",Messages.get("could.not.import.model.0", e.getMessage())));
         }
     }
 

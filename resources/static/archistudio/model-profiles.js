@@ -1,9 +1,10 @@
+import {t} from './i18n.js';
 import {notation} from './notation.js';
 import {relationshipChoices} from './relationship-rules.js';
 
 export function profileFor(catalog, version = catalog.defaultVersion) {
   const groups = catalog.profiles[version];
-  if (!groups) throw new Error('Unknown ArchiMate version: ' + version);
+  if (!groups) throw new Error(t('unknown.archimate.version.arg0', version));
   return {...catalog, version, groups, matrix:{keys:catalog.matrix.keys, rows:catalog.versionRows[version] ?? catalog.matrix.rows}};
 }
 
@@ -40,7 +41,7 @@ export function convertProfile(sheets, catalog, version, choices = new Map()) {
       const kind = choices.get(n.concept ?? n.id) || (!forward && available(n.details?.legacyKind) && n.details.legacyKind)
         || (available(n.kind) && n.kind) || catalog.mergedTypes[n.kind];
       const family = available(kind);
-      if (!family) throw new Error('Choose a type for “' + n.name + '” (' + n.kind + ').');
+      if (!family) throw new Error(t('choose.a.type.for.arg0.arg1', n.name, n.kind));
       if (forward && kind !== n.kind) n.details = {...n.details, legacyKind:n.kind};
       if (!forward && n.details) delete n.details.legacyKind;
       n.kind = kind;
@@ -61,7 +62,7 @@ export function convertProfile(sheets, catalog, version, choices = new Map()) {
         if(l.details?.text?.position!=null) l.details.text.position=1-l.details.text.position;
       }
       if (!relationshipChoices(from,to,profile,sheet.nodes).some(([kind])=>kind===l.kind))
-        throw new Error('“'+sheet.name+'”: '+(from?.name||l.source)+' → '+(to?.name||l.target)+' cannot use '+l.kind+' in ArchiMate '+version+'. Review this relationship before converting.');
+        throw new Error(t('arg0.arg1.arg2.cannot.use.arg3.in.archimate.arg4.review', sheet.name, from?.name||l.source, to?.name||l.target, l.kind, version));
     }
     if(sheet.details?.recentTypes) sheet.details.recentTypes=sheet.details.recentTypes.filter(t=>typeFamily(profile,t.kind,notation(t.family))===t.family);
   }

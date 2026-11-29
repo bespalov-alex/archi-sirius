@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+import en from '../resources/static/archistudio/locales/en.json' with {type:'json'};
 import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate';
 
 export function zipProject(name,manifest,files){
@@ -28,17 +29,17 @@ export function zipProject(name,manifest,files){
   for(const [path,text] of [[name,JSON.stringify(manifest,null,2)],...files])entries[path]=strToU8(text);
   return zipSync(entries,{level:3});
 }
-export function openProjectZip(bytes){
+export function openProjectZip(bytes, translate=key=>en[key]){
   const maximum=128*1024*1024;
   const decode=(path,total)=>unzipSync(bytes,{filter(entry){
     if(!path(entry.name))return false;
     total.size+=entry.originalSize;
-    if(total.size>maximum)throw new Error('Project folder exceeds 128 MB.');
+    if(total.size>maximum)throw new Error(translate('project.folder.exceeds.128.mb'));
     return true;
   }});
   const root=decode(name=>/^(?:[^./\\][^/\\]*\/)?[^./\\][^/\\]*\.archiproject$/i.test(name) && !name.startsWith('__MACOSX/'),{size:0});
   const names=Object.keys(root);
-  if(names.length!==1)throw new Error('The ZIP must contain one project manifest, either at the top level or inside its project folder.');
+  if(names.length!==1)throw new Error(translate('the.zip.must.contain.one.project.manifest.either.at.the'));
   const manifest=JSON.parse(strFromU8(root[names[0]]));
   const prefix=names[0].slice(0,names[0].lastIndexOf('/')+1);
   return {name:names[0].slice(prefix.length),manifest,readFiles(refs){

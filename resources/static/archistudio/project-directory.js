@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 // Paths in the manifest are portable between APFS, NTFS and case-sensitive filesystems.
 const roles={model:'models/',document:'documents/',asset:'documents/assets/'};
 const fold=s=>s.normalize('NFC').toLowerCase();
@@ -40,10 +41,10 @@ export function projectDirectory({project,name,description="",modified,models,do
   return {manifest,files};
 }
 export function validateManifest(m){
-  if (m?.format!=='archi-sirius-project'||m.version!==3||!m.project||!Array.isArray(m.files))throw new Error('Invalid project manifest.');
+  if (m?.format!=='archi-sirius-project'||m.version!==3||!m.project||!Array.isArray(m.files))throw new Error(t('invalid.project.manifest'));
   const ids=new Set(),paths=new Set();
   for(const f of m.files){
-    if(!f||!Object.hasOwn(roles,f.role)||typeof f.id!=='string'||!f.id||!validPath(f.path,f.role)||ids.has(f.role+'/'+f.id)||paths.has(fold(f.path)))throw new Error('Invalid or duplicate project entry: '+(f?.path??'unknown'));
+    if(!f||!Object.hasOwn(roles,f.role)||typeof f.id!=='string'||!f.id||!validPath(f.path,f.role)||ids.has(f.role+'/'+f.id)||paths.has(fold(f.path)))throw new Error(t('invalid.or.duplicate.project.entry.arg0', f?.path??'unknown'));
     ids.add(f.role+'/'+f.id);paths.add(fold(f.path));
   }
 }
@@ -54,12 +55,12 @@ export async function readDirectory(m,read){
     const text=await read(ref.path);
     if(text==null){missing.push(ref);continue}
     let item;
-    try {item=JSON.parse(text)} catch {throw new Error('Invalid JSON in '+ref.path)}
+    try {item=JSON.parse(text)} catch {throw new Error(t('invalid.json.in.arg0', ref.path))}
     if(ref.role==='model'){
-      if(item.format!=='archi-sirius'||item.version!==2||item.models?.length!==1||item.models[0].id!==ref.id)throw new Error('Model identity mismatch in '+ref.path);
+      if(item.format!=='archi-sirius'||item.version!==2||item.models?.length!==1||item.models[0].id!==ref.id)throw new Error(t('model.identity.mismatch.in.arg0', ref.path));
       models.push(item.models[0]);
     }else{
-      if(item.id!==ref.id)throw new Error('Identity mismatch in '+ref.path);
+      if(item.id!==ref.id)throw new Error(t('identity.mismatch.in.arg0', ref.path));
       if(ref.role==='asset')assets[ref.id]=item.asset;else documents.push(item);
     }
   }
@@ -87,13 +88,13 @@ export async function writeDirectory(dir,name,manifest,files){
   let owned=new Set();
   if(existing!==null){
     const previous=JSON.parse(existing);
-    if(previous.format!=='archi-sirius-project'||previous.project!==manifest.project)throw new Error('Choose a separate folder for this project.');
+    if(previous.format!=='archi-sirius-project'||previous.project!==manifest.project)throw new Error(t('choose.a.separate.folder.for.this.project'));
     owned=new Set(previous.files?.map(f=>f.path));
   }
   const before=new Map();
   for(const path of files.keys()){
     const text=await readDirectoryFile(dir,path);
-    if(text!==null&&!owned.has(path))throw new Error('A file outside this project already exists at '+path);
+    if(text!==null&&!owned.has(path))throw new Error(t('a.file.outside.this.project.already.exists.at.arg0', path));
     before.set(path,text);
   }
   const write=async(path,text)=>{

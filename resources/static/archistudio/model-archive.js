@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 // The portable v2 model format is also consumed by the Sirius HTTP interchange endpoints.
 import {equal} from './project-sync.js';
 const semantic=['kind','family','name','documentation','externalId'];
@@ -14,7 +15,7 @@ export function packModels(sheets){
     const {modelId,modelName,archimateVersion,...view}=structuredClone(sheet);
     if(!models.has(modelId))models.set(modelId,{id:modelId,name:modelName,notations:{archimate:archimateVersion},objects:objects(),views:[],inventories:[]});
     const model=models.get(modelId),refs=new Map();
-    if(model.notations.archimate!==archimateVersion)throw new Error('Inconsistent model version.');
+    if(model.notations.archimate!==archimateVersion)throw new Error(t('inconsistent.model.version'));
     for(const n of view.nodes)if(!['Note','VisualGroup'].includes(n.kind))refs.set(n.id,'element/'+(n.concept||n.externalId||n.id));
     let count;
     do{
@@ -41,17 +42,17 @@ export function packModels(sheets){
 export function unpackModels(models,profiles){
   const ids=new Set(),views=new Set(),sheets=[];
   for(const model of models){
-    if(!model.id||ids.has(model.id)||!model.objects||!Array.isArray(model.views)||!Object.hasOwn(profiles,model.notations?.archimate))throw new Error('Invalid model identity or notation version.');
+    if(!model.id||ids.has(model.id)||!model.objects||!Array.isArray(model.views)||!Object.hasOwn(profiles,model.notations?.archimate))throw new Error(t('invalid.model.identity.or.notation.version'));
     ids.add(model.id);
     for(const raw of [...model.views,...(model.inventories??[])]){
-      if(!raw.id||views.has(raw.id))throw new Error('Duplicate or missing view identity.');
+      if(!raw.id||views.has(raw.id))throw new Error(t('duplicate.or.missing.view.identity'));
       views.add(raw.id);
       const view=structuredClone(raw),items=[...view.nodes,...view.links],refs=new Map(items.map(i=>[i.id,i.object]));
       for(const item of items){
         if(!Object.hasOwn(item,'object'))continue;
-        if(!Object.hasOwn(model.objects,item.object))throw new Error('Unknown model object: '+item.object);
+        if(!Object.hasOwn(model.objects,item.object))throw new Error(t('unknown.model.object.arg0', item.object));
         const values={...model.objects[item.object],...item.overrides};
-        if(Object.hasOwn(item,'source')&&(refs.get(item.source)!==values.sourceObject||refs.get(item.target)!==values.targetObject))throw new Error('Invalid connector endpoint.');
+        if(Object.hasOwn(item,'source')&&(refs.get(item.source)!==values.sourceObject||refs.get(item.target)!==values.targetObject))throw new Error(t('invalid.connector.endpoint'));
         delete item.object;delete item.overrides;
         for(const field of semantic)if(Object.hasOwn(values,field))item[field]=structuredClone(values[field]);
         if(values.details)item.details={...item.details,...structuredClone(values.details)};

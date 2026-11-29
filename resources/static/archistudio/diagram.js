@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import { glyph, imagePlaceholder, isBpmn, notation, svg, title, tone } from './notation.js';
 import { linkGeometry, midpoint, message, participant, snap } from './geometry.js';
 import { gridStep, gridCeil, setGridStep } from './lattice.js';
@@ -129,12 +130,12 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
       : svg('path', { d: 'M' + (c.x - 4) + ' ' + (c.y + 5) + 'l8 -10', stroke: color }));
   }
   const hint = svg('title');
-  hint.textContent = message(link.kind) ? 'Drag to move the message in time' : 'Control-drag to move this segment';
+  hint.textContent = message(link.kind) ? t('drag.to.move.the.message.in.time') : t('control.drag.to.move.this.segment');
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }, hint));
   if (caption(link)) {
     const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': ({left:'start',right:'end'})[format.horizontal]??'middle', fill: format.ink??color, stroke: 'var(--label-halo, #f9fbfd)',
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'text-decoration':decoration(format), 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
-    const labelTip=svg('title');labelTip.textContent='Drag to move the relationship label';label.append(labelTip);
+    const labelTip=svg('title');labelTip.textContent=t('drag.to.move.the.relationship.label');label.append(labelTip);
     if(format.orientation==='vertical')label.setAttribute('transform','rotate(-90 '+mid.x+' '+(mid.y-6)+')');
     caption(link).split(/\r?\n/).forEach((line, i) => {
       const span = svg('tspan', { x: mid.x, dy: i ? (format.size??12)*1.2 : 0 });
@@ -821,7 +822,7 @@ export async function png(sheet) {
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not generate PNG.')), 'image/png'));
+    return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error(t('could.not.generate.png'))), 'image/png'));
   } finally {
     URL.revokeObjectURL(source);
   }

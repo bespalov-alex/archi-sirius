@@ -62,11 +62,11 @@ public class VaultController {
     @GetMapping public List<Project> list() {return rows(" WHERE NOT coalesce(m.uploading,false) ORDER BY p.last_modified_on DESC,p.id");}
 
     private Project project(UUID id) {
-        return rows(" WHERE p.id=?",id.toString()).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Project no longer exists."));
+        return rows(" WHERE p.id=?",id.toString()).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,Messages.get("project.no.longer.exists")));
     }
     private IEMFEditingContext context(UUID id) {
         var ids=db.queryForList("SELECT semantic_data_id FROM project_semantic_data WHERE project_id=? AND name='main'",UUID.class,id.toString());
-        if(ids.size()!=1)throw new ResponseStatusException(HttpStatus.CONFLICT,"The project has no available main editing context.");
+        if(ids.size()!=1)throw new ResponseStatusException(HttpStatus.CONFLICT,Messages.get("the.project.has.no.available.main.editing.context"));
         return (IEMFEditingContext)contexts.findById(ids.getFirst().toString()).orElseThrow();
     }
     @GetMapping("/{id}") @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -75,7 +75,7 @@ public class VaultController {
     }
     private void check(Properties p) {
         if(p==null||p.name()==null||p.name().isBlank()||p.name().length()>250||p.description()==null||p.description().length()>100000)
-            throw new IllegalArgumentException("Enter a project name (up to 250 characters) and description (up to 100,000 characters).");
+            throw new IllegalArgumentException(Messages.get("enter.a.project.name.up.to.250.characters.and.description"));
     }
     private void description(UUID id,String value) {
         db.update("INSERT INTO studio_project_metadata(project_id,description) VALUES (?,?) ON CONFLICT(project_id) DO UPDATE SET description=excluded.description",id.toString(),value);
@@ -85,7 +85,7 @@ public class VaultController {
         check(p);
         availableName(p.name(),"");
         var result=creation.createProject(new CreateProjectInput(UUID.randomUUID(),p.name().strip(),"archi-sirius",List.of()));
-        if(!(result instanceof CreateProjectSuccessPayload success))throw new IllegalArgumentException("Could not create the project.");
+        if(!(result instanceof CreateProjectSuccessPayload success))throw new IllegalArgumentException(Messages.get("could.not.create.the.project"));
         var id=success.project().id();
         description(UUID.fromString(id),p.description());
         return Map.of("id",id);
@@ -100,7 +100,7 @@ public class VaultController {
     @PostMapping("/upload")
     public Snapshot upload(@RequestBody Upload input) {
         if (input.localProject()==null || input.documents()==null || input.updates()==null)
-            throw new IllegalArgumentException("A complete local project is required.");
+            throw new IllegalArgumentException(Messages.get("a.complete.local.project.is.required"));
         // Sirius creates the main editing context in its after-commit listener.
         String fingerprint;
         try {
@@ -111,7 +111,7 @@ public class VaultController {
         var reservation=transaction.execute(status->{
             var staged=db.query("SELECT project_id,uploading,upload_digest FROM studio_project_metadata WHERE upload_id=? FOR UPDATE",(row,i)->{
                 if(!fingerprint.equals(row.getString(3)))throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "A different version of this local project has already been uploaded. Open its database working copy to compare.");
+                    Messages.get("a.different.version.of.this.local.project.has.already.been"));
                 return new Reservation(UUID.fromString(row.getString(1)),!row.getBoolean(2));
             },input.localProject());
             if(!staged.isEmpty())return staged.getFirst();
@@ -124,7 +124,7 @@ public class VaultController {
         try {
             return transaction.execute(status->{
                 if(db.update("UPDATE studio_project_metadata SET uploading=false WHERE project_id=? AND uploading",id.toString())!=1)
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,"This project has already been uploaded.");
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,Messages.get("this.project.has.already.been.uploaded"));
                 return populate(id,input);
             });
         } catch(RuntimeException error) {
@@ -158,13 +158,13 @@ public class VaultController {
 
     private void availableName(String name,String except) {
         if(Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM project WHERE lower(trim(name))=lower(trim(?)) AND id<>?)",
-                Boolean.class,name,except)))throw new ResponseStatusException(HttpStatus.CONFLICT,"A project with this name already exists in the database.");
+                Boolean.class,name,except)))throw new ResponseStatusException(HttpStatus.CONFLICT,Messages.get("a.project.with.this.name.already.exists.in.the.database"));
     }
 
     private void lock(UUID id,Instant expected) {
         var stamps=db.query("SELECT last_modified_on FROM project WHERE id=? FOR UPDATE",(r,i)->r.getTimestamp(1).toInstant(),id.toString());
-        if(stamps.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Project no longer exists.");
-        if(!stamps.getFirst().equals(expected))throw new ResponseStatusException(HttpStatus.CONFLICT,"The project changed in the Vault. Save a file copy or reload the project before continuing.");
+        if(stamps.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,Messages.get("project.no.longer.exists"));
+        if(!stamps.getFirst().equals(expected))throw new ResponseStatusException(HttpStatus.CONFLICT,Messages.get("the.project.changed.in.the.vault.save.a.file.copy"));
     }
     @PutMapping("/{id}") @Transactional
     public Snapshot save(@PathVariable("id") UUID id,@RequestBody Save input) {
@@ -219,11 +219,11 @@ public class VaultController {
         lock(id,expected);
         db.update("DELETE FROM studio_project_documents WHERE id=?",id);
         var result=deletion.deleteProject(new DeleteProjectInput(UUID.randomUUID(),id.toString()));
-        if(result instanceof ErrorPayload)throw new IllegalArgumentException("Could not delete the project.");
+        if(result instanceof ErrorPayload)throw new IllegalArgumentException(Messages.get("could.not.delete.the.project"));
         return Map.of("deleted",true);
     }
     @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
-    public ResponseEntity<?> duplicate(){return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error","This project or name already exists in the database."));}
+    public ResponseEntity<?> duplicate(){return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error",Messages.get("this.project.or.name.already.exists.in.the.database")));}
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<?> invalid(IllegalArgumentException error){return ResponseEntity.badRequest().body(Map.of("error",error.getMessage()));}
     @ExceptionHandler(ResponseStatusException.class)

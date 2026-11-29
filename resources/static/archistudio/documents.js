@@ -1,3 +1,4 @@
+import {displayLabel,t} from './i18n.js';
 import {el,bar,action,field,control,surface,library} from './library-ui.js';
 import {collectInventory,inventoryMarkdown} from './inventories.js';
 import {digest,sheetContent} from './project-file.js';
@@ -16,12 +17,12 @@ const id=()=>crypto.randomUUID();
 const asData=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});
 export async function openDocuments(api,section,selected){
   const project=api.project();
-  if(!project)throw new Error('Create or open a project first.');
+  if(!project)throw new Error(t('create.or.open.a.project.first'));
   const path='documents/'+project.id;
   let entry=await api.documents(path);
   const {editMarkdown,exportDocument}=await import('./vendor/editor.js');
   if(api.project()?.id!==project.id)return;
-  const {dialog,body,heading}=surface(section);
+  const {dialog,body,heading}=surface(displayLabel(section));
   dialog.dataset.documentProject=project.id;
   api.refreshTree(entry.data.documents??[]);
   let editor,dirty=false,doc;
@@ -30,7 +31,7 @@ export async function openDocuments(api,section,selected){
     for(const url of previews.values())URL.revokeObjectURL(url);
     previews.clear();
   }
-  dialog.permitClose=()=>!dirty||confirm('Discard unsaved document changes?');
+  dialog.permitClose=()=>!dirty||confirm(t('discard.unsaved.document.changes'));
   dialog.addEventListener('close',()=>{editor?.destroy();releasePreviews();draftEditors.delete(dialog)});
   const clean=()=>{editor?.destroy();releasePreviews();editor=null;body.replaceChildren();dirty=false};
   async function save(data){
@@ -38,35 +39,35 @@ export async function openDocuments(api,section,selected){
     api.refreshTree(entry.data.documents??[]);
   }
   function list(){
-    clean();draftEditors.delete(dialog);heading.textContent=section;
-    const filter=control('Search title, body, owner or applicability',''),status=control('Status','All',['All',...statuses[sections.indexOf(section)]]),rows=el('div');
+    clean();draftEditors.delete(dialog);heading.textContent=displayLabel(section);
+    const filter=control(t('search.title.body.owner.or.applicability'),''),status=control(t('status'),'All',['All',...statuses[sections.indexOf(section)]].map(v=>[v,displayLabel(v)])),rows=el('div');
     const show=()=>{
       rows.replaceChildren();
       for(const d of entry.data.documents??[]){
         if(d.section!==section||status.value!=='All'&&status.value!==d.status||![d.title,d.body,d.owner,d.applicability,d.kind].join(' ').toLowerCase().includes(filter.value.toLowerCase()))continue;
-        rows.append(action(d.title+' · '+d.status,()=>edit(d)));
+        rows.append(action(d.title+' · '+displayLabel(d.status),()=>edit(d)));
       }
     };
     filter.oninput=status.onchange=show;
-    body.append(bar(field('Search',filter),field('Status',status),action('New document',()=>edit(null))),rows);
+    body.append(bar(field(t('search'),filter),field(t('status'),status),action(t('new.document'),()=>edit(null))),rows);
     rows.className='library-list';show();
   }
   async function edit(original){
     clean();
     const index=sections.indexOf(section);
-    doc=structuredClone(original??{id:id(),section,title:'Untitled '+['solution','ADR','standard'][index],status:statuses[index][0],
-      body:templates[index].map(h=>'## '+h+'\n').join('\n'),views:[],systems:[],decisions:{},citations:[],revisions:[]});
+    doc=structuredClone(original??{id:id(),section,title:t('untitled.arg0', ['solution','ADR','standard'][index]),status:statuses[index][0],
+      body:templates[index].map(h=>'## '+displayLabel(h)+'\n').join('\n'),views:[],systems:[],decisions:{},citations:[],revisions:[]});
     let assets={...entry.data.assets};
     if(original&&await refreshFigures()){
       await save({...entry.data,assets,documents:entry.data.documents.map(d=>d.id===doc.id?doc:d)});
     }
-    heading.textContent=section;
-    const title=control('Title',doc.title),owner=control('Owner',doc.owner),status=control('Status',doc.status,statuses[index]);
-    const meta=bar(field('Title',title),field('Owner',owner),field('Status',status));
+    heading.textContent=displayLabel(section);
+    const title=control(t('title'),doc.title),owner=control(t('owner'),doc.owner),status=control(t('status'),doc.status,statuses[index].map(v=>[v,displayLabel(v)]));
+    const meta=bar(field(t('title'),title),field(t('owner'),owner),field(t('status'),status));
     const inputs={title,owner,status};
     for(const [key,label,options] of (index===2?[['kind','Kind',['Standard','Principle','Guideline','Pattern']],['applicability','Applicability'],['effective','Effective date'],['review','Review date']]:index===1?[['date','Decision date'],['review','Review date']]:[])){
-      const c=control(label,doc[key]??options?.[0],options);if(key==='date'||key==='review'||key==='effective')c.type='date';
-      inputs[key]=c;meta.append(field(label,c));
+      const c=control(displayLabel(label),doc[key]??options?.[0],options?.map(v=>[v,displayLabel(v)]));if(key==='date'||key==='review'||key==='effective')c.type='date';
+      inputs[key]=c;meta.append(field(displayLabel(label),c));
     }
     const host=el('div'),tools=bar(),footer=bar(),history=el('div');
     body.append(meta,tools,host,footer,history);
@@ -88,7 +89,7 @@ export async function openDocuments(api,section,selected){
     }
     editor=editMarkdown(host,figureText(doc.body,true));
     meta.oninput=()=>dirty=true;editor.on('change',()=>dirty=true);
-    const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error('Enter a document title.');doc.body=figureText(editor.getMarkdown(),false)};
+    const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error(t('enter.a.document.title'));doc.body=figureText(editor.getMarkdown(),false)};
     async function persist(){
       read();
       if(index===2&&doc.status==='Active'&&doc.revisions.length){doc.status='Draft';status.value='Draft'}
@@ -116,11 +117,11 @@ export async function openDocuments(api,section,selected){
       return updated;
     }
     async function insertView(){
-      const sheets=api.views();if(!sheets.length)throw new Error('Create a model view first.');
-      const sub=surface('Insert diagram'),pick=control('Model view',sheets[0].id,sheets.map(s=>[s.id,s.modelName+' / '+s.name]));
-      const role=control('Stage','Reference',['Reference','As-Is','Transition','To-Be']),caption=control('Caption',sheets[0].name);
+      const sheets=api.views();if(!sheets.length)throw new Error(t('create.a.model.view.first'));
+      const sub=surface(t('insert.diagram')),pick=control(t('model.view'),sheets[0].id,sheets.map(s=>[s.id,s.modelName+' / '+s.name]));
+      const role=control(t('stage'),'Reference',['Reference','As-Is','Transition','To-Be'].map(v=>[v,displayLabel(v)])),caption=control(t('caption'),sheets[0].name);
       pick.onchange=()=>caption.value=sheets.find(s=>s.id===pick.value).name;
-      sub.body.append(field('View',pick),field('Stage',role),field('Caption',caption),action('Insert',async()=>{
+      sub.body.append(field(t('view'),pick),field(t('stage'),role),field(t('caption'),caption),action(t('insert'),async()=>{
         const sheet=sheets.find(s=>s.id===pick.value),url=await figure(sheet);
         doc.views.push({id:sheet.id,role:role.value,url,caption:caption.value});
         insert(figureText('!['+caption.value.replace(/[\[\]]/g,'')+']('+url+')',true));
@@ -128,7 +129,7 @@ export async function openDocuments(api,section,selected){
       }));
     }
     async function generate(){
-      const sub=surface('Generate scope and inventories'),sheets=api.views(),picks=[];
+      const sub=surface(t('generate.scope.and.inventories')),sheets=api.views(),picks=[];
       const picksBox=el('div',null,{class:'scope-list'});sub.body.append(picksBox);
       for(const sheet of sheets){
         const c=el('input',null,{type:'checkbox'});c.checked=doc.views.some(v=>v.id===sheet.id)||(doc.scopeViews??[]).includes(sheet.id);
@@ -136,7 +137,7 @@ export async function openDocuments(api,section,selected){
       }
       const catalogs=await library('catalogs');
       const systemPicks=[];
-      const extra=el('details');extra.append(el('summary','Additional catalog systems'));
+      const extra=el('details');extra.append(el('summary',t('additional.catalog.systems')));
       for(const cat of catalogs)for(const s of cat.data.systems??[]){
         if(s.archived)continue;
         const record={...s,catalogId:cat.id},c=el('input',null,{type:'checkbox'});
@@ -145,10 +146,10 @@ export async function openDocuments(api,section,selected){
       }
       for(const saved of doc.systems){
         if(systemPicks.some(([s])=>s.id===saved.id&&s.catalogId===saved.catalogId))continue;
-        const c=el('input',null,{type:'checkbox'});c.checked=true;extra.append(field(saved.name+' (project snapshot)',c));systemPicks.push([saved,c]);
+        const c=el('input',null,{type:'checkbox'});c.checked=true;extra.append(field(t('arg0.project.snapshot', saved.name),c));systemPicks.push([saved,c]);
       }
-      const modelObjects=el('details'),objectSelect=el('select',null,{multiple:'',size:8,'aria-label':'Additional model objects'});
-      modelObjects.append(el('summary','Additional model objects'),objectSelect);
+      const modelObjects=el('details'),objectSelect=el('select',null,{multiple:'',size:8,'aria-label':t('additional.model.objects')});
+      modelObjects.append(el('summary',t('additional.model.objects')),objectSelect);
       const candidates=new Map();
       for(const sheet of api.allViews())for(const node of sheet.nodes){
         const key=sheet.modelId+'/'+node.concept;
@@ -156,7 +157,7 @@ export async function openDocuments(api,section,selected){
         candidates.set(key,{node,sheet});
         const option=el('option',sheet.modelName+' / '+node.name+' · '+node.kind,{value:key});option.selected=doc.scopeObjects?.includes(key)??false;objectSelect.append(option);
       }
-      sub.body.append(extra,modelObjects,action('Review scope',()=>{
+      sub.body.append(extra,modelObjects,action(t('review.scope'),()=>{
         const selected=picks.filter(([,c])=>c.checked).map(([s])=>s),systems=systemPicks.filter(([,c])=>c.checked).map(([s])=>s);
         const stages=new Map();
         for(const v of doc.views){if(!stages.has(v.id))stages.set(v.id,new Set());stages.get(v.id).add(v.role)}
@@ -175,13 +176,13 @@ export async function openDocuments(api,section,selected){
         const rows=collectInventory(sources,systems,stages),decisions=structuredClone(doc.decisions),controls=[];
         sub.body.replaceChildren();
         for(const r of rows){
-          const role=control('Role',decisions[r.key]?.role??'Needs review',['Needs review','In scope','Out of scope','External dependency']);
-          const reason=control('Rationale',decisions[r.key]?.reason);const acceptance=control('Acceptance criterion',decisions[r.key]?.acceptance||[...r.criteria].join(', '));controls.push([r.key,role,reason,acceptance]);
-          sub.body.append(bar(el('strong',r.name),role,field('Reason',reason),field('Acceptance',acceptance)));
+          const role=control(t('role'),decisions[r.key]?.role??'Needs review',['Needs review','In scope','Out of scope','External dependency'].map(v=>[v,displayLabel(v)]));
+          const reason=control(t('rationale'),decisions[r.key]?.reason);const acceptance=control(t('acceptance.criterion'),decisions[r.key]?.acceptance||[...r.criteria].join(', '));controls.push([r.key,role,reason,acceptance]);
+          sub.body.append(bar(el('strong',r.name),role,field(t('reason'),reason),field(t('acceptance'),acceptance)));
         }
         const removed=Object.keys(decisions).filter(key=>!rows.some(r=>r.key===key));
-        if(removed.length)sub.body.prepend(el('p','Evidence removed: '+removed.map(k=>decisions[k].name||k).join(', ')));
-        sub.body.append(action('Insert or refresh tables',()=>{
+        if(removed.length)sub.body.prepend(el('p',t('evidence.removed.arg0', removed.map(k=>decisions[k].name||k).join(', '))));
+        sub.body.append(action(t('insert.or.refresh.tables'),()=>{
           for(const [key,role,reason,acceptance] of controls)decisions[key]={role:role.value,reason:reason.value,acceptance:acceptance.value,name:rows.find(r=>r.key===key).name};
           Object.assign(doc,{decisions,systems,scopeObjects:objectKeys,scopeViews:selected.map(s=>s.id)});
           const text=start+'\n\n'+inventoryMarkdown(rows,decisions)+'\n\n'+end;
@@ -193,21 +194,21 @@ export async function openDocuments(api,section,selected){
     }
     async function cite(){
       const other=(entry.data.documents??[]).filter(d=>d.id!==doc.id);
-      if(!other.length)throw new Error('Create another project document to cite.');
-      const sub=surface('Cite project document'),target=control('Document',other[0].id,other.map(d=>[d.id,d.section+' / '+d.title]));
-      const rule=el('select',null,{'aria-label':'Rule'}),revision=el('select',null,{'aria-label':'Revision'}),relation=control('Relationship','Cites',['Cites','Applies rule','Requests exception','Supersedes']);
+      if(!other.length)throw new Error(t('create.another.project.document.to.cite'));
+      const sub=surface(t('cite.project.document')),target=control(t('document'),other[0].id,other.map(d=>[d.id,d.section+' / '+d.title]));
+      const rule=el('select',null,{'aria-label':t('rule')}),revision=el('select',null,{'aria-label':t('revision')}),relation=control(t('relationship'),'Cites',['Cites','Applies rule','Requests exception','Supersedes'].map(v=>[v,displayLabel(v)]));
       function selectRevision(){
         const d=other.find(d=>d.id===target.value),source=revision.value==='draft'?d:d.revisions.find(r=>r.number===Number(revision.value));
-        rule.replaceChildren(el('option','Whole document',{value:''}),...(source?.rules??[]).map(r=>el('option',r.id+' · '+r.text,{value:r.id})));
+        rule.replaceChildren(el('option',t('whole.document'),{value:''}),...(source?.rules??[]).map(r=>el('option',r.id+' · '+r.text,{value:r.id})));
       }
       function selectTarget(){
         const d=other.find(d=>d.id===target.value);
-        revision.replaceChildren(...[...d.revisions].reverse().map(r=>el('option','Revision '+r.number,{value:r.number})),el('option','Draft',{value:'draft'}));selectRevision();
+        revision.replaceChildren(...[...d.revisions].reverse().map(r=>el('option',t('revision.arg0', r.number),{value:r.number})),el('option',t('draft'),{value:'draft'}));selectRevision();
       }
       target.onchange=selectTarget;revision.onchange=selectRevision;selectTarget();
-      sub.body.append(field('Document',target),field('Revision',revision),field('Rule',rule),field('Relationship',relation),action('Insert citation',()=>{
+      sub.body.append(field(t('document'),target),field(t('revision'),revision),field(t('rule'),rule),field(t('relationship'),relation),action(t('insert.citation'),()=>{
         const d=other.find(d=>d.id===target.value),version=Number(revision.value)||0;
-        if(relation.value==='Requests exception'&&index!==1)throw new Error('Record exception requests in an ADR with an owner and review date.');
+        if(relation.value==='Requests exception'&&index!==1)throw new Error(t('record.exception.requests.in.an.adr.with.an.owner.and'));
         const source=d.revisions.find(r=>r.number===version)??d;
         const citation={id:d.id,version,relation:relation.value,rule:rule.value,title:source.title,body:source.body,ruleText:source.rules?.find(r=>r.id===rule.value)?.text};
         doc.citations.push(citation);
@@ -230,32 +231,32 @@ export async function openDocuments(api,section,selected){
       const renderRules=()=>{
         rules.replaceChildren();
         for(const r of doc.rules){
-          const mode=control('Rule strength',r.strength,['Required','Recommended']),text=control('Rule text',r.text);
+          const mode=control(t('rule.strength'),r.strength,['Required','Recommended']),text=control(t('rule.text'),r.text);
           mode.onchange=()=>{r.strength=mode.value;dirty=true};text.oninput=()=>{r.text=text.value;dirty=true};
-          rules.append(bar(el('code',r.id),mode,text,action('Remove rule',()=>{doc.rules=doc.rules.filter(other=>other!==r);dirty=true;renderRules()})));
+          rules.append(bar(el('code',r.id),mode,text,action(t('remove.rule'),()=>{doc.rules=doc.rules.filter(other=>other!==r);dirty=true;renderRules()})));
         }
-        rules.append(action('Add rule',()=>{doc.rules.push({id:'R-'+id().slice(0,8),strength:'Required',text:''});dirty=true;renderRules()}));
+        rules.append(action(t('add.rule'),()=>{doc.rules.push({id:'R-'+id().slice(0,8),strength:'Required',text:''});dirty=true;renderRules()}));
       };renderRules();
     }
-    tools.append(action('Insert diagram',insertView),action('Generate scope',generate),action('Cite document',cite));
-    footer.append(action('Apply draft to project',persist),action('Issue revision',async()=>{
+    tools.append(action(t('insert.diagram'),insertView),action(t('generate.scope'),generate),action(t('cite.document'),cite));
+    footer.append(action(t('apply.draft.to.project'),persist),action(t('issue.revision'),async()=>{
       read();
-      if(doc.citations.some(c=>c.relation==='Requests exception')&&doc.status==='Accepted'&&(!doc.owner||!doc.review))throw new Error('An accepted exception needs an owner and review date.');
+      if(doc.citations.some(c=>c.relation==='Requests exception')&&doc.status==='Accepted'&&(!doc.owner||!doc.review))throw new Error(t('an.accepted.exception.needs.an.owner.and.review.date'));
       await refreshFigures();
       const {revisions,...snapshot}=doc;
       const issued={...structuredClone(snapshot),number:revisions.length+1,issued:new Date().toISOString()};
       const next={...doc,revisions:[...revisions,issued]};
       await save({...entry.data,assets,documents:[...(entry.data.documents??[]).filter(d=>d.id!==doc.id),next]});
       await edit(next);
-    }),...['DOCX','PDF'].map(f=>action('Export '+f,()=>download(f))),action('Back to list',()=>{if(dialog.permitClose())list()}));
-    for(const r of doc.revisions)history.append(bar(el('span','Revision '+r.number+' · '+r.issued.slice(0,10)),...['DOCX','PDF'].map(f=>action(f,()=>download(f,r)))));
+    }),...['DOCX','PDF'].map(f=>action(t('export.arg0', f),()=>download(f))),action(t('back.to.list'),()=>{if(dialog.permitClose())list()}));
+    for(const r of doc.revisions)history.append(bar(el('span',t('revision.arg0.arg1', r.number, r.issued.slice(0,10))),...['DOCX','PDF'].map(f=>action(f,()=>download(f,r)))));
     const citations=el('div');
     for(const c of doc.citations)citations.append(action((c.relation||'Cites')+' · '+c.title+(c.version?' v'+c.version:' (draft)')+' '+c.rule,()=>{
       const sub=surface(c.title);sub.body.append(el('p',c.ruleText||''),el('pre',c.body));
     }));
     history.append(citations);
     const refs=(entry.data.documents??[]).filter(d=>d.citations?.some(c=>c.id===doc.id));
-    for(const d of refs)for(const c of d.citations.filter(c=>c.id===doc.id))history.append(action(d.title+' · '+(c.relation||'Cites')+' '+(c.rule||'')+' · v'+c.version+' · '+d.status,()=>openDocuments(api,d.section,d.id)));
+    for(const d of refs)for(const c of d.citations.filter(c=>c.id===doc.id))history.append(action(t('arg0.arg1.arg2.v.arg3.arg4', d.title, c.relation||'Cites', c.rule||'', c.version, d.status),()=>openDocuments(api,d.section,d.id)));
   }
   if(selected)await edit(entry.data.documents?.find(d=>d.id===selected));else list();
 }

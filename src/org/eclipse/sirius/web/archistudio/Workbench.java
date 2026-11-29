@@ -30,7 +30,7 @@ public class Workbench implements IEditingContextEventHandler {
     }
     record Result(UUID id, List<Sheet> sheets, String active, List<String> report) implements IPayload {}
     record Appearance(String mode, boolean captions, boolean grid, boolean orthogonal, int spacing, String routing, Integer gridStep, String layout) {
-        static Appearance defaults() { return new Appearance("classic", true, true, true, 44, "smart", 8, null); }
+        static Appearance defaults() { return new Appearance("classic", true, true, true, 44, "smooth", 8, null); }
     }
     record Node(String id, String name, String documentation, String externalId, String kind, String family,
                 String parent, Double x, Double y, Double width, Double height, String presentation, Style style, String concept, Details details) {}
@@ -118,15 +118,15 @@ public class Workbench implements IEditingContextEventHandler {
                 case "list" -> { }
                 case "new" -> {
                     var name = checked(request.name(), 250, "diagram name").strip();
-                    require(!name.isEmpty(), "Enter a diagram name.");
+                    require(!name.isEmpty(), Messages.get("enter.a.diagram.name"));
                     var sheet = Model.create(Model.SHEET, name);
                     if (request.sheet() == null || request.sheet().isBlank()) {
                         Model.set(sheet, "name", "Empty");
                         addResource(emf, name, List.of(sheet));
                     } else {
                         var model = roots.stream().filter(root -> modelId(root).equals(request.sheet())).findFirst()
-                            .orElseThrow(() -> new IllegalArgumentException("Model was not found."));
-                        require(!readOnly(model), "This model is read-only.");
+                            .orElseThrow(() -> new IllegalArgumentException(Messages.get("model.was.not.found")));
+                        require(!readOnly(model), Messages.get("this.model.is.read.only"));
                         model.eResource().getContents().add(sheet);
                     }
                     active = identity.getId(sheet);
@@ -142,22 +142,22 @@ public class Workbench implements IEditingContextEventHandler {
                 }
                 case "save" -> {
                     var root = roots.stream().filter(sheet -> identity.getId(sheet).equals(request.sheet())).findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("Diagram was not found."));
-                    require(!readOnly(root), "This diagram is read-only.");
+                        .orElseThrow(() -> new IllegalArgumentException(Messages.get("diagram.was.not.found")));
+                    require(!readOnly(root), Messages.get("this.diagram.is.read.only"));
                     var update = request.update();
-                    require(update != null && update.sheet() != null, "No diagram was supplied.");
+                    require(update != null && update.sheet() != null, Messages.get("no.diagram.was.supplied"));
                     var before = snapshot(context, root);
                     require(before.revision().equals(update.revision()),
-                        "The diagram changed in another window. Reload it before saving.");
+                        Messages.get("the.diagram.changed.in.another.window.reload.it.before.saving"));
                     validate(update.sheet());
-                    require(before.archimateVersion().equals(update.sheet().archimateVersion()), "Change the notation version for the entire model.");
+                    require(before.archimateVersion().equals(update.sheet().archimateVersion()), Messages.get("change.the.notation.version.for.the.entire.model"));
                     validateChanges(before, update.sheet());
                     checkNewIds(root, update.sheet());
                     apply(root, update.sheet(), false);
                     updateConcepts(root, before.nodes(), update.sheet().nodes());
                     active = request.sheet();
                 }
-                default -> throw new IllegalArgumentException("Unknown workbench command.");
+                default -> throw new IllegalArgumentException(Messages.get("unknown.workbench.command"));
             }
             if (!request.command().equals("list")) {
                 changes.tryEmitNext(new ChangeDescription(ChangeKind.SEMANTIC_CHANGE, context.getId(), input));
@@ -168,7 +168,7 @@ public class Workbench implements IEditingContextEventHandler {
         } catch (IllegalArgumentException exception) {
             payload.tryEmitValue(new ErrorPayload(input.id(), exception.getMessage()));
         } catch (IOException | SAXException | ParserConfigurationException exception) {
-            payload.tryEmitValue(new ErrorPayload(input.id(), "Could not read the XML model file."));
+            payload.tryEmitValue(new ErrorPayload(input.id(), Messages.get("could.not.read.the.xml.model.file")));
         }
     }
 
@@ -204,13 +204,13 @@ public class Workbench implements IEditingContextEventHandler {
     private String openModel(IEMFEditingContext emf, ModelFile file) {
         require(file != null && "archi-sirius".equals(file.format()) && file.version() == 1
             && file.sheets() != null && file.sheets().size() <= 100 && (!file.sheets().isEmpty() || file.catalogs() != null && !file.catalogs().isEmpty()),
-            "Choose an Archi Sirius model file (version 1).");
+            Messages.get("choose.an.archi.sirius.model.file.version.1"));
         var models = new LinkedHashMap<String, List<EObject>>();
         var names = new HashMap<String, String>();
         var versions = new HashMap<String,String>();
         var graphs = new ArrayList<>(file.sheets());
         if (file.catalogs() != null) {
-            require(file.catalogs().size() <= 100 && file.catalogs().stream().allMatch(s -> s != null && Model.CATALOG_ID.equals(s.externalId())), "Invalid model catalog.");
+            require(file.catalogs().size() <= 100 && file.catalogs().stream().allMatch(s -> s != null && Model.CATALOG_ID.equals(s.externalId())), Messages.get("invalid.model.catalog"));
             graphs.addAll(file.catalogs());
         }
         for (var incoming : graphs) {
@@ -231,7 +231,7 @@ public class Workbench implements IEditingContextEventHandler {
     }
 
     private void commit(IEditingContext context, IEMFEditingContext emf, List<EObject> roots, List<Update> updates) {
-        require(updates != null && !updates.isEmpty(), "No changes to save.");
+        require(updates != null && !updates.isEmpty(), Messages.get("no.changes.to.save"));
         var saves = new ArrayList<Save>();
         var removals = new ArrayList<EObject>();
         var byId = new HashMap<String, EObject>();
@@ -247,29 +247,29 @@ public class Workbench implements IEditingContextEventHandler {
         for (var update : updates) {
             var next = update.sheet();
             validate(next);
-            require(validId(next.id()) && ids.add(next.id()), "Duplicate or invalid view ID.");
+            require(validId(next.id()) && ids.add(next.id()), Messages.get("duplicate.or.invalid.view.id"));
             var root = byId.get(next.id());
             if (update.expectedViews() != null) {
                 var revisions = new HashMap<String,String>();
                 for (var existing : roots) if (modelId(existing).equals(next.modelId())) {
                     revisions.put(identity.getId(existing), snapshot(context, existing).revision());
                 }
-                require(revisions.equals(update.expectedViews()), "The model changed in another window. Reload before merging elements.");
+                require(revisions.equals(update.expectedViews()), Messages.get("the.model.changed.in.another.window.reload.before.merging.elements"));
             }
             if (update.deleted()) {
                 if (root != null) {
-                    require(!readOnly(root) && snapshot(context, root).revision().equals(update.revision()), "Cannot delete a read-only or changed view.");
+                    require(!readOnly(root) && snapshot(context, root).revision().equals(update.revision()), Messages.get("cannot.delete.a.read.only.or.changed.view"));
                     removals.add(root);
-                } else require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), "View was not found.");
+                } else require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), Messages.get("view.was.not.found"));
                 continue;
             }
             Sheet before = null;
             if (root == null) {
-                require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), "View was not found.");
+                require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), Messages.get("view.was.not.found"));
                 var owner = byModel.get(next.modelId());
                 require(owner != null || next.modelId() != null && next.modelId().startsWith("draft:")
-                        && validUuid(next.modelId().substring(6)), "Model was not found.");
-                require(owner == null || !readOnly(owner), "This model is read-only.");
+                        && validUuid(next.modelId().substring(6)), Messages.get("model.was.not.found"));
+                require(owner == null || !readOnly(owner), Messages.get("this.model.is.read.only"));
                 root = createGraph(next);
                 root.eAdapters().add(new IDAdapter(UUID.fromString(next.id())));
                 if (owner == null) {
@@ -277,10 +277,10 @@ public class Workbench implements IEditingContextEventHandler {
                     modelNames.putIfAbsent(next.modelId(), checked(next.modelName(), 500, "model name"));
                 }
             } else {
-                require(!readOnly(root), "This diagram is read-only.");
+                require(!readOnly(root), Messages.get("this.diagram.is.read.only"));
                 before = snapshot(context, root);
-                require(before.modelId().equals(next.modelId()), "View belongs to another model.");
-                require(before.revision().equals(update.revision()), "The diagram changed in another window. Reload it before saving.");
+                require(before.modelId().equals(next.modelId()), Messages.get("view.belongs.to.another.model"));
+                require(before.revision().equals(update.revision()), Messages.get("the.diagram.changed.in.another.window.reload.it.before.saving"));
             }
             registerVersion(versions, next.modelId(), next.archimateVersion());
             checkNewIds(root, next);
@@ -360,7 +360,7 @@ public class Workbench implements IEditingContextEventHandler {
 
     private void registerVersion(Map<String,String> versions, String model, String version) {
         var existing = versions.putIfAbsent(Objects.toString(model, ""), version);
-        require(existing == null || existing.equals(version), "All views in a model must use the same ArchiMate version. Reload the model before saving.");
+        require(existing == null || existing.equals(version), Messages.get("all.views.in.a.model.must.use.the.same.archimate"));
     }
 
     private String modelName(EObject sheet) {
@@ -499,14 +499,14 @@ public class Workbench implements IEditingContextEventHandler {
     }
 
     private void validate(Sheet sheet) {
-        require(sheet != null && !checked(sheet.name(), 250, "diagram name").isBlank(), "Enter a diagram name.");
+        require(sheet != null && !checked(sheet.name(), 250, "diagram name").isBlank(), Messages.get("enter.a.diagram.name"));
         checked(sheet.documentation(), 100000, "diagram description");
         checked(sheet.externalId(), 500, "diagram identifier");
-        require(Notation.PROFILES.containsKey(sheet.archimateVersion()), "Unknown ArchiMate version.");
+        require(Notation.PROFILES.containsKey(sheet.archimateVersion()), Messages.get("unknown.archimate.version"));
         validateDetails(sheet.details());
         if (sheet.folders() != null) for (var folder : sheet.folders()) {
             require(folder != null && folder.section() != null && Set.of("views", "archimate", "bpmn", "sequence", "free").contains(folder.section()),
-                "Invalid model folder.");
+                Messages.get("invalid.model.folder"));
             validatePath(folder.path());
         }
         var style = sheet.appearance();
@@ -514,48 +514,48 @@ public class Workbench implements IEditingContextEventHandler {
             && (style.layout() == null || Set.of("grid", "flow", "sequence", "layers", "layers-compact", "layers-aligned", "layers-columns", "layers-connected").contains(style.layout()))
             && (style.gridStep() == null || style.gridStep() >= 1 && style.gridStep() <= 64)
             && style.spacing() >= 16 && style.spacing() <= 160
-            && (style.routing() == null || Set.of("straight", "orthogonal", "smart", "smooth").contains(style.routing())), "Invalid diagram appearance.");
+            && (style.routing() == null || Set.of("straight", "orthogonal", "smart", "smooth").contains(style.routing())), Messages.get("invalid.diagram.appearance"));
         require(sheet.nodes() != null && sheet.links() != null && sheet.nodes().size() <= 5000 && sheet.links().size() <= 20000,
-            "The diagram exceeds the supported size.");
+            Messages.get("the.diagram.exceeds.the.supported.size"));
         var nodes = new HashMap<String, Node>();
         for (var node : sheet.nodes()) {
-            require(node != null && validId(node.id()) && nodes.putIfAbsent(node.id(), node) == null, "Duplicate or invalid element identifier.");
+            require(node != null && validId(node.id()) && nodes.putIfAbsent(node.id(), node) == null, Messages.get("duplicate.or.invalid.element.identifier"));
             checked(node.name(), 100000, "element name");
             checked(node.documentation(), 100000, "element description");
             checked(node.externalId(), 500, "element identifier");
             require(Notation.supports(sheet.archimateVersion(), node.family(), node.kind()),
-                "Element type " + node.kind() + " is unavailable in this model’s notation profile.");
-            require(node.presentation() != null && Set.of("", "classic", "symbol").contains(node.presentation()), "Invalid element appearance.");
+                Messages.get("element.type.0.is.unavailable.in.this.model.s.notation", node.kind()));
+            require(node.presentation() != null && Set.of("", "classic", "symbol").contains(node.presentation()), Messages.get("invalid.element.appearance"));
             if (node.concept() != null) checked(node.concept(), 500, "concept identifier");
             validateStyle(node.style());
             validateDetails(node.details());
             boolean noBounds = node.x() == null && node.y() == null && node.width() == null && node.height() == null;
             require(noBounds || safe(node.x()) && safe(node.y()) && safe(node.width()) && safe(node.height())
-                && node.width() >= 1 && node.height() >= 1, "Invalid element position or size.");
+                && node.width() >= 1 && node.height() >= 1, Messages.get("invalid.element.position.or.size"));
         }
         for (var node : nodes.values()) {
             var visited = new HashSet<String>();
             for (var parent = node.parent(); parent != null; parent = nodes.get(parent).parent()) {
-                require(nodes.containsKey(parent) && !node.id().equals(parent) && visited.add(parent), "Invalid or circular nesting.");
+                require(nodes.containsKey(parent) && !node.id().equals(parent) && visited.add(parent), Messages.get("invalid.or.circular.nesting"));
             }
         }
         var links = new HashMap<String, Link>();
         for (var link : sheet.links()) {
-            require(link != null && validId(link.id()) && !nodes.containsKey(link.id()) && links.putIfAbsent(link.id(), link) == null, "Duplicate or invalid relationship identifier.");
-            require(link.source() != null && link.target() != null, "Relationship endpoints are required.");
+            require(link != null && validId(link.id()) && !nodes.containsKey(link.id()) && links.putIfAbsent(link.id(), link) == null, Messages.get("duplicate.or.invalid.relationship.identifier"));
+            require(link.source() != null && link.target() != null, Messages.get("relationship.endpoints.are.required"));
             checked(link.name(), 100000, "relationship label");
             checked(link.documentation(), 100000, "relationship description");
             checked(link.externalId(), 500, "relationship identifier");
-            require(!checked(link.kind(), 120, "relationship type").isBlank(), "Invalid relationship type.");
+            require(!checked(link.kind(), 120, "relationship type").isBlank(), Messages.get("invalid.relationship.type"));
             validateRoute(link.route());
             validateDetails(link.details());
         }
         for (var link : links.values()) {
             for (var endpoint : List.of(link.source(), link.target())) {
-                require(nodes.containsKey(endpoint) || links.containsKey(endpoint), "Relationship endpoints must belong to this view.");
+                require(nodes.containsKey(endpoint) || links.containsKey(endpoint), Messages.get("relationship.endpoints.must.belong.to.this.view"));
             }
         }
-        require(acyclicLinks(links), "Relationships cannot depend on themselves.");
+        require(acyclicLinks(links), Messages.get("relationships.cannot.depend.on.themselves"));
     }
 
     private boolean acyclicLinks(Map<String, Link> links) {
@@ -587,31 +587,31 @@ public class Workbench implements IEditingContextEventHandler {
         if (details.modelDescription() != null) checked(details.modelDescription(), 100000, "model description");
         if (details.recentTypes() != null) {
             require(details.recentTypes().size() <= 48 && details.recentTypes().stream().allMatch(tool ->
-                tool != null && tool.kind() != null && Notation.PROFILES.keySet().stream().anyMatch(version -> Notation.supports(version, tool.family(), tool.kind()))), "Invalid recent element type.");
+                tool != null && tool.kind() != null && Notation.PROFILES.keySet().stream().anyMatch(version -> Notation.supports(version, tool.family(), tool.kind()))), Messages.get("invalid.recent.element.type"));
         }
         var line = details.line();
         if (line != null) {
-            require(line.opacity() == null || line.opacity() >= 0 && line.opacity() <= 1, "Invalid opacity.");
-            require(color(line.color()), "Invalid line color.");
-            require(line.width() == null || line.width() >= 0.5 && line.width() <= 12, "Line width must be between 0.5 and 12.");
-            require(line.pattern() == null || Set.of("solid", "dashed", "dotted").contains(line.pattern()), "Invalid line pattern.");
+            require(line.opacity() == null || line.opacity() >= 0 && line.opacity() <= 1, Messages.get("invalid.opacity"));
+            require(color(line.color()), Messages.get("invalid.line.color"));
+            require(line.width() == null || line.width() >= 0.5 && line.width() <= 12, Messages.get("line.width.must.be.between.0.5.and.12"));
+            require(line.pattern() == null || Set.of("solid", "dashed", "dotted").contains(line.pattern()), Messages.get("invalid.line.pattern"));
         }
         var text = details.text();
         if (text != null) {
-            require(text.orientation() == null || Set.of("horizontal","vertical").contains(text.orientation()), "Invalid text orientation.");
+            require(text.orientation() == null || Set.of("horizontal","vertical").contains(text.orientation()), Messages.get("invalid.text.orientation"));
             validateStyle(new Style(text.background(), text.ink(), text.font(), text.size(), text.horizontal(), null, text.bold()));
-            require(text.position() == null || text.position() >= 0 && text.position() <= 1, "Invalid label position.");
+            require(text.position() == null || text.position() >= 0 && text.position() <= 1, Messages.get("invalid.label.position"));
         }
         validatePath(details.folder());
         if (details.properties() != null) for (var property : details.properties()) {
-            require(property != null, "Invalid custom property.");
+            require(property != null, Messages.get("invalid.custom.property"));
             checked(property.key(), 500, "property key");
             checked(property.value(), 100000, "property value");
         }
     }
 
     private void validatePath(List<String> path) {
-        if (path != null) for (var name : path) require(!checked(name, 250, "folder name").isBlank(), "Empty folder name.");
+        if (path != null) for (var name : path) require(!checked(name, 250, "folder name").isBlank(), Messages.get("empty.folder.name"));
     }
 
     private void validateChanges(Sheet before, Sheet next) {
@@ -629,7 +629,7 @@ public class Workbench implements IEditingContextEventHandler {
             var old = oldLinks.get(link.id());
             if (old != null && before.archimateVersion().equals(next.archimateVersion()) && old.kind().equals(link.kind()) && old.source().equals(link.source()) && old.target().equals(link.target())
                     && sameKind(oldNodes.get(link.source()), source) && sameKind(oldNodes.get(link.target()), target)) continue;
-            require(rules.allowed(source, target, nodes, next.archimateVersion()).contains(link.kind()), "Relationship type is not permitted for these endpoints.");
+            require(rules.allowed(source, target, nodes, next.archimateVersion()).contains(link.kind()), Messages.get("relationship.type.is.not.permitted.for.these.endpoints"));
         }
     }
 
@@ -639,11 +639,11 @@ public class Workbench implements IEditingContextEventHandler {
 
     private void validateStyle(Style style) {
         if (style == null) return;
-        require(color(style.fill()) && color(style.ink()), "Invalid custom color.");
-        require(style.font() == null || style.font().length() <= 128 && style.font().chars().noneMatch(Character::isISOControl), "Invalid font family.");
-        require(style.size() == null || style.size() >= 8 && style.size() <= 64, "Invalid font size.");
-        require(style.horizontal() == null || Set.of("left", "center", "right").contains(style.horizontal()), "Invalid horizontal alignment.");
-        require(style.vertical() == null || Set.of("top", "middle", "bottom").contains(style.vertical()), "Invalid vertical alignment.");
+        require(color(style.fill()) && color(style.ink()), Messages.get("invalid.custom.color"));
+        require(style.font() == null || style.font().length() <= 128 && style.font().chars().noneMatch(Character::isISOControl), Messages.get("invalid.font.family"));
+        require(style.size() == null || style.size() >= 8 && style.size() <= 64, Messages.get("invalid.font.size"));
+        require(style.horizontal() == null || Set.of("left", "center", "right").contains(style.horizontal()), Messages.get("invalid.horizontal.alignment"));
+        require(style.vertical() == null || Set.of("top", "middle", "bottom").contains(style.vertical()), Messages.get("invalid.vertical.alignment"));
     }
 
     private boolean color(String value) { return value == null || value.matches("#[a-fA-F0-9]{6}"); }
@@ -651,9 +651,9 @@ public class Workbench implements IEditingContextEventHandler {
     private void validateRoute(Route route) {
         if (route == null) return;
         require(route.points() == null || route.points().size() <= 200 && route.points().stream()
-            .allMatch(point -> point != null && safe(point.x()) && safe(point.y())), "Invalid relationship points.");
-        require(anchor(route.source()) && anchor(route.target()), "Invalid relationship anchor.");
-        require(route.messageOffset() == null || safe(route.messageOffset()), "Invalid message position.");
+            .allMatch(point -> point != null && safe(point.x()) && safe(point.y())), Messages.get("invalid.relationship.points"));
+        require(anchor(route.source()) && anchor(route.target()), Messages.get("invalid.relationship.anchor"));
+        require(route.messageOffset() == null || safe(route.messageOffset()), Messages.get("invalid.message.position"));
     }
 
     private boolean anchor(Anchor anchor) {
@@ -664,8 +664,8 @@ public class Workbench implements IEditingContextEventHandler {
     private void checkNewIds(EObject root, Sheet sheet) {
         var oldNodes = byId(Model.children(root, "elements"));
         var oldLinks = byId(Model.children(root, "relationships"));
-        for (var node : sheet.nodes()) require(oldNodes.containsKey(node.id()) || validUuid(node.id()), "Invalid new element identifier.");
-        for (var link : sheet.links()) require(oldLinks.containsKey(link.id()) || validUuid(link.id()), "Invalid new relationship identifier.");
+        for (var node : sheet.nodes()) require(oldNodes.containsKey(node.id()) || validUuid(node.id()), Messages.get("invalid.new.element.identifier"));
+        for (var link : sheet.links()) require(oldLinks.containsKey(link.id()) || validUuid(link.id()), Messages.get("invalid.new.relationship.identifier"));
     }
 
     private void apply(EObject root, Sheet sheet, boolean remap) {
@@ -747,7 +747,7 @@ public class Workbench implements IEditingContextEventHandler {
         return id.matches("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
     }
     private String checked(String text, int limit, String field) {
-        require(text != null && text.length() <= limit, "Invalid " + field + ".");
+        require(text != null && text.length() <= limit, Messages.get("invalid.0", field));
         return text;
     }
     private void require(boolean condition, String message) {

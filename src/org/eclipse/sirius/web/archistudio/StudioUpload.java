@@ -46,7 +46,7 @@ public class StudioUpload implements IUploadFileLoader {
         } catch (IllegalArgumentException exception) {
             return new Failure<>(exception.getMessage());
         } catch (IOException | SAXException | ParserConfigurationException exception) {
-            return new Failure<>("Cannot read ArchiMate exchange XML. Check that the file is valid XML.");
+            return new Failure<>(Messages.get("cannot.read.archimate.exchange.xml.check.that.the.file.is"));
         }
     }
 }

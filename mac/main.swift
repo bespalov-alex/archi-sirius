@@ -3,6 +3,7 @@ import WebKit
 
 private struct InterfaceProfile: Decodable {
     static let key = "archi-sirius.interface"
+    let language: String?
     let theme: String
     let toolboxOpacity: Int
 
@@ -12,6 +13,21 @@ private struct InterfaceProfile: Decodable {
         return profile
     }
 }
+
+private var currentLanguage = ""
+private var interfaceMessages = [String:String]()
+private func loadLanguage(_ requested: String?) {
+    let code = requested == "ru" ? "ru" : "en"
+    guard currentLanguage != code else { return }
+    let path = "server/BOOT-INF/classes/static/archistudio/locales/" + code + ".json"
+    if let url = Bundle.main.resourceURL?.appendingPathComponent(path),
+       let data = try? Data(contentsOf: url),
+       let catalog = try? JSONDecoder().decode([String:String].self, from: data) {
+        interfaceMessages = catalog
+        currentLanguage = code
+    }
+}
+private func L(_ key: String) -> String { interfaceMessages[key] ?? key }
 
 final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
     private var projectSource = "none"
@@ -27,7 +43,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
-        configureMenu()
+
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectDirectory")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
@@ -35,6 +51,8 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectMenu")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "chooseFont")
         let preferences = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
+        loadLanguage(InterfaceProfile.read(preferences[InterfaceProfile.key])?.language)
+        configureMenu()
         let dark = InterfaceProfile.read(preferences[InterfaceProfile.key])?.theme == "dark"
         NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         if let data = try? JSONEncoder().encode(preferences), let json = String(data: data, encoding: .utf8) {
@@ -51,7 +69,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         )
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 780, height: 560)
-        window.title = "Archi Sirius"
+        window.title = L("archi.sirius")
         window.contentView = browser
         window.center()
         window.makeKeyAndOrderFront(nil)
@@ -59,7 +77,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         browser.loadHTMLString("""
             <body style="font: 16px -apple-system; color-scheme: \(dark ? "dark" : "light"); color: CanvasText; background: Canvas;
                          display:grid;place-content:center;height:95vh">
-            <h1>Archi Sirius</h1><p>Starting the local workspace…</p></body>
+            <h1>Archi Sirius</h1><p>\(L("starting.the.local.workspace"))</p></body>
             """, baseURL: nil)
 
         backend.executableURL = Bundle.main.resourceURL!.appendingPathComponent("server.sh")
@@ -81,11 +99,11 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         let application = NSMenuItem()
         menu.addItem(application)
         application.submenu = appMenu
-        let settings = appMenu.addItem(withTitle: "Settings…", action: #selector(command(_:)), keyEquivalent: ",")
+        let settings = appMenu.addItem(withTitle: L("menu.settings"), action: #selector(command(_:)), keyEquivalent: ",")
         settings.target = self
         settings.representedObject = "settings"
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit Archi Sirius", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: L("quit.archi.sirius"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         if let resource = Bundle.main.resourceURL?.appendingPathComponent("server/BOOT-INF/classes/static/archistudio/menus.json"),
            let data = try? Data(contentsOf: resource),
            let groups = try? JSONDecoder().decode([String: [[String]]].self, from: data) {
@@ -93,23 +111,23 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                 for entry in groups[title] ?? [] {
                     if entry.isEmpty { submenu.addItem(.separator()); continue }
                     if entry[1].hasPrefix("@") {
-                        let child = NSMenu(title: entry[0])
-                        let parent = submenu.addItem(withTitle: entry[0], action: nil, keyEquivalent: "")
+                        let child = NSMenu(title: L(entry[0]))
+                        let parent = submenu.addItem(withTitle: L(entry[0]), action: nil, keyEquivalent: "")
                         parent.submenu = child
                         populate(String(entry[1].dropFirst()), child)
                         continue
                     }
                     let key = entry.count > 2 ? entry[2] : ""
-                    let item = submenu.addItem(withTitle: entry[0], action: #selector(command(_:)), keyEquivalent: key.lowercased())
+                    let item = submenu.addItem(withTitle: L(entry[0]), action: #selector(command(_:)), keyEquivalent: key.lowercased())
                     if key != key.lowercased() { item.keyEquivalentModifierMask = [.command, .shift] }
-                    item.toolTip = entry[0]
+                    item.toolTip = L(entry[0])
                     item.representedObject = entry[1]
                     item.target = self
                 }
             }
             for title in ["Project", "Edit", "Workspace", "View", "Window"] {
                 let root = NSMenuItem()
-                let submenu = NSMenu(title: title)
+                let submenu = NSMenu(title: L(title == "View" ? "menu.view" : title.lowercased()))
                 menu.addItem(root)
                 root.submenu = submenu
                 populate(title, submenu)
@@ -134,10 +152,10 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
     }
 
     private func showStartupError() {
-        window.title = "Archi Sirius · Server stopped"
+        window.title = L("archi.sirius.server.stopped")
         let alert = NSAlert()
-        alert.messageText = "The local workspace stopped"
-        alert.informativeText = "See Library/Application Support/Archi Sirius/server.log for details."
+        alert.messageText = L("the.local.workspace.stopped")
+        alert.informativeText = L("see.library.application.support.archi.sirius.server.log.for.details")
         alert.beginSheetModal(for: window)
     }
 
@@ -191,10 +209,10 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
 
     private func confirmExit(_ sender: NSApplication) {
         let alert = NSAlert()
-        alert.messageText = "Save changes before quitting?"
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Quit without saving")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("save.changes.before.quitting")
+        alert.addButton(withTitle: L("save"))
+        alert.addButton(withTitle: L("quit.without.saving"))
+        alert.addButton(withTitle: L("cancel"))
         let finish: (NSApplication.ModalResponse) -> Void = { response in
             switch response {
             case .alertFirstButtonReturn:
@@ -213,7 +231,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     }
                     self.cancelExit(sender)
                     let failure = NSAlert()
-                    failure.messageText = "Could not save changes"
+                    failure.messageText = L("could.not.save.changes")
                     if let reason { failure.informativeText = reason }
                     _ = await failure.beginSheetModal(for: self.window)
                 }
@@ -246,8 +264,8 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let alert = NSAlert()
         alert.messageText = message
-        alert.addButton(withTitle: "Continue")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: L("continue"))
+        alert.addButton(withTitle: L("cancel"))
         alert.beginSheetModal(for: window) { response in completionHandler(response == .alertFirstButtonReturn) }
     }
 
@@ -283,8 +301,8 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         manager.setSelectedFont(base, isMultiple: false)
         let panel = NSFontPanel.shared
         panel.setPanelFont(base, isMultiple: false)
-        let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelFont))
-        let apply = NSButton(title: "Choose", target: self, action: #selector(acceptFont))
+        let cancel = NSButton(title: L("cancel"), target: self, action: #selector(cancelFont))
+        let apply = NSButton(title: L("choose"), target: self, action: #selector(acceptFont))
         let buttons = NSStackView(views: [cancel, apply])
         buttons.frame = NSRect(x: 0, y: 0, width: 190, height: 32)
         panel.accessoryView = buttons
@@ -310,7 +328,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         }
         func object(_ text: String) throws -> [String:Any] {
             guard let value = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String:Any],
-                  value["format"] as? String == "archi-sirius-project" else { throw invalid("Invalid project manifest.") }
+                  value["format"] as? String == "archi-sirius-project" else { throw invalid(L("invalid.project.manifest")) }
             return value
         }
         func file(_ path: String, in root: URL) throws -> URL {
@@ -318,12 +336,12 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
             guard parts.count >= 3, parts.first == "models" || parts.first == "documents",
                   path.hasSuffix(".archisirius") || path.hasSuffix(".json"),
                   parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("\\") && !$0.contains(":") }) else {
-                throw invalid("Invalid project path: " + path)
+                throw invalid(L("invalid.project.path") + path)
             }
             var url = root
             for part in parts {
                 url.appendPathComponent(part)
-                if (try? fm.destinationOfSymbolicLink(atPath: url.path)) != nil { throw invalid("Symbolic link in project path: " + path) }
+                if (try? fm.destinationOfSymbolicLink(atPath: url.path)) != nil { throw invalid(L("symbolic.link.in.project.path") + path) }
             }
             return url
         }
@@ -332,12 +350,12 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
             panel.canChooseDirectories = true
             panel.canChooseFiles = false
             panel.canCreateDirectories = true
-            panel.message = "Select a folder for the local working copy."
+            panel.message = L("select.a.folder.for.the.local.working.copy")
             panel.beginSheetModal(for: window) { result in
                 guard result == .OK, let folder = panel.url else { reply(false,nil); return }
                 do {
                     let names = try fm.contentsOfDirectory(atPath: folder.path)
-                    guard !names.contains(where: { $0.hasSuffix(".archiproject") }) else { throw invalid("This folder already contains a project.") }
+                    guard !names.contains(where: { $0.hasSuffix(".archiproject") }) else { throw invalid(L("this.folder.already.contains.a.project")) }
                     let token = UUID().uuidString
                     self.projectLocations[token] = folder.appendingPathComponent("Project.archiproject")
                     reply(["token":token],nil)
@@ -354,7 +372,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                 do {
                     if url.hasDirectoryPath {
                         let manifests = try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil).filter { $0.pathExtension == "archiproject" }
-                        guard manifests.count == 1 else { throw invalid("Choose a folder with one project manifest.") }
+                        guard manifests.count == 1 else { throw invalid(L("choose.a.folder.with.one.project.manifest")) }
                         url = manifests[0]
                     }
                     let text = try String(contentsOf: url, encoding: .utf8)
@@ -362,12 +380,12 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     var files = [String:String]()
                     var total = text.utf8.count
                     for ref in manifest["files"] as? [[String:Any]] ?? [] {
-                        guard let path = ref["path"] as? String else { throw invalid("Missing project path.") }
+                        guard let path = ref["path"] as? String else { throw invalid(L("missing.project.path")) }
                         let target = try file(path, in: url.deletingLastPathComponent())
                         guard fm.fileExists(atPath: target.path) else { continue }
                         let size = try target.resourceValues(forKeys: [.fileSizeKey,.isRegularFileKey])
                         total += size.fileSize ?? 0
-                        guard size.isRegularFile == true, total <= 128*1024*1024 else { throw invalid("Invalid or oversized project file: " + path) }
+                        guard size.isRegularFile == true, total <= 128*1024*1024 else { throw invalid(L("invalid.or.oversized.project.file") + path) }
                         files[path] = try String(contentsOf: target, encoding: .utf8)
                     }
                     let token = UUID().uuidString
@@ -379,28 +397,28 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         }
         guard payload["action"] == "save", let name = payload["name"], name == (name as NSString).lastPathComponent,
               name.hasSuffix(".archiproject"), let manifest = payload["manifest"], let encoded = payload["files"],
-              let entries = try? JSONDecoder().decode([String:String].self, from: Data(encoded.utf8)) else { reply(nil,"Invalid project data."); return }
+              let entries = try? JSONDecoder().decode([String:String].self, from: Data(encoded.utf8)) else { reply(nil,L("invalid.project.data")); return }
         let panel = NSSavePanel()
         panel.allowedFileTypes = ["archiproject"]
         panel.nameFieldStringValue = name
-        panel.message = "Choose a project folder. Models and documents are saved beside this manifest."
+        panel.message = L("choose.a.project.folder.models.and.documents.are.saved.beside")
         func save(to url: URL) {
             let root = url.deletingLastPathComponent()
             var replaced = [URL:Data](), created = [URL]()
             do {
                 let next = try object(manifest)
                 let refs = Set((next["files"] as? [[String:Any]] ?? []).compactMap { $0["path"] as? String })
-                guard Set(entries.keys).isSubset(of: refs) else { throw invalid("Undeclared project file.") }
+                guard Set(entries.keys).isSubset(of: refs) else { throw invalid(L("undeclared.project.file")) }
                 var owned = Set<String>()
                 if fm.fileExists(atPath: url.path) {
                     let previous = try object(String(contentsOf: url, encoding: .utf8))
-                    guard let id = next["project"] as? String, previous["project"] as? String == id else { throw invalid("Choose a separate folder for this project.") }
+                    guard let id = next["project"] as? String, previous["project"] as? String == id else { throw invalid(L("choose.a.separate.folder.for.this.project")) }
                     owned = Set((previous["files"] as? [[String:Any]] ?? []).compactMap { $0["path"] as? String })
                 }
                 for (path,text) in entries {
                     let target = try file(path, in: root)
                     if fm.fileExists(atPath: target.path) {
-                        guard owned.contains(path) else { throw invalid("A file outside this project already exists at " + path) }
+                        guard owned.contains(path) else { throw invalid(L("a.file.outside.this.project.already.exists.at") + path) }
                         replaced[target] = try Data(contentsOf: target)
                     } else { created.append(target) }
                     try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -428,7 +446,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
               url.scheme == "http", url.host == "127.0.0.1", url.port == serverPort,
               let payload = message.body as? [String: String] else {
-            replyHandler(nil, "Invalid request.")
+            replyHandler(nil, L("invalid.request"))
             return
         }
         if message.name == "projectMenu", let source = payload["source"], ["none", "file", "vault"].contains(source) {
@@ -443,12 +461,15 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         }
         if message.name == "preferences" {
             guard let key = payload["key"], key.count <= 200, let value = payload["value"], value.utf8.count <= 65536,
-                  key == "archi-sirius.database-url" || key == InterfaceProfile.key || key.hasPrefix("archi-sirius.recent-tools.") || key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.colors.") || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") || key.hasPrefix("archi-sirius.views.") || key == "archi-sirius.open-projects" || key == "archi-sirius.project" || key == "archi-sirius.track-selection" else {
-                replyHandler(nil, "Invalid preference.")
+                  key == "archi-sirius.database-url" || key == InterfaceProfile.key || key.hasPrefix("archi-sirius.palette-sections.") || key.hasPrefix("archi-sirius.recent-tools.") || key == "studio.panel-layout.v1" || key.hasPrefix("archi-sirius.colors.") || key.hasPrefix("archi-sirius.path.") || key.hasPrefix("archi-sirius.closed.") || key.hasPrefix("archi-sirius.views.") || key == "archi-sirius.open-projects" || key == "archi-sirius.project" || key == "archi-sirius.track-selection" else {
+                replyHandler(nil, L("invalid.preference"))
                 return
             }
             if key == InterfaceProfile.key {
-                guard let profile = InterfaceProfile.read(value) else { replyHandler(nil, "Invalid interface settings."); return }
+                guard let profile = InterfaceProfile.read(value) else { replyHandler(nil, L("invalid.interface.settings")); return }
+                let previous = currentLanguage
+                loadLanguage(profile.language)
+                if previous != currentLanguage { configureMenu() }
                 NSApp.appearance = NSAppearance(named: profile.theme == "dark" ? .darkAqua : .aqua)
             }
             var stored = UserDefaults.standard.dictionary(forKey: "studio.workspace") as? [String:String] ?? [:]
@@ -463,7 +484,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
               ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "html", "archiproject", "zip"].contains((name as NSString).pathExtension),
               let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
               let data = Data(base64Encoded: encoded) else {
-            replyHandler(nil, "Invalid export file.")
+            replyHandler(nil, L("invalid.export.file"))
             return
         }
         let panel = NSSavePanel()
@@ -477,7 +498,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                 try data.write(to: destination, options: .atomic)
                 replyHandler(destination.path, nil)
             } catch {
-                replyHandler(nil, "Could not save the file: " + error.localizedDescription)
+                replyHandler(nil, L("could.not.save.the.file") + error.localizedDescription)
             }
         }
     }

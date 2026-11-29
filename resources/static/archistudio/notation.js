@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import { eventSpec } from './bpmn.js';
 
 import { svg } from './svg.js';
@@ -23,7 +24,11 @@ const labels = {
   motivation: 'Motivation', migration: 'Implementation and migration', other: 'Other elements',
   activity: 'Activities', event: 'Events', gateway: 'Gateways', participant: 'Participants and data', sequence: 'Participants and fragments', free: 'Free shapes'
 };
-export const title = value => String(value ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+export const title = value => {
+  if (!value) return '';
+  const key='kind.'+value, label=t(key);
+  return label===key ? String(value).replace(/([a-z0-9])([A-Z])/g,'$1 $2') : label;
+};
 export const isBpmn = family => ['activity', 'event', 'gateway', 'participant'].includes(family);
 export const notation = family => family === 'annotation' ? 'free' : ['sequence', 'free'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
 export const familyLabel = family => labels[family] ?? family;

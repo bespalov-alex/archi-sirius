@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {iconControl} from './icons.js';
 
 const names = ['diagrams','palette','inspector','navigator','visual','openviews','systems'];
@@ -52,7 +53,7 @@ function defaults(name) {
 }
 function collapse(panel,value) {
   panel.classList.toggle('collapsed',value);
-  iconControl(panel.querySelector('[data-collapse]'),value?'expand':'collapse',value?'Expand panel':'Collapse panel')
+  iconControl(panel.querySelector('[data-collapse]'),value?'expand':'collapse',value?t('expand.panel'):t('collapse.panel'))
     .setAttribute('aria-expanded',String(!value));
 }
 export function resetPanels() {
@@ -82,7 +83,7 @@ export function showPanel(name) {
 function addResizeGrip(panel,name) {
   const grip=document.createElement('button');
   grip.className='panel-resize';
-  grip.title='Resize '+name+' panel. Drag the corner or use the arrow keys.';
+  grip.title=t('resize.arg0.panel.drag.the.corner.or.use.the.arrow', name);
   grip.setAttribute('aria-label',grip.title);
   panel.append(grip);
   const resize=(width,height)=>{
@@ -116,6 +117,17 @@ function migrateLayout(saved) {
     saved[child]={...previous,top:(top+upper+5)+'px',height:(h-upper-5)+'px'};
   }
 }
+export function refreshPanelLabels(){
+  for(const panel of panels.values()){
+    const header=panel.querySelector('.panel-header'),name=header.querySelector('h2').textContent;
+    header.title=t('drag.to.move.arg0',name);
+    const grip=panel.querySelector('.panel-resize');
+    grip.title=t('resize.arg0.panel.drag.the.corner.or.use.the.arrow',name);
+    grip.setAttribute('aria-label',grip.title);
+    iconControl(header.querySelector('.icon-control:last-child'),'close',t('close.panel'));
+    collapse(panel,panel.classList.contains('collapsed'));
+  }
+}
 export function setupPanels() {
   let saved;
   try { saved=JSON.parse(localStorage.getItem(key)); } catch {}
@@ -123,12 +135,12 @@ export function setupPanels() {
   for (const name of names) {
     const p=document.querySelector('section.'+name), header=p.querySelector('.panel-header');
     panels.set(name,p);
-    header.title='Drag to move '+header.querySelector('h2').textContent;
+    header.title=t('drag.to.move.arg0', header.querySelector('h2').textContent);
     addResizeGrip(p,header.querySelector('h2').textContent);
     const fold=document.createElement('button');
     fold.dataset.collapse=''; header.append(fold);
     fold.onclick=()=>{collapse(p,!p.classList.contains('collapsed'));persist()};
-    const close=iconControl(document.createElement('button'),'close','Close panel');
+    const close=iconControl(document.createElement('button'),'close',t('close.panel'));
     header.append(close); close.onclick=()=>togglePanel(name);
     const old=saved?.[name];
     p.classList.add('floating');

@@ -1,5 +1,10 @@
 # Editing in Archi Sirius 0.13.0
 
+**Archi Sirius → Settings… → Interface → Language** switches between English (the default) and Russian while the project stays open. The profile remembers language, theme and panel opacity. Model content, catalog identifiers and document text retain their original values.
+
+Palette sections initially appear collapsed. Expand a domain or a BPMN event category to keep it open on subsequent visits and launches. ArchiMate 3.2 and 4.0 have separate expansion histories. Search temporarily expands matching sections. Clear the filter to return to your saved layout.
+
+
 ## Start a diagram
 
 1. Click **+** in the **Projects** header. Enter a name to create the model and its first view. For a second diagram of the same model, right-click the model in **Projects** and choose **New view…**.
@@ -73,7 +78,11 @@ In **Visual**, the font selector, size and four emphasis buttons share a row. Ch
 
 **Arrange → Match sizes** copies the dimensions of the first selected node. **Match appearance** copies formatting in selection order and preserves sizes, names and labels. Drag a resize handle on any selected node to add the same width or height delta to every selected node. The last selected node has white handles and peers have gray handles. Nodes can shrink to one grid interval, or one diagram pixel with Option or Alt. A container clips child drawings at its border. ArchiMate layouts appear together in Arrange.
 
-**Paste** reuses the copied concepts in a view of the same model. **Edit → Clone independently** (Command/Ctrl+Shift+D) creates new concepts and internal relationships. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types. Choosing a type in the palette or on the recent tools bar moves it to the front of its group. The user profile restores this history per project and view on the next launch, including tool choices made since the last project save.
+**Copy** works on a canvas selection and on elements or relationships selected in **Projects**. Hold Command on macOS or Ctrl on Windows and Linux to include both elements and relationships in one tree selection. Select the destination view and use **Paste** (Command/Ctrl+V) to preserve the semantic IDs across models. Pasting a relationship also transfers its endpoints, reusing matching endpoints already on that view. Same-named objects with different IDs remain separate. Each new occurrence has its own view ID. The target model retains its own copy and subsequent edits are local to that model.
+
+Choose **Edit → Paste independent clone** (Command/Ctrl+Shift+V) for fresh element and relationship identities. Right-click a destination model and use either paste command to add semantic objects to its inventory without opening a view. Diagram annotations belong to views. A type or relationship unavailable in the destination profile stops the transfer before the model changes.
+
+**Edit → Clone independently** (Command/Ctrl+Shift+D) creates new concepts and internal relationships. **Place another occurrence** is available directly on the canvas. Select occurrences and choose **Arrange → Add model relationships** to bring in relationships recorded between their concepts in other views. Each notation has its own group of up to twelve recent types. Choosing a type in the palette or on the recent tools bar moves it to the front of its group. The user profile restores this history per project and view on the next launch, including tool choices made since the last project save.
 
 **Delete** defaults to the current view. Choose whether to include nested elements. View-only removal keeps concepts and relationships in the model catalog. Other drawings keep their existing contents. Drag a concept from the tree to show it again. Old inventory views are read as catalog data. Choose **Entire model** to remove the selected concepts and their incident links everywhere. The editor asks again when other views are affected. **Project → Close all models** lets you save or discard drafts together.
 
@@ -104,7 +113,7 @@ Archi import reads horizontal alignment, vertical position and occurrence-level 
 
 **Arrange → ArchiMate · connected layers (experimental)** orders the selected ArchiMate branches, or the top-level branches when the selection is empty. Serving and realization have the strongest influence on placement. A façade serving a business process can share its column, followed by the functions and components behind the façade. Additional relationships increase the weight of the corresponding pair. Disconnected elements follow in the outer bands. Undo restores the previous positions.
 
-Select a view in **Projects** or **Open Items** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. **Rounded corners with obstacle avoidance** routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
+Select a view in **Projects** or **Open Items** to edit its name and description in **Element** and its view settings in **Visual**. **Grid step, px** controls grid dots, snapping, ports and bend lanes in the current view. The default is 8. Newly placed shapes use an even number of intervals in each dimension so side midpoints coincide with grid lines. **Layout spacing, px** controls gaps. Changing it updates the last automatic layout. Choose **Arrange on grid** in **Visual** to apply a layout to an existing manual diagram. New views default to **Rounded corners with obstacle avoidance**, which routes around nearby shapes and penalizes crossings with previously routed connectors. Explicit bends take precedence.
 
 ## Organize a model
 

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>ru</string></array>
   <key>CFBundleName</key><string>Archi Sirius</string>
   <key>CFBundleIdentifier</key><string>io.github.bespalov-alex.archi-sirius</string>
   <key>CFBundleIconFile</key><string>ArchiSirius.icns</string>

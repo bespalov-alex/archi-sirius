@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 // Revision numbers belong to the database. Compare editable values independently of JSON key order.
 function sorted(value){
   if(Array.isArray(value))return value.map(sorted);
@@ -19,7 +20,7 @@ export function frame(project,sheets,documents){
 export function sheetsOf(frame){
   return Object.values(frame.views).map(sheet=>{
     const model=frame.models[sheet.modelId];
-    if(!model)throw new Error('The selected view needs its model. Keep the model or remove its views.');
+    if(!model)throw new Error(t('the.selected.view.needs.its.model.keep.the.model.or'));
     return {...sheet,modelName:model.name,archimateVersion:model.version,revision:'',readOnly:false};
   });
 }
@@ -48,7 +49,7 @@ export function mergeProject(base,local,remote,answers=[]){
     conflicts.push({path,local:l,remote:r,kind});
     if(decision==='both'&&kind){
       if(kind==='view')copies.views.push(copyView(l));
-      else copies.documents.push({...structuredClone(l),id:crypto.randomUUID(),title:l.title+' (local copy)'});
+      else copies.documents.push({...structuredClone(l),id:crypto.randomUUID(),title:t('arg0.local.copy', l.title)});
     }
     return decision==='local'?l:r;
   }

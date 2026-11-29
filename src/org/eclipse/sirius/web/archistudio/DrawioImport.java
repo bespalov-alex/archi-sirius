@@ -76,7 +76,7 @@ final class DrawioImport {
         } else if ("mxfile".equals(root.getTagName())) {
             var pages = children(root, "diagram");
             if (pages.isEmpty() || pages.size() > 100) {
-                throw new IllegalArgumentException("Choose a Draw.io file with between 1 and 100 pages.");
+                throw new IllegalArgumentException(Messages.get("choose.a.draw.io.file.with.between.1.and.100"));
             }
             int remaining = MAX_EXPANDED;
             for (var page : pages) {
@@ -86,17 +86,17 @@ final class DrawioImport {
                     remaining -= decoded.length;
                     graph = ExchangeImport.parseXml(new ByteArrayInputStream(decoded));
                 }
-                if (!"mxGraphModel".equals(graph.getTagName())) throw new IllegalArgumentException("Invalid Draw.io page.");
+                if (!"mxGraphModel".equals(graph.getTagName())) throw new IllegalArgumentException(Messages.get("invalid.draw.io.page"));
                 var title = page.getAttribute("name");
                 if (title.isBlank()) title = "Page " + (sheets.size() + 1);
                 sheets.add(readSheet(graph, title, page.getAttribute("id"), modelId, modelName, skipped));
             }
         } else {
-            throw new IllegalArgumentException("Choose a Draw.io file (.drawio).");
+            throw new IllegalArgumentException(Messages.get("choose.a.draw.io.file.drawio"));
         }
         var report = new ArrayList<String>();
-        report.add("Draw.io: " + sheets.size() + " pages.");
-        if (skipped[0] > 0) report.add("Skipped relationships with missing or cyclic endpoints: " + skipped[0] + ".");
+        report.add(Messages.get("draw.io.0.pages", sheets.size()));
+        if (skipped[0] > 0) report.add(Messages.get("skipped.relationships.with.missing.or.cyclic.endpoints.0", skipped[0]));
         return new Result(new Workbench.ModelFile("archi-sirius", 1, sheets), report);
     }
 
@@ -105,13 +105,13 @@ final class DrawioImport {
         if (source.startsWith("<")) {
             var bytes = source.getBytes(StandardCharsets.UTF_8);
             if (bytes.length <= remaining) return bytes;
-            throw new IllegalArgumentException("Expanded Draw.io pages exceed 30 MB.");
+            throw new IllegalArgumentException(Messages.get("expanded.draw.io.pages.exceed.30.mb"));
         }
         var inflater = new Inflater(true);
         try (InputStream stream = new InflaterInputStream(new ByteArrayInputStream(
                 Base64.getDecoder().decode(source.replaceAll("\\s", ""))), inflater)) {
             var escaped = stream.readNBytes(remaining + 1);
-            if (escaped.length > remaining) throw new IllegalArgumentException("Expanded Draw.io pages exceed 30 MB.");
+            if (escaped.length > remaining) throw new IllegalArgumentException(Messages.get("expanded.draw.io.pages.exceed.30.mb"));
             return URLDecoder.decode(new String(escaped, StandardCharsets.UTF_8), StandardCharsets.UTF_8)
                 .getBytes(StandardCharsets.UTF_8);
         } finally {
@@ -122,10 +122,10 @@ final class DrawioImport {
     private Workbench.Sheet readSheet(Element graph, String title, String externalId, String modelId,
                                      String modelName, int[] skipped) {
         var root = child(graph, "root");
-        if (root == null) throw new IllegalArgumentException("Draw.io page does not contain cells.");
+        if (root == null) throw new IllegalArgumentException(Messages.get("draw.io.page.does.not.contain.cells"));
         var version = graph.getAttribute("studioArchimateVersion");
         if (version.isBlank()) version = Notation.DEFAULT_VERSION;
-        if (!Notation.PROFILES.containsKey(version)) throw new IllegalArgumentException("Unsupported Draw.io ArchiMate profile.");
+        if (!Notation.PROFILES.containsKey(version)) throw new IllegalArgumentException(Messages.get("unsupported.draw.io.archimate.profile"));
         var cells = new LinkedHashMap<String, Cell>();
         for (var entry : children(root, null)) {
             var wrapper = "mxCell".equals(entry.getTagName()) ? null : entry;
@@ -133,7 +133,7 @@ final class DrawioImport {
             if (element == null) continue;
             var cellId = wrapper == null || !wrapper.hasAttribute("id") ? element.getAttribute("id") : wrapper.getAttribute("id");
             if (cellId.isBlank() || cells.putIfAbsent(cellId, new Cell(cellId, element, wrapper,
-                    parseStyle(element.getAttribute("style")))) != null) throw new IllegalArgumentException("Invalid or duplicate Draw.io cell ID.");
+                    parseStyle(element.getAttribute("style")))) != null) throw new IllegalArgumentException(Messages.get("invalid.or.duplicate.draw.io.cell.id"));
         }
         var modelNodes = new LinkedHashMap<String, Workbench.Node>();
         var vertices = new LinkedHashMap<String, Cell>();
@@ -142,7 +142,7 @@ final class DrawioImport {
             if (parent == null || !"1".equals(parent.element().getAttribute("edge"))) vertices.put(cell.id(), cell);
         }
         if (vertices.size() > 5000 || cells.size() > 30000) {
-            throw new IllegalArgumentException("The Draw.io page exceeds the supported size.");
+            throw new IllegalArgumentException(Messages.get("the.draw.io.page.exceeds.the.supported.size"));
         }
         var bounds = new HashMap<String, Box>();
         var layers = new HashMap<String, Workbench.Folder>();
@@ -153,7 +153,7 @@ final class DrawioImport {
             var chain = new ArrayDeque<Cell>();
             var seen = new HashSet<String>();
             for (var cell = vertices.get(vertex); cell != null && !bounds.containsKey(cell.id()); cell = vertices.get(cell.parent())) {
-                if (!seen.add(cell.id())) throw new IllegalArgumentException("Circular nesting in a Draw.io page.");
+                if (!seen.add(cell.id())) throw new IllegalArgumentException(Messages.get("circular.nesting.in.a.draw.io.page"));
                 chain.push(cell);
             }
             while (!chain.isEmpty()) {

@@ -1,3 +1,4 @@
+import {displayLabel} from './i18n.js';
 import {semanticItems} from './model-operations.js';
 const systemKinds=new Set(['ApplicationComponent','ApplicationCollaboration','SystemSoftware','Pool','BlackBoxPool','Lifeline']);
 const flows=new Set(['Flow','MessageFlow','DataAssociation','SynchronousMessage','AsynchronousMessage','ReturnMessage']);
@@ -6,7 +7,7 @@ export function systemRef(node){
 }
 const cell=value=>String(value??'').replaceAll('|','&#124;').replace(/[\r\n]+/g,' ');
 function table(title,heads,rows){
-  return '### '+title+'\n\n| '+heads.join(' | ')+' |\n| '+heads.map(()=>'---').join(' | ')+' |\n'+rows.map(row=>'| '+row.map(cell).join(' | ')+' |').join('\n');
+  return '### '+displayLabel(title)+'\n\n| '+heads.map(displayLabel).join(' | ')+' |\n| '+heads.map(()=>'---').join(' | ')+' |\n'+rows.map(row=>'| '+row.map(cell).join(' | ')+' |').join('\n');
 }
 export function collectInventory(views, explicit=[], stages=new Map()){
   const objects=new Map();

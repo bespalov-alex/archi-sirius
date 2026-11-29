@@ -1,3 +1,4 @@
+import {displayLabel} from './i18n.js';
 import {isAnnotation} from './model-operations.js';
 import { notation, title } from './notation.js';
 import { participant } from './geometry.js';
@@ -6,7 +7,7 @@ const cross = [
   ['Trace', 'Traces'], ['Implements', 'Implements'], ['Supports', 'Supports'],
   ['CrossTrigger', 'Triggers'], ['CrossNotationLink', 'Cross-notation link'], ['Association', 'Association']
 ];
-const association = ['Association', 'Association'];
+const association = () => ['Association', title('Association')];
 const data = new Set(['DataObjectReference', 'CollectionDataObject', 'DataStoreReference', 'DataInput', 'DataOutput']);
 const scope = new Set(['Pool', 'BlackBoxPool', 'Lane', 'Group', 'TextAnnotation', 'Message', 'Conversation', 'SubConversation', 'CallConversation']);
 const poolKind = kind => kind === 'Pool' || kind === 'BlackBoxPool';
@@ -20,17 +21,17 @@ export function relationshipVocabulary(source,target,catalog){
   const kinds=mode==='bpmn'?catalog.bpmnLinks:mode==='sequence'?catalog.sequenceLinks:catalog.archimateLinks;
   const mixed=from && to && from!==to;
   const labels=new Map((mixed?catalog.archimateLinks:kinds).map(k=>[k,title(k)]));
-  if(mixed)for(const [k,label] of cross)labels.set(k,label);
-  labels.set(...association);
+  if(mixed)for(const [k,label] of cross)labels.set(k,displayLabel(label));
+  labels.set('Association',title('Association'));
   return [...labels];
 }
 
 export function relationshipChoices(source, target, catalog, nodes = []) {
-  if (isAnnotation(source)||isAnnotation(target)||!source?.family || !target?.family) return [association];
+  if (isAnnotation(source)||isAnnotation(target)||!source?.family || !target?.family) return [association()];
   const from = notation(source.family), to = notation(target.family);
   if (from==='free' || to==='free' || from!==to) return relationshipVocabulary(source,target,catalog);
   if (from === 'sequence') return participant(source) && participant(target)
-    ? catalog.sequenceLinks.map(kind => [kind, title(kind)]) : [association];
+    ? catalog.sequenceLinks.map(kind => [kind, title(kind)]) : [association()];
   if (from === 'bpmn') {
     const choices = [];
     const byId = new Map(nodes.map(node => [node.id, node]));
@@ -53,7 +54,7 @@ export function relationshipChoices(source, target, catalog, nodes = []) {
         && !a.endsWith('StartEvent') && !b.endsWith('EndEvent')) choices.push('MessageFlow');
     if (data.has(a) && target.family === 'activity' || source.family === 'activity' && data.has(b)) choices.push('DataAssociation');
     if (a.endsWith('Conversation') && poolKind(b) || b.endsWith('Conversation') && poolKind(a)) choices.push('ConversationLink');
-    return [...choices.map(kind => [kind, title(kind)]), association];
+    return [...choices.map(kind => [kind, title(kind)]), association()];
   }
   const matrix = catalog.matrix;
   const letters = matrix.rows[archiType(source.kind)]?.[archiType(target.kind)] ?? '';

@@ -1,5 +1,6 @@
 import Editor from '@toast-ui/editor';
 import '@toast-ui/editor/dist/toastui-editor.css';
+import '@toast-ui/editor/dist/i18n/ru-ru';
 import '@toast-ui/editor/dist/theme/toastui-editor-dark.css';
 import {marked} from 'marked';
 import DOMPurify from 'dompurify';
@@ -9,7 +10,7 @@ import fonts from 'pdfmake/build/vfs_fonts';
 pdfMake.addVirtualFileSystem(fonts);
 
 export function editMarkdown(el, markdown) {
-  return new Editor({el, initialValue:markdown, initialEditType:'wysiwyg', previewStyle:'tab', height:'420px',
+  return new Editor({el, language:document.documentElement.lang==='ru'?'ru-RU':'en-US', initialValue:markdown, initialEditType:'wysiwyg', previewStyle:'tab', height:'420px',
     theme:document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
     usageStatistics:false, toolbarItems:[['heading','bold','italic','strike'],['hr','quote'],['ul','ol','task'],['table','link'],['code','codeblock']]});
 }

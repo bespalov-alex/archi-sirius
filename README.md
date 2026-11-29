@@ -2,6 +2,8 @@
 
 An architecture and process modeling workbench built on Eclipse Sirius Web 2026.11.0. A view can combine ArchiMate (3.2 or 4 per model), BPMN 2.0, UML sequence diagrams and free Draw.io shapes, with explicit relationships between notations.
 
+The interface defaults to English. Choose **Archi Sirius → Settings… → Interface → Language → Русский** to switch to Russian. The app remembers this choice on the device.
+
 ## Install on Apple Silicon
 
 Open a successful build in [GitHub Actions](https://github.com/bespalov-alex/archi-sirius/actions/workflows/macos.yml) and download **Archi-Sirius-macOS-arm64**. Extract the downloaded artifact and the enclosed application ZIP, then open **Archi Sirius.app**. It runs on Apple Silicon with macOS 14 or later, uses the system WebKit and includes Java 21 and PostgreSQL. The application is ad hoc signed. macOS may ask you to approve opening it in Privacy & Security.

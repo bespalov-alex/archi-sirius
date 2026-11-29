@@ -29,7 +29,7 @@ public class LibraryController {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String,String>> libraryError(ResponseStatusException error) {
         return ResponseEntity.status(error.getStatusCode()).body(Map.of("error", error.getReason() == null
-            ? "Invalid library request." : error.getReason()));
+            ? Messages.get("invalid.library.request") : error.getReason()));
     }
 
     private String table(String kind) {
@@ -69,7 +69,7 @@ public class LibraryController {
         int count = entry.revision() == 0
             ? db.update("INSERT INTO " + table + " VALUES (?,1,?) ON CONFLICT DO NOTHING", id,body)
             : db.update("UPDATE " + table + " SET revision=revision+1,body=? WHERE id=? AND revision=?", body,id,entry.revision());
-        if (count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,"Another editor saved a newer revision.");
+        if (count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,Messages.get("another.editor.saved.a.newer.revision"));
         return new Entry(id,entry.revision()+1,entry.data());
     }
 }

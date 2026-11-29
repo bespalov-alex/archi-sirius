@@ -19,7 +19,7 @@ final class ArchiImport {
     ExchangeImport.Imported read(Element model) {
         var version = model.getAttribute("version");
         if (!version.isEmpty() && !version.matches("5[.]\\d+[.]\\d+")) {
-            throw new IllegalArgumentException("Unsupported Archi model version: " + version + ". Expected a 5.x model.");
+            throw new IllegalArgumentException(Messages.get("unsupported.archi.model.version.0.expected.a.5.x.model", version));
         }
         var concepts = new LinkedHashMap<String, Element>();
         var relations = new LinkedHashMap<String, Element>();
@@ -63,9 +63,8 @@ final class ArchiImport {
             sheets.add(sheet);
         }
         var report = new ArrayList<String>();
-        report.add("Imported Archi " + version + ": " + concepts.size() + " elements, " + relations.size()
-            + " relationships, " + views.size() + " views.");
-        if (skipped > 0) report.add("Skipped " + skipped + " connections whose endpoints are unsupported or missing.");
+        report.add(Messages.get("imported.archi.0.1.elements.2.relationships.3.views", version, concepts.size(), relations.size(), views.size()));
+        if (skipped > 0) report.add(Messages.get("skipped.0.connections.whose.endpoints.are.unsupported.or.missing", skipped));
         return new ExchangeImport.Imported(name(model, "Archi model"), sheets, report);
     }
 
