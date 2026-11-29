@@ -54,6 +54,8 @@
 
 19. **Indent Palette children like the Projects tree.** Use a consistent additional left indent at each level. Check elements under the ArchiMate Application group («Приложения») and the deeper BPMN event subgroups in both expanded and collapsed states.
 
+20. **Show Clear bends in diagram only for relationships.** Offer this diagram-wide command in the context menu for a connector or a selection of connectors. Omit it from menus for shapes, tools and the empty canvas. Keep the separate command for clearing only the selected connectors’ bends.
+
 The view canvas cursor is also part of this review. Verify the selection arrow, Space-to-pan hand and return to the selection arrow against item 4 above.
 
 ## Released in 0.12.0
