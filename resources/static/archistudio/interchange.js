@@ -24,9 +24,12 @@ export function exchangeStyle(item) {
     color('lineColor',line.color??(alpha?defaults[1]:null))+color('fillColor',fill??(alpha?defaults[0]:null))+fontTag+'</style>';
 }
 function drawioPaint(item) {
-  const line=item.details?.line??{};
-  return (line.color?';strokeColor='+line.color:'')+(line.width!=null?';strokeWidth='+line.width:'')+
-    (line.opacity!=null?';opacity='+Math.round(line.opacity*100):'');
+  const line=item.details?.line??{},font={...item.style,...item.details?.text};
+  const flags=['bold','italic','underline','strike'].reduce((v,k,i)=>v+(font[k]?2**i:0),0);
+  const pairs={strokeColor:line.color,strokeWidth:line.width,opacity:line.opacity==null?null:Math.round(line.opacity*100),
+    dashed:line.pattern?Number(line.pattern!=='solid'):null,fontColor:font.ink,fontSize:font.size,fontFamily:font.font,
+    fontStyle:flags||null,align:font.horizontal,verticalAlign:font.vertical,labelBackgroundColor:font.background};
+  return Object.entries(pairs).filter(([,value])=>value!=null).map(([name,value])=>';'+name+'='+String(value).replaceAll(';','')).join('');
 }
 
 export function archimateXML(sheet) {
@@ -88,10 +91,10 @@ export function drawioXML(sheet) {
   const icons={BusinessActor:'actor',BusinessRole:'role',ApplicationComponent:'comp',BusinessObject:'passive',DataObject:'passive',
     SystemSoftware:'sysSw',CommunicationNetwork:'netw',CourseOfAction:'course',Assessment:'assess',Value:'amValue',Stakeholder:'role'};
   const layerIcons={Process:'proc',Function:'func',Service:'serv',Interaction:'interaction',Interface:'interface',Collaboration:'collab',Event:'event'};
-  const heads={SequenceActor:'umlActor',SequenceRounded:'rectangle',SequenceBoundary:'umlBoundary',SequenceControl:'umlControl',SequenceEntity:'umlEntity',SequenceDatabase:'cylinder3'};
+  const heads={SequenceActor:'umlActor',SequenceRounded:'rectangle',SequenceBoundary:'umlBoundary',SequenceControl:'umlControl',SequenceEntity:'umlEntity',SequenceDatabase:'seqDatabase',SequenceQueue:'seqQueue',SequenceCollections:'seqCollections'};
   const sequenceShapes={InteractionFrame:'shape=umlFrame',SequenceGroup:'shape=umlFrame',SequenceBranch:'shape=line;dashed=1',SequenceDivider:'shape=line',SequenceLifetime:'shape=umlDestroy',SequenceNote:'shape=note',SequenceReference:'shape=umlFrame',SequenceBox:'rounded=0',Activation:'rounded=0'};
   const binding=item=>item.details?.sequence?' studioSequence="'+xml(JSON.stringify(item.details.sequence))+'"':'';
-  const lifelineStyle=n=>'shape=umlLifeline;perimeter=lifelinePerimeter;container=1;size=48;portConstraint=eastwest'+(heads[n.kind]?';participant='+heads[n.kind]:'');
+  const lifelineStyle=n=>'shape=umlLifeline;perimeter=lifelinePerimeter;container=1;size=48;portConstraint=eastwest'+(n.details?.sequence?.bottom==='true'?';lifelineMirror=1':'')+(heads[n.kind]?';participant='+heads[n.kind]:'');
   const shape=n=>notation(n.family)==='archimate'?'shape=mxgraph.archimate3.application;appType='+(icons[n.kind]??layerIcons[n.kind.replace(/^(Business|Application|Technology)/,'')]??n.kind[0].toLowerCase()+n.kind.slice(1))+';archiType=square':
     lifeline(n)?lifelineStyle(n):sequenceShapes[n.kind]??({Ellipse:'ellipse',Diamond:'rhombus',Cylinder:'shape=cylinder',Pool:'swimlane',Lane:'swimlane'}[n.kind]??(n.family==='event'?'ellipse':n.family==='gateway'?'rhombus':'rounded=1'));
   const direction=n=>n.details?.text?.orientation ? ';horizontal='+(n.details.text.orientation==='vertical'?'0':'1') : '';

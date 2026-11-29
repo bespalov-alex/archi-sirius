@@ -41,3 +41,10 @@ test('library scenarios vary in structure and fit the requested size',async()=>{
     assert(new Set(sizes).size>=2);
   }
 });
+test('renaming a participant with an implicit alias keeps the message attached',()=>{
+  const sheet=readSequence('participant Client\nClient->Backend:Request').sheets[0];
+  sheet.nodes[0].name='Customer';
+  const edited=readSequence(sequenceText(sheet)).sheets[0];
+  assert.equal(edited.nodes.length,2);
+  assert.equal(edited.nodes.find(p=>p.id===edited.links[0].source).name,'Customer');
+});

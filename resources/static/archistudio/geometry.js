@@ -13,7 +13,7 @@ export const sideNormal = {
   top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 }
 };
 const horizontalSide = side => side === 'top' || side === 'bottom';
-export const lifeline = node => ['Lifeline', 'SequenceActor', 'SequenceRounded', 'SequenceBoundary', 'SequenceControl', 'SequenceEntity', 'SequenceDatabase', 'SequenceIcon', 'SequenceGate'].includes(node?.kind);
+export const lifeline = node => ['Lifeline', 'SequenceActor', 'SequenceRounded', 'SequenceBoundary', 'SequenceControl', 'SequenceEntity', 'SequenceDatabase', 'SequenceQueue', 'SequenceCollections', 'SequenceIcon', 'SequenceGate'].includes(node?.kind);
 const axis = (node, side) => horizontalSide(side) ? [node.x, node.width] : [node.y, node.height];
 
 function outline(node) {

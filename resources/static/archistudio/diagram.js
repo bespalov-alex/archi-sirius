@@ -136,7 +136,7 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
     const op=sequence.op.replace(/\[[^\]]*\]|#[\w]+(?::[\d.]+)?|:[\d.]+/g,'');
     if(op.includes('--') && !line.pattern)path.setAttribute('stroke-dasharray','6 4');
     const head=points.at(-1);
-    if(/[x]/i.test(op)){
+    if(/^x|x$/i.test(sequence.op)){
       path.removeAttribute('marker-end');
       group.append(svg('path',{d:'M'+(head.x-5)+' '+(head.y-5)+'l10 10m0 -10l-10 10',stroke:color,'stroke-width':2}));
     }else if(op.includes('<')&&op.includes('>')){

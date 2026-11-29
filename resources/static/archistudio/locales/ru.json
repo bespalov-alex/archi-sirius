@@ -1323,5 +1323,7 @@
   "kind.SequenceLifetime": "Событие жизненного цикла",
   "sequence.external.references": "Перед удалением участника отсоедините внешние связи и вложенные объекты.",
   "sequence.expand": "Развернуть фрагмент",
-  "sequence.collapse": "Свернуть фрагмент"
+  "sequence.collapse": "Свернуть фрагмент",
+  "kind.SequenceQueue": "Очередь",
+  "kind.SequenceCollections": "Коллекции"
 }

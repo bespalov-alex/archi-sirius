@@ -1323,5 +1323,7 @@
   "kind.SequenceLifetime": "Lifetime event",
   "sequence.external.references": "Remove external links and nested objects before deleting this sequence participant.",
   "sequence.expand": "Expand fragment",
-  "sequence.collapse": "Collapse fragment"
+  "sequence.collapse": "Collapse fragment",
+  "kind.SequenceQueue": "Queue",
+  "kind.SequenceCollections": "Collections"
 }

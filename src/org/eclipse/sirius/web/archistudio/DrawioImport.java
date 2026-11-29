@@ -337,9 +337,10 @@ final class DrawioImport {
             if (kind != null) return new Type(kind, Notation.archimateFamily(kind));
         }
         if (shape.equals("umllifeline") || shape.endsWith(".lifeline")) return new Type(switch (style.getOrDefault("participant","").toLowerCase(Locale.ROOT)) {
-            case "umlactor" -> "SequenceActor"; case "umlboundary" -> "SequenceBoundary";
-            case "umlcontrol" -> "SequenceControl"; case "umlentity" -> "SequenceEntity";
-            case "cylinder","cylinder3" -> "SequenceDatabase"; default -> "Lifeline";
+            case "seqactorstick","umlactor" -> "SequenceActor"; case "seqboundary","umlboundary" -> "SequenceBoundary";
+            case "seqcontrol","umlcontrol" -> "SequenceControl"; case "seqentity","umlentity" -> "SequenceEntity";
+            case "seqqueue" -> "SequenceQueue"; case "seqcollections" -> "SequenceCollections";
+            case "seqdatabase","cylinder","cylinder3" -> "SequenceDatabase"; default -> "Lifeline";
         }, "sequence");
         if (shape.equals("umldestroy")) return new Type("SequenceLifetime", "sequence");
         if (parent != null && parent.kind().equals("InteractionFrame") && (shape.equals("line") || style.containsKey("line")))
@@ -438,7 +439,9 @@ final class DrawioImport {
         var horizontal = member(attributes.get("align"), "left", "center", "right");
         var vertical = member(attributes.get("verticalAlign"), "top", "middle", "bottom");
         var bold = attributes.containsKey("fontStyle") ? ((int) number(attributes.get("fontStyle")) & 1) != 0 : null;
-        return new Workbench.Style(fill, ink, null, size, horizontal, vertical, bold);
+        var font=attributes.get("fontFamily");
+        if(font!=null && (font.length()>128 || font.chars().anyMatch(Character::isISOControl))) font=null;
+        return new Workbench.Style(fill, ink, font, size, horizontal, vertical, bold);
     }
 
     private String member(String value, String... options) {
@@ -467,7 +470,7 @@ final class DrawioImport {
         int flags=(int)number(style.getOrDefault("fontStyle","0"));
         var orientation="0".equals(horizontal)?"vertical":"1".equals(horizontal)?"horizontal":null;
         var appearance=appearance(style);
-        var format=new Workbench.TextFormat(null,appearance.size(),appearance.bold(),(flags&2)!=0,appearance.ink(),
+        var format=new Workbench.TextFormat(appearance.font(),appearance.size(),appearance.bold(),(flags&2)!=0,appearance.ink(),
             color(style.get("labelBackgroundColor")),null,(flags&4)!=0,(flags&8)!=0,orientation,null);
         var line=new Workbench.LineStyle(color(style.get("strokeColor")),style.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(style.get("strokeWidth")))):null,
             "1".equals(style.get("dashed"))?"dashed":null,

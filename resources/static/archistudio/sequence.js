@@ -12,7 +12,7 @@ const uid=()=>crypto.randomUUID();
 const escapeLine=s=>String(s??'').replace(/\r?\n/g,'\\n');
 const rawName=s=>s.replace(/\\n/g,'\n');
 const numeric=(s,fallback)=>Number.isFinite(parseFloat(s))?parseFloat(s):fallback;
-const statementFor=k=>Object.keys(participants).find(key=>participants[key]===k)??'participant';
+const statementFor=k=>k==='SequenceQueue'?'icon':k==='SequenceCollections'?'materialdesignicons':Object.keys(participants).find(key=>participants[key]===k)??'participant';
 const arrows={SynchronousMessage:'->',AsynchronousMessage:'->>',ReturnMessage:'-->',CreateMessage:'->*',DestroyMessage:'->'};
 const plain=s=>rawName(s).replace(/<\/?(?:color|size|align|position|wordwrap|link)(?::[^>]+)?>/gi,'').replace(/(?<!\\)(\*\*|\/\/|\+\+|--|"")/g,'').replace(/\\([+*/"-])/g,'$1');
 const colorNames={black:'000000',white:'ffffff',red:'ff0000',blue:'0000ff',green:'008000',lightgreen:'90ee90',lightblue:'add8e6',orange:'ffa500',yellow:'ffff00',salmon:'fa8072',pink:'ffc0cb',grey:'808080',gray:'808080',violet:'ee82ee'};
@@ -88,9 +88,10 @@ export function readSequence(source,fallback='Sequence diagram'){
       const m=decl.match(/^(?:"((?:\\.|[^"])*)"|(.+?))(?:\s+as\s+([^\s#;]+))?((?:\s*[#;].*)?)$/i);
       if(!m)throw new Error(t('sequence.unsupported.line',line+1));
       const raw=(m[1]??m[2]).trim(),alias=m[3]??raw;
-      const p=person(alias,participants[token],plain(raw),true,{statement:token,icon:extra});
-      Object.assign(meta(p),{line:String(line),alias,statement:token,icon:extra,rich:raw,baseName:plain(raw),baseKind:participants[token]});
-      owned.add(line);p.kind=participants[token];p.name=plain(raw).slice(0,250);if(plain(raw).length>250)p.details.label=plain(raw);
+      const kind=token==='icon'&&extra==='queue'?'SequenceQueue':token==='materialdesignicons'&&extra.toLowerCase()==='f0639'?'SequenceCollections':participants[token];
+      const p=person(alias,kind,plain(raw),true,{statement:token,icon:extra});
+      Object.assign(meta(p),{line:String(line),alias,statement:token,icon:extra,rich:raw,baseName:plain(raw),baseKind:kind});
+      owned.add(line);p.kind=kind;p.name=plain(raw).slice(0,250);if(plain(raw).length>250)p.details.label=plain(raw);
       styled(p,'participant',m[4],raw);continue;
     }
     if(/^end$/i.test(row)){
@@ -165,7 +166,7 @@ export function readSequence(source,fallback='Sequence diagram'){
     const data={line:String(line),op:msg.op,statement:'message',rich:msg.body,baseName:messageName,baseKind:kind,from:meta(from).alias,to:meta(to).alias,reverse:String(msg.reverse),lag:String(msg.lag),mark:msg.mark,baseY:String(tick),baseOffset:String(offset)};
     if(number!=null)data.number=String(number++);
     const l={id,source:from.id,target:to.id,kind,name:messageName,documentation:'',externalId:id,nested:false,details:{sequence:data},route:{points:[],messageOffset:offset,free:true}};
-    styled(l,'message',msg.op,msg.body);links.push(l);owned.add(line);lastY=tick;
+    styled(l,'message',msg.op.replace(/x$/i,''),msg.body);links.push(l);owned.add(line);lastY=tick;
     if(auto||msg.mark==='+')activation(auto&&kind==='ReturnMessage'?meta(from).alias:meta(to).alias,kind!=='ReturnMessage',false);
     step(linear?Math.max(20,Math.abs(from.x-to.x)*.16):spacing);
   }
@@ -230,10 +231,11 @@ export function sequenceText(sheet){
     if(p.kind==='SequenceGate')continue;
     if(hasSource && m.line==null && m.alias===alias && m.baseName===name && p.kind===m.baseKind)continue;
     const token=m.statement && p.kind===m.baseKind?m.statement:statementFor(p.kind);
-    let value=token+' '+(p.kind==='SequenceIcon'?(m.icon||'server')+' ':'')+'"'+escapeLine(name).replaceAll('"','\\"')+'" as '+alias;
+    const glyph=p.kind==='SequenceQueue'?'queue':p.kind==='SequenceCollections'?'F0639':p.kind==='SequenceIcon'?m.icon||'server':'';
+    let value=token+' '+(glyph?glyph+' ':'')+'"'+escapeLine(name).replaceAll('"','\\"')+'" as '+alias;
     if(lineFor(m)!=null && name!==m.baseName && p.kind===m.baseKind && alias===m.alias && m.rich){
       const original=rows[m.line],at=original.indexOf(m.rich,token.length);
-      if(at>=0)value=original.slice(0,at)+escapeLine(name).replaceAll('"','\\"')+original.slice(at+m.rich.length);
+      if(at>=0 && /\s+as\s+/i.test(original))value=original.slice(0,at)+escapeLine(name).replaceAll('"','\\"')+original.slice(at+m.rich.length);
     }
     if(lineFor(m)!=null)put(m.line,name===m.baseName&&p.kind===m.baseKind&&alias===m.alias?null:value,-Infinity);
     else add.push({place:hasSource?(times[0]?.line??rows.length):0,value,y:-1e9,rank:0});
