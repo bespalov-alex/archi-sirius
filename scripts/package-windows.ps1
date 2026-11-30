@@ -1,4 +1,4 @@
-param([ValidateSet("launcher","postgres","archive")][string]$Stage, [Parameter(Mandatory)][string]$Server, [Parameter(Mandatory)][string]$Output)
+param([ValidateSet("launcher","redist","archive")][string]$Stage, [Parameter(Mandatory)][string]$Output)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $build = Join-Path $env:RUNNER_TEMP 'win-build'
@@ -12,13 +12,8 @@ if ($Stage -eq "launcher") {
     return
 }
 $app = "$build/Archi Sirius"
-if ($Stage -eq "postgres") {
-    New-Item -ItemType Directory "$app/postgres","$app/server" | Out-Null
-    Move-Item "$Server/BOOT-INF" "$app/server"
+if ($Stage -eq "redist") {
     Copy-Item THIRD_PARTY.md $app
-    if ((Get-FileHash "$env:RUNNER_TEMP/pg.jar").Hash -ne '98040fae18dd9633ff95932125b0cecf0a45a1a9312e216e2a33ad03a31d4251') { throw 'PostgreSQL checksum mismatch' }
-    tar -xf "$env:RUNNER_TEMP/pg.jar" -C $build postgres-windows-x86_64.txz
-    tar -xf "$build/postgres-windows-x86_64.txz" -C "$app/postgres"
     # Ship the MSVC runtime alongside PostgreSQL on machines without the redistributable installer.
     $crt = Get-Item "${env:ProgramFiles}/Microsoft Visual Studio/2022/*/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" | Sort-Object FullName -Descending | Select-Object -First 1
     if (!$crt) { throw 'Visual C++ runtime missing' }

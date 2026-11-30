@@ -67,16 +67,21 @@ jobs:
           node authoring/interface-test.mjs http://127.0.0.1:8080
           node authoring/exchange-test.mjs http://127.0.0.1:8080
           node authoring/sequence-test.mjs http://127.0.0.1:8080
-      - name: Fetch pinned Windows PostgreSQL distribution
+      - name: Prepare Windows server and pinned PostgreSQL binaries
         if: inputs.windows
         run: |
           pkg=embedded-postgres-binaries-windows-amd64
           curl -fsSL --retry 3 --max-time 120 "https://repo.maven.apache.org/maven2/io/zonky/test/postgres/$pkg/17.11.0/$pkg-17.11.0.jar" -o "$RUNNER_TEMP/pg.jar"
+          cd "$RUNNER_TEMP"
+          echo '98040fae18dd9633ff95932125b0cecf0a45a1a9312e216e2a33ad03a31d4251  pg.jar' | sha256sum -c -
+          mkdir postgres
+          unzip -p pg.jar postgres-windows-x86_64.txz | tar -xJ -C postgres
+          zip -q -1 -r windows-input.zip postgres server/BOOT-INF
       - uses: actions/upload-artifact@v4
         if: inputs.windows
         with:
-          name: windows-postgresql-input
-          path: ${{ runner.temp }}/pg.jar
+          name: windows-runtime-input
+          path: ${{ runner.temp }}/windows-input.zip
           retention-days: 1
       - name: Transfer the server
         run: tar -czf "$RUNNER_TEMP/server.tgz" -C "$RUNNER_TEMP" server
@@ -143,23 +148,16 @@ jobs:
           architecture: x64
       - uses: actions/download-artifact@v4
         with:
-          name: compiled-sirius-server
+          name: windows-runtime-input
           path: ${{ runner.temp }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-postgresql-input
-          path: ${{ runner.temp }}
-      - name: Extract tested backend
-        shell: pwsh
-        run: |
-          tar -xzf "$env:RUNNER_TEMP/server.tgz" -C "$env:RUNNER_TEMP"
-          if ($LASTEXITCODE) { throw 'Server extraction failed' }
       - name: Build native launcher and Java runtime
-        run: ./scripts/package-windows.ps1 launcher "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
-      - name: Bundle backend, PostgreSQL and runtime DLLs
-        run: ./scripts/package-windows.ps1 postgres "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
+        run: ./scripts/package-windows.ps1 launcher "$env:RUNNER_TEMP/dist"
+      - name: Extract Windows server payload
+        run: 7z x -y "$env:RUNNER_TEMP/windows-input.zip" "-o$env:RUNNER_TEMP/win-build/Archi Sirius"
+      - name: Add application-local Visual C++ DLLs
+        run: ./scripts/package-windows.ps1 redist "$env:RUNNER_TEMP/dist"
       - name: Create portable ZIP
-        run: ./scripts/package-windows.ps1 archive "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
+        run: ./scripts/package-windows.ps1 archive "$env:RUNNER_TEMP/dist"
       - name: Verify first launch and restart under a standard Windows account
         shell: pwsh
         run: ./scripts/test-windows.ps1 "$env:RUNNER_TEMP/dist/Archi-Sirius-Windows-x64.zip"
