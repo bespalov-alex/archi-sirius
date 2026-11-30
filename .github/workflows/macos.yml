@@ -1,15 +1,25 @@
-name: macOS Apple Silicon
+name: Build desktop applications
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Build macOS for Apple Silicon
+        type: boolean
+        default: true
+      windows:
+        description: Build portable Windows x64
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   backend:
+    if: github.event_name == 'push' || inputs.macos || inputs.windows
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -66,6 +76,7 @@ jobs:
           retention-days: 2
 
   macos-arm64:
+    if: github.event_name == 'push' || inputs.macos
     needs: backend
     runs-on: macos-15
     timeout-minutes: 20
@@ -105,4 +116,35 @@ jobs:
         with:
           name: Archi-Sirius-macOS-arm64
           path: ${{ runner.temp }}/dist/Archi-Sirius-macOS-arm64.zip
+          if-no-files-found: error
+
+  windows-x64:
+    if: github.event_name == 'workflow_dispatch' && inputs.windows
+    needs: backend
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          architecture: x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiled-sirius-server
+          path: ${{ runner.temp }}
+      - name: Package portable Windows application
+        shell: pwsh
+        run: |
+          tar -xzf "$env:RUNNER_TEMP/server.tgz" -C "$env:RUNNER_TEMP"
+          if ($LASTEXITCODE) { throw 'Server extraction failed' }
+          ./scripts/package-windows.ps1 "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
+      - name: Verify first launch and restart under a standard Windows account
+        shell: pwsh
+        run: ./scripts/test-windows.ps1 "$env:RUNNER_TEMP/dist/Archi-Sirius-Windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Archi-Sirius-Windows-x64
+          path: ${{ runner.temp }}/dist/Archi-Sirius-Windows-x64.zip
           if-no-files-found: error

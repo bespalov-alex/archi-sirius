@@ -2,6 +2,12 @@
 
 An architecture and process modeling workbench built on Eclipse Sirius Web 2026.11.0. A view can combine ArchiMate (3.2 or 4 per model), BPMN 2.0, UML sequence diagrams and free Draw.io shapes, with explicit relationships between notations.
 
+## Windows portable (x64)
+
+Extract the GitHub Actions artifact **Archi-Sirius-Windows-x64** and the ZIP inside it. Open **Archi Sirius.exe** from the extracted folder. Java 21 and PostgreSQL 17 are bundled. The launcher runs both under your Windows account and opens the workbench in your default browser. Keep the launcher open while editing. Save your work before dismissing the launcher dialog to stop the server. Projects in the database and logs persist under `%LOCALAPPDATA%\Archi Sirius`. Browser-based folder operations work in Microsoft Edge or Chrome.
+
+To build, open **Actions → Build desktop applications → Run workflow**. Select macOS, Windows, or both. The defaults select macOS only. Pushes to main continue to build macOS.
+
 ## Install on Apple Silicon
 
 Open a successful build in [GitHub Actions](https://github.com/bespalov-alex/archi-sirius/actions/workflows/macos.yml) and download **Archi-Sirius-macOS-arm64**. Extract the downloaded artifact and the enclosed application ZIP, then open **Archi Sirius.app**. It runs on Apple Silicon with macOS 14 or later, uses the system WebKit and includes Java 21 and PostgreSQL. The application is ad hoc signed. macOS may ask you to approve opening it in Privacy & Security.
