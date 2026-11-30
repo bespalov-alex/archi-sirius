@@ -66,7 +66,7 @@ public class Launcher {
            "-o", "-h 127.0.0.1 -p " + db, "-w", "start");
         startedDatabase = true;
         server = start(List.of(home.resolve("runtime/bin/java.exe").toString(), "-Xmx2g", "-cp",
-            home.resolve("server/BOOT-INF/classes") + ";" + home.resolve("server/BOOT-INF/lib/*"),
+            home.resolve("server/BOOT-INF/classes") + ";" + home.resolve("server/BOOT-INF/lib") + "\\*",
             "org.eclipse.sirius.web.SiriusWeb"), Map.of(
             "SERVER_ADDRESS", "127.0.0.1", "SERVER_PORT", String.valueOf(web),
             "SPRING_DATASOURCE_URL", "jdbc:postgresql://127.0.0.1:" + db + "/postgres",
