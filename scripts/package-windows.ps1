@@ -20,7 +20,7 @@ if ($Stage -eq "postgres") {
     tar -xf "$env:RUNNER_TEMP/pg.jar" -C $build postgres-windows-x86_64.txz
     tar -xf "$build/postgres-windows-x86_64.txz" -C "$app/postgres"
     # Ship the MSVC runtime alongside PostgreSQL on machines without the redistributable installer.
-    $crt = Get-Item "${env:ProgramFiles}/Microsoft Visual Studio/2022/*/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
+    $crt = Get-Item "${env:ProgramFiles}/Microsoft Visual Studio/2022/*/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" | Sort-Object FullName -Descending | Select-Object -First 1
     if (!$crt) { throw 'Visual C++ runtime missing' }
     Copy-Item "$($crt.FullName)/*.dll" "$app/postgres/bin"
     return
