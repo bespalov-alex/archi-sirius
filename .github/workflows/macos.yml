@@ -67,6 +67,17 @@ jobs:
           node authoring/interface-test.mjs http://127.0.0.1:8080
           node authoring/exchange-test.mjs http://127.0.0.1:8080
           node authoring/sequence-test.mjs http://127.0.0.1:8080
+      - name: Fetch pinned Windows PostgreSQL distribution
+        if: inputs.windows
+        run: |
+          pkg=embedded-postgres-binaries-windows-amd64
+          curl -fsSL --retry 3 --max-time 120 "https://repo.maven.apache.org/maven2/io/zonky/test/postgres/$pkg/17.11.0/$pkg-17.11.0.jar" -o "$RUNNER_TEMP/pg.jar"
+      - uses: actions/upload-artifact@v4
+        if: inputs.windows
+        with:
+          name: windows-postgresql-input
+          path: ${{ runner.temp }}/pg.jar
+          retention-days: 1
       - name: Transfer the server
         run: tar -czf "$RUNNER_TEMP/server.tgz" -C "$RUNNER_TEMP" server
       - uses: actions/upload-artifact@v4
@@ -134,12 +145,21 @@ jobs:
         with:
           name: compiled-sirius-server
           path: ${{ runner.temp }}
-      - name: Package portable Windows application
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-postgresql-input
+          path: ${{ runner.temp }}
+      - name: Extract tested backend
         shell: pwsh
         run: |
           tar -xzf "$env:RUNNER_TEMP/server.tgz" -C "$env:RUNNER_TEMP"
           if ($LASTEXITCODE) { throw 'Server extraction failed' }
-          ./scripts/package-windows.ps1 "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
+      - name: Build native launcher and Java runtime
+        run: ./scripts/package-windows.ps1 launcher "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
+      - name: Bundle backend, PostgreSQL and runtime DLLs
+        run: ./scripts/package-windows.ps1 postgres "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
+      - name: Create portable ZIP
+        run: ./scripts/package-windows.ps1 archive "$env:RUNNER_TEMP/server" "$env:RUNNER_TEMP/dist"
       - name: Verify first launch and restart under a standard Windows account
         shell: pwsh
         run: ./scripts/test-windows.ps1 "$env:RUNNER_TEMP/dist/Archi-Sirius-Windows-x64.zip"
