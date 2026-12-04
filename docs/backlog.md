@@ -1,5 +1,22 @@
 # Project tree and editor changes
 
+## Planned — movable labels on diagram occurrences
+
+- Drag a connector label in two dimensions and show its owning route while selected. Store its fractional distance along the route and canvas-unit offset on this occurrence. Dragging the label preserves endpoints, bends and sequence message time. Moving both endpoints translates the label once.
+- Offer external BPMN event, gateway and data labels above, below, left or right with a manual offset. Tasks and subprocesses keep internal names by default and can switch to an external label. Retain pool and lane headers.
+- Allow width adjustment, multiline wrapping, keyboard movement and Alt/Option fine positioning. Default to automatic placement, prefer nearby clear positions, and preserve manual placement until reset. Reset only the position. Support undo/redo for each gesture. Preserve the Label/Name fallback, existing slider values and independent placement in each view.
+- Deliver manual editing, native persistence and export rendering first, exchange mappings next, then automatic overlap avoidance.
+
+**Required verification at implementation**
+
+| Coverage | Acceptance check |
+|---|---|
+| ArchiMate 3.2 and 4, BPMN, Sequence, Primitives and mixed-notation views | Test straight, bent, parallel and self-connectors where applicable, including cross-notation links. Drag a label along and away from its route, resize the endpoints and move both together. Check that routes and message order are preserved. |
+| BPMN shapes and branches | Place a gateway question above the diamond and separate its two outgoing answers. Check events, data symbols, internal and external task names, long Russian labels and explicit line breaks. |
+| Project folder, archive, model file and database | Save and reopen or export and reimport two views of the same objects with different label positions. Verify widths, offsets and mode. Check pre-feature projects, undo/redo and position reset. |
+| Diagram interchange | For every supported import/export pair, test incoming fixtures and export/reimport. Check draw.io label geometry in diagrams.net, native Archi and Open Group exports against supported placement fields, and SequenceDiagram.org text for message names and order. When BPMN XML exchange is available, verify external BPMNLabel bounds in bpmn.io and separately test task labels. Record format-specific losses where the target cannot express placement. |
+| PNG, clipboard and document figures | Check that fit-to-window and output bounds include displaced labels and that exported line breaks match the canvas. |
+
 ## Pending — preserve straight connectors during move and resize
 
 When a connector is a single straight segment before a move or resize, keep it straight whenever its endpoints still admit a direct route under the active routing mode. In particular, facing edges can share a horizontal or vertical attachment coordinate even when the element centres are offset. Preserve explicit attachment choices and respect actual obstacles when obstacle avoidance is enabled.

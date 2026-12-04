@@ -1,6 +1,10 @@
 import {svg} from './notation.js';
 
 const paths = {
+  'line-default':'M8 4 4 8l4 4M4 8h10a6 6 0 0 1 0 12H9',
+  'line-solid':'M2 12h20',
+  'line-dashed':'M2 12h4m4 0h4m4 0h4',
+  'line-dotted':'M2 12h.1m4.9 0h.1m4.9 0h.1m4.9 0h.1m4.9 0h.1',
   horizontal:'M3 16V7h7v9m-7-4h7m3 0h8m-3-3 3 3-3 3',
   track:'M12 2v4m0 12v4M2 12h4m12 0h4M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-5 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   add:'M12 5v14M5 12h14', close:'m6 6 12 12M18 6 6 18', collapse:'m6 15 6-6 6 6', expand:'m6 9 6 6 6-6',

@@ -2120,11 +2120,12 @@ function renderInspector() {
     const width=input('line-width',line.width??2,'number');Object.assign(width,{min:'0.5',max:'12',step:'any',required:true});
     width.oninput=()=>{if(width.checkValidity())setLine('width',width.valueAsNumber)};
     const pattern=html('div',null,{class:'symbol-toggle line-pattern',role:'group','aria-label':t('line.style')});
-    for(const [key,label] of [['','Default'],['solid',t('solid')],['dashed',t('dashed')],['dotted',t('dotted')]]){
-      pattern.append(button(displayLabel(label),()=>{
+    for(const key of ['', 'solid', 'dashed', 'dotted']){
+      const control=button(null,()=>{
         setLine('pattern',key||null);
         for(const option of pattern.children)option.setAttribute('aria-pressed',String(option.dataset.pattern===key));
-      },{'data-pattern':key,'aria-pressed':String(selectedLinks.every(l=>(l.details?.line?.pattern??'')===key))}));
+      },{'data-pattern':key,'aria-pressed':String(selectedLinks.every(l=>(l.details?.line?.pattern??'')===key))});
+      pattern.append(iconControl(control,'line-'+(key||'default'),t(key||'default')));
     }
     looks.append(colorField('line.color',line.color,'#4c6481',v=>setLine('color',v)));
     const pos=input('position',Math.round((link.details?.text?.position??.5)*100),'range');

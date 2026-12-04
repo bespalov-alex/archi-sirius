@@ -54,7 +54,18 @@ try {
     await locator.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
     await locator.click();
   }
-  await reveal(row);await command('copy');
+  await reveal(row);
+  const patterns=page.locator('#visual-properties .line-pattern button');
+  assert.equal(await patterns.locator('svg[aria-hidden=true]').count(),4);
+  for(const key of ['solid','dashed','dotted','']){
+    const option=patterns.and(page.locator('[data-pattern="'+key+'"]'));
+    assert.equal(await option.textContent(),'');
+    assert(await option.getAttribute('aria-label'));
+    assert.equal(await option.getAttribute('title'),await option.getAttribute('aria-label'));
+    await option.click();
+    assert.equal(await option.getAttribute('aria-pressed'),'true');
+  }
+  await command('copy');
   await reveal(tree.locator('[data-view="'+b.id+'"]').first());await command('paste');
   const graph=page.locator('#diagram');await graph.locator('[data-link]').first().waitFor();
   assert.equal(await graph.locator('[data-node]').count(),2);
