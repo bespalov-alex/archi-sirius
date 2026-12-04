@@ -1,5 +1,11 @@
 # Project tree and editor changes
 
+## Pending — draw.io BPMN interchange
+
+- **Task types.** The reported diagram `639П.drawio` contains two service tasks and six user tasks. All eight use `shape=mxgraph.bpmn.task` with `taskMarker=service` or `taskMarker=user`. The importer currently checks the `mxgraph.bpmn.task2` stencil. Recognize both stencils, preserve the task subtype, and export a standard editable draw.io BPMN task with the corresponding marker. Verify all eight types and their icons after import and after export/reimport, including reimport without Archi Sirius private attributes.
+- **Annotations and label backgrounds.** Map an explicit BPMN text annotation to BPMN Text Annotation and export it as an editable BPMN annotation. Preserve multiline text and any attached association. Keep ordinary event, gateway and connector labels attached to their original objects. Treat draw.io's default white label background as an unset appearance override; preserve deliberate non-default label backgrounds and the actual fill of the owning shape.
+- **Acceptance.** Use the reported file for task counts and white label backgrounds on events and gateways. Add a separate small fixture with a BPMN annotation, a plain text object, an attached label and an explicitly coloured background. Check the exported drawing in diagrams.net and reimport it to verify type, marker, association endpoints, text and background independently.
+
 ## 0.14 implementation and acceptance criteria
 
 1. **Preserve the model’s view list.** Importing a model, loading a project from a file or database, and subsequent model or project operations must never generate, save or open an implicit overview containing every model element. Keep unplaced elements and relationships available in Project Tree. Preserve views supplied by the source and their membership, including an intentionally authored overview.
