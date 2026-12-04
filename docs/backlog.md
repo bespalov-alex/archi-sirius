@@ -1,5 +1,11 @@
 # Project tree and editor changes
 
+## Pending — moving elements within a container
+
+Compare the immediate parent occurrence at drag start with the destination parent at drop. Moving a child within the same Grouping or other container updates its position and preserves its relationships without opening **Nest Elements**. Passing over another container during the drag has no effect on nesting.
+
+Check a move within a nested Grouping, a move into a sibling Grouping, and a move from the outer Grouping into an inner one. For a drop into a different container, apply the existing nesting rules once, including reuse of an existing qualifying relationship.
+
 ## Pending — draw.io BPMN interchange
 
 - **Task types.** The reported diagram `639П.drawio` contains two service tasks and six user tasks. All eight use `shape=mxgraph.bpmn.task` with `taskMarker=service` or `taskMarker=user`. The importer currently checks the `mxgraph.bpmn.task2` stencil. Recognize both stencils, preserve the task subtype, and export a standard editable draw.io BPMN task with the corresponding marker. Verify all eight types and their icons after import and after export/reimport, including reimport without Archi Sirius private attributes.
