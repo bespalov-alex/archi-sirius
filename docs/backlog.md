@@ -6,6 +6,12 @@ Compare the immediate parent occurrence at drag start with the destination paren
 
 Check a move within a nested Grouping, a move into a sibling Grouping, and a move from the outer Grouping into an inner one. For a drop into a different container, apply the existing nesting rules once, including reuse of an existing qualifying relationship.
 
+## Pending — visual nesting of notes in application components
+
+In a view with Grouping → Grouping → Application Component, place a Note from Primitives onto the component, then repeat by dragging an existing Note. The component occurrence should become the note's immediate parent in both cases. The current nesting eligibility check accepts the surrounding groups but excludes the Note/Application Component pair.
+
+Verify that the note follows the component when moved, that repositioning the note within it requires no relationship prompt, and that its text and parent survive saving and reopening the project. This is visual containment on the view and requires no model relationship.
+
 ## Pending — draw.io BPMN interchange
 
 - **Task types.** The reported diagram `639П.drawio` contains two service tasks and six user tasks. All eight use `shape=mxgraph.bpmn.task` with `taskMarker=service` or `taskMarker=user`. The importer currently checks the `mxgraph.bpmn.task2` stencil. Recognize both stencils, preserve the task subtype, and export a standard editable draw.io BPMN task with the corresponding marker. Verify all eight types and their icons after import and after export/reimport, including reimport without Archi Sirius private attributes.
