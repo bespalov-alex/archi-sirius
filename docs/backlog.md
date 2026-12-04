@@ -1,5 +1,11 @@
 # Project tree and editor changes
 
+## Pending — preserve straight connectors during move and resize
+
+When a connector is a single straight segment before a move or resize, keep it straight whenever its endpoints still admit a direct route under the active routing mode. In particular, facing edges can share a horizontal or vertical attachment coordinate even when the element centres are offset. Preserve explicit attachment choices and respect actual obstacles when obstacle avoidance is enabled.
+
+Check two side-by-side elements joined by a horizontal line and two stacked elements joined by a vertical line. Move either element closer or farther away, then resize it asymmetrically while the facing edges still overlap. Verify that the displayed route remains a single segment throughout the gesture and after release, with no new stored bend points after saving and reopening the view.
+
 ## Pending — moving elements within a container
 
 Compare the immediate parent occurrence at drag start with the destination parent at drop. Moving a child within the same Grouping or other container updates its position and preserves its relationships without opening **Nest Elements**. Passing over another container during the drag has no effect on nesting.
