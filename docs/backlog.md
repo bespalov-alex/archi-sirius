@@ -12,6 +12,12 @@ Compare the immediate parent occurrence at drag start with the destination paren
 
 Check a move within a nested Grouping, a move into a sibling Grouping, and a move from the outer Grouping into an inner one. For a drop into a different container, apply the existing nesting rules once, including reuse of an existing qualifying relationship.
 
+### Group drop with only some elements inside the destination
+
+Evaluate each selected element at its final position using the same containment rule as a single-element drop. The pointer location and the selection's combined bounding box cannot establish containment for the whole selection. Move all selected elements by the drag offset. Offer nesting relationships only for elements entering the destination. For elements outside it or already parented to it, skip the relationship prompt and preserve their existing relationships.
+
+Acceptance check: drag three selected elements so that two enter a Grouping and the third ends outside. Only the first two appear in the nesting dialog and can acquire relationships with the Grouping. The third moves with the selection and retains its parent in this scenario. Repeat with every element outside the destination and verify that no nesting dialog opens.
+
 ## Pending — visual nesting of notes in application components
 
 In a view with Grouping → Grouping → Application Component, place a Note from Primitives onto the component, then repeat by dragging an existing Note. The component occurrence should become the note's immediate parent in both cases. The current nesting eligibility check accepts the surrounding groups but excludes the Note/Application Component pair.
