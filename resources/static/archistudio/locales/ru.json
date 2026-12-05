@@ -1,4 +1,13 @@
 {
+  "label.placement": "Расположение подписи",
+  "label.reset.position": "Сбросить положение подписи",
+  "label.wrap.width": "Ширина подписи",
+  "label.side.auto": "Автоматически",
+  "label.side.internal": "Внутри",
+  "label.side.top": "Сверху",
+  "label.side.bottom": "Снизу",
+  "label.side.left": "Слева",
+  "label.side.right": "Справа",
   "organization": "Организация",
   "create": "Создать",
   "system.record": "Карточка системы",

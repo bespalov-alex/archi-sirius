@@ -1,3 +1,11 @@
+# Archi Sirius 0.16.0
+
+Connector labels can be dragged away from their routes in all notations. BPMN events, gateways and data symbols have external label positions. Activities can use an internal or external label. Each occurrence stores its own wrap width and offset. [Editing and interchange](workbench.md#moving-a-label)
+
+Moving a selection evaluates nesting for each element at its destination. Repositioning a child inside its parent preserves its relationships. Notes can nest visually in application components at any depth. Facing ports stay aligned on direct horizontal and vertical routes when their outlines overlap and the route is clear.
+
+The draw.io importer recognizes user and service tasks from both BPMN task stencils, BPMN text annotations and default white label backgrounds. The exporter writes editable task markers and annotation shapes.
+
 # Archi Sirius 0.15.0
 
 Edit sequence diagrams as source or as diagram objects, exchange editable UML cells with draw.io, and copy a view as PNG. The five Library projects have Russian names and content, with distinct scenarios in the mining, marketplace and weather views. [Sequence language coverage and limitations](sequence-compatibility.md)

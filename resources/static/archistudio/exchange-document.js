@@ -251,6 +251,17 @@ export function archiDocument(sheets){
       const a=e.getAttribute('source'),b=e.getAttribute('target'),rel=e.getAttribute('relationshipRef');
       const n=make('sourceConnection',id(e),rel?'Connection':'DiagramModelConnection');
       n.setAttribute('source',a);n.setAttribute('target',b);if(rel)n.setAttribute('archimateRelationship',rel);
+      const item=sheet.links.find(item=>(item.details?.exchange?.id||'occ-'+item.id)===id(e));
+      const format=item?.details?.text;
+      if(item){
+        for(const f of direct(n,'feature'))if(['archiSiriusLabel','labelExpression'].includes(f.getAttribute('name')))f.remove();
+        const feature=(key,value)=>{const f=doc.createElement('feature');f.setAttribute('name',key);f.setAttribute('value',value);n.append(f)};
+        if(item.details?.label)feature('labelExpression',item.details.label);
+        if(format?.position!=null || format?.placement){
+          n.setAttribute('textPosition',String(Math.round(2*(format.position??.5))));
+          feature('archiSiriusLabel',JSON.stringify(format));
+        }else n.removeAttribute('textPosition');
+      }
       for(const c of direct(n,'bendpoint'))c.remove();
       const start=bounds.get(a),end=bounds.get(b);
       if(start&&end)for(const p of direct(e,'bendpoint')){

@@ -1,4 +1,13 @@
 {
+  "label.placement": "Label placement",
+  "label.reset.position": "Reset label position",
+  "label.wrap.width": "Label width",
+  "label.side.auto": "Automatic",
+  "label.side.internal": "Inside",
+  "label.side.top": "Above",
+  "label.side.bottom": "Below",
+  "label.side.left": "Left",
+  "label.side.right": "Right",
   "organization": "Organization",
   "create": "Create",
   "system.record": "System record",

@@ -68,7 +68,12 @@ public class Workbench implements IEditingContextEventHandler {
     }
     record Property(String key, String value) {}
     record ToolType(String kind, String family) {}
-    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike, String orientation, String horizontal) {}
+    record LabelPlacement(Double dx, Double dy, Double width, String side) {}
+    record TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike, String orientation, String horizontal, LabelPlacement placement) {
+        TextFormat(String font, Integer size, Boolean bold, Boolean italic, String ink, String background, Double position, Boolean underline, Boolean strike, String orientation, String horizontal) {
+            this(font,size,bold,italic,ink,background,position,underline,strike,orientation,horizontal,null);
+        }
+    }
     record LineStyle(String color, Double width, String pattern, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Double opacity) {
         LineStyle(String color, Double width, String pattern) { this(color, width, pattern, null); }
     }
@@ -614,6 +619,13 @@ public class Workbench implements IEditingContextEventHandler {
         var text = details.text();
         if (text != null) {
             require(text.orientation() == null || Set.of("horizontal","vertical").contains(text.orientation()), Messages.get("invalid.text.orientation"));
+            var placement=text.placement();
+            if (placement != null) {
+                require(placement.side()==null || Set.of("auto","internal","top","bottom","left","right").contains(placement.side()), Messages.get("invalid.label.position"));
+                for (var offset : new Double[] {placement.dx(), placement.dy()})
+                    require(offset==null || Double.isFinite(offset), Messages.get("invalid.label.position"));
+                require(placement.width()==null || placement.width()>=16 && placement.width()<=4096, Messages.get("invalid.label.position"));
+            }
             validateStyle(new Style(text.background(), text.ink(), text.font(), text.size(), text.horizontal(), null, text.bold()));
             require(text.position() == null || text.position() >= 0 && text.position() <= 1, Messages.get("invalid.label.position"));
         }

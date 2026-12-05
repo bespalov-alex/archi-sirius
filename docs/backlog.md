@@ -1,6 +1,6 @@
 # Project tree and editor changes
 
-## Planned — movable labels on diagram occurrences
+## 0.16 — movable labels on diagram occurrences
 
 - Drag a connector label in two dimensions and show its owning route while selected. Store its fractional distance along the route and canvas-unit offset on this occurrence. Dragging the label preserves endpoints, bends and sequence message time. Moving both endpoints translates the label once.
 - Offer external BPMN event, gateway and data labels above, below, left or right with a manual offset. Tasks and subprocesses keep internal names by default and can switch to an external label. Retain pool and lane headers.
@@ -17,13 +17,13 @@
 | Diagram interchange | For every supported import/export pair, test incoming fixtures and export/reimport. Check draw.io label geometry in diagrams.net, native Archi and Open Group exports against supported placement fields, and SequenceDiagram.org text for message names and order. When BPMN XML exchange is available, verify external BPMNLabel bounds in bpmn.io and separately test task labels. Record format-specific losses where the target cannot express placement. |
 | PNG, clipboard and document figures | Check that fit-to-window and output bounds include displaced labels and that exported line breaks match the canvas. |
 
-## Pending — preserve straight connectors during move and resize
+## 0.16 — preserve straight connectors during move and resize
 
 When a connector is a single straight segment before a move or resize, keep it straight whenever its endpoints still admit a direct route under the active routing mode. In particular, facing edges can share a horizontal or vertical attachment coordinate even when the element centres are offset. Preserve explicit attachment choices and respect actual obstacles when obstacle avoidance is enabled.
 
 Check two side-by-side elements joined by a horizontal line and two stacked elements joined by a vertical line. Move either element closer or farther away, then resize it asymmetrically while the facing edges still overlap. Verify that the displayed route remains a single segment throughout the gesture and after release, with no new stored bend points after saving and reopening the view.
 
-## Pending — moving elements within a container
+## 0.16 — moving elements within a container
 
 Compare the immediate parent occurrence at drag start with the destination parent at drop. Moving a child within the same Grouping or other container updates its position and preserves its relationships without opening **Nest Elements**. Passing over another container during the drag has no effect on nesting.
 
@@ -35,13 +35,13 @@ Evaluate each selected element at its final position using the same containment 
 
 Acceptance check: drag three selected elements so that two enter a Grouping and the third ends outside. Only the first two appear in the nesting dialog and can acquire relationships with the Grouping. The third moves with the selection and retains its parent in this scenario. Repeat with every element outside the destination and verify that no nesting dialog opens.
 
-## Pending — visual nesting of notes in application components
+## 0.16 — visual nesting of notes in application components
 
 In a view with Grouping → Grouping → Application Component, place a Note from Primitives onto the component, then repeat by dragging an existing Note. The component occurrence should become the note's immediate parent in both cases. The current nesting eligibility check accepts the surrounding groups but excludes the Note/Application Component pair.
 
 Verify that the note follows the component when moved, that repositioning the note within it requires no relationship prompt, and that its text and parent survive saving and reopening the project. This is visual containment on the view and requires no model relationship.
 
-## Pending — draw.io BPMN interchange
+## 0.16 — draw.io BPMN interchange
 
 - **Task types.** The reported diagram `639П.drawio` contains two service tasks and six user tasks. All eight use `shape=mxgraph.bpmn.task` with `taskMarker=service` or `taskMarker=user`. The importer currently checks the `mxgraph.bpmn.task2` stencil. Recognize both stencils, preserve the task subtype, and export a standard editable draw.io BPMN task with the corresponding marker. Verify all eight types and their icons after import and after export/reimport, including reimport without Archi Sirius private attributes.
 - **Annotations and label backgrounds.** Map an explicit BPMN text annotation to BPMN Text Annotation and export it as an editable BPMN annotation. Preserve multiline text and any attached association. Keep ordinary event, gateway and connector labels attached to their original objects. Treat draw.io's default white label background as an unset appearance override; preserve deliberate non-default label backgrounds and the actual fill of the owning shape.

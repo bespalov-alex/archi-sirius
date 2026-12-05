@@ -84,9 +84,13 @@ final class ArchiImport {
                 var link = addLink(sheet, entry.definition(), source, target);
                 var label = children(edge, "feature").stream().filter(f -> "labelExpression".equals(f.getAttribute("name")))
                     .map(f -> f.getAttribute("value")).findFirst().orElse("");
-                if (!label.isEmpty()) {
+                var geometry=children(edge,"feature").stream().filter(f->"archiSiriusLabel".equals(f.getAttribute("name"))).findFirst();
+                if (!label.isEmpty() || geometry.isPresent() || edge.hasAttribute("textPosition")) {
+                    Double position=switch(edge.getAttribute("textPosition")){case "0"->0.0;case "1"->0.5;case "2"->1.0;default->null;};
+                    var format=geometry.isPresent()?JSON.readValue(geometry.get().getAttribute("value"),Workbench.TextFormat.class)
+                        : new Workbench.TextFormat(null,null,null,null,null,null,position,null,null,null,null);
                     var props = children(entry.definition(),"property").stream().map(p -> new Workbench.Property(p.getAttribute("key"),p.getAttribute("value"))).toList();
-                    Model.set(link,"details",JSON.writeValueAsString(new Workbench.Details(label,props,folderPath(entry.definition()),null)));
+                    Model.set(link,"details",JSON.writeValueAsString(new Workbench.Details(label.isEmpty()?null:label,props,folderPath(entry.definition()),null,format,null,null,null)));
                 }
                 outline(link, edge);
                 endpoints.put(edge.getAttribute("id"), link);

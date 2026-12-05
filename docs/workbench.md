@@ -159,3 +159,17 @@ Select a view in Projects or click its background. In **Appearance**, enable **S
 ### Sequence source and clipboard
 
 Open a sequence view and choose **Edit sequence source…** from Edit or the canvas context menu. The view stores the script alongside editable participants, fragments and messages. The Library contains Russian-language example projects. Project titles identify their notations. Right-click the view in Projects or its canvas and choose **Copy view as PNG** to paste an image into a document. [Sequence text and draw.io exchange](sequence-compatibility.md)
+
+### Moving a label
+
+Drag the text of a connector to place it on either side of the line. Click the text and use the arrow keys to adjust its position by one grid step. Hold Alt/Option while dragging or pressing an arrow for one-unit adjustments. The same gestures work on external BPMN labels. The message time, endpoints and bends stay fixed.
+
+In **Appearance**, set **Label width** to wrap long names. Events, gateways and data references start with external labels. Choose a side explicitly or leave placement automatic. Activities start with their name inside and offer the same external positions. Pools and lanes retain their headers. **Reset label position** restores automatic placement and keeps the wrap width. Each view stores its own choice.
+
+| Format | Label placement |
+|---|---|
+| Project folder, project archive, model file and database | Each occurrence retains its position, side and wrap width. |
+| draw.io | Uses native edge-relative coordinates, offsets and label styles. An optional Archi Sirius attribute retains placement preferences on reimport. |
+| Native Archi | Maps connector positions to source, middle or target in Archi. A feature on the connection retains finer placement for return to Archi Sirius. |
+| Open Group ArchiMate XML and SequenceDiagram.org | Exchange label or message text. These formats do not define canvas offsets for a connection caption. |
+| PNG, clipboard PNG and document figures | Render the visible positions. The image bounds include displaced text. |

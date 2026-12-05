@@ -67,3 +67,20 @@ test('drags the vertical segment of a sequence self-message independently of mes
   const moved = linkGeometry({...link,route},from,from,'smart').points;
   assert.deepEqual(moved,layout.points.map((point,index)=>index===1 || index===2 ? p(point.x+16,point.y) : point));
 });
+
+test('automatic facing ports remain aligned through moves and asymmetric resizes', () => {
+  const a={id:'a',x:0,y:0,width:96,height:80};
+  for(const mode of ['orthogonal','smart','smooth']){
+    for(const b of [{id:'b',x:180,y:16,width:112,height:48},{id:'b',x:16,y:176,width:56,height:88}]){
+      const geometry=linkGeometry({},a,b,mode);
+      assert.equal(geometry.points.length,2);
+      const [start,end]=geometry.points;
+      assert(b.x>100?start.y===end.y:start.x===end.x);
+    }
+  }
+  const b={...a,id:'b',x:240,y:8};
+  const blocker={...a,id:'block',x:130,y:10,width:48,height:80};
+  assert(linkGeometry({},a,b,'smooth',0,0,[a,b,blocker]).points.length>2);
+  const route={source:{side:'right',ratio:.2,free:true},target:{side:'left',ratio:.75,free:true},points:[]};
+  assert(linkGeometry({route},a,b,'orthogonal').points.length>2);
+});

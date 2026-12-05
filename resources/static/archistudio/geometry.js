@@ -143,6 +143,34 @@ export function timeBase(from, to) {
   return Math.max(from.y + (from.kind === 'Activation' ? 4 : 48), to.y + (to.kind === 'Activation' ? 4 : 48));
 }
 
+// Use the overlap of facing outlines rather than introducing elbows between their centres.
+function alignedPorts(from,to,route,anchors,offset,mode,obstacles) {
+  const side=anchors.source.side, normal=sideNormal[side], other=sideNormal[anchors.target.side];
+  if (normal.x+other.x || normal.y+other.y) return null;
+  const along=normal.x?'y':'x', across=normal.x?'x':'y';
+  const [a,aw]=portAxis(from,side), [b,bw]=portAxis(to,anchors.target.side);
+  const low=Math.max(a,b), high=Math.min(a+aw,b+bw);
+  if (low>high) return null;
+  const coordinate=route.source ? sidePoint(from,route.source)[along] : route.target ? sidePoint(to,route.target)[along]
+    : clamp(snap((low+high)/2+offset),low,high);
+  const attach=(node,anchor,locked)=>{
+    if(locked)return anchor;
+    const [start,size]=axis(node,anchor.side);
+    return {...anchor,ratio:(coordinate-start)/size};
+  };
+  const source=attach(from,anchors.source,route.source), target=attach(to,anchors.target,route.target);
+  const p=sidePoint(from,source), q=sidePoint(to,target);
+  if (Math.abs(p[along]-q[along])>.00001 || (q[across]-p[across])*normal[across]<=0) return null;
+  if (mode==='smart'||mode==='smooth') {
+    const length=across==='x'?'width':'height', thickness=along==='x'?'width':'height';
+    const inside=(n,pt)=>pt.x>n.x && pt.x<n.x+n.width && pt.y>n.y && pt.y<n.y+n.height;
+    if(obstacles.some(n=>n.id!==from.id && n.id!==to.id && !inside(n,p) && !inside(n,q)
+      && p[along]>n[along] && p[along]<n[along]+n[thickness]
+      && Math.max(p[across],q[across])>n[across] && Math.min(p[across],q[across])<n[across]+n[length]))return null;
+  }
+  return {points:[p,q],anchors:{source,target}};
+}
+
 export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceIndex = 0, obstacles = [], spacing = 44, existing = []) {
   const route = link.route ?? emptyRoute();
   const free = route.free === true;
@@ -188,6 +216,10 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
     ? { side: 'right', ratio: .69 } : facing(to, bends.at(-1) ?? center(from), offset));
   const source = sidePoint(from, sourceAnchor), target = sidePoint(to, targetAnchor);
   const anchors = { source: sourceAnchor, target: targetAnchor };
+  if (from !== to && !bends.length && mode !== 'straight') {
+    const aligned=alignedPorts(from,to,route,anchors,offset,mode,obstacles);
+    if(aligned)return aligned;
+  }
   if (free && bends.length || mode === 'straight' && from !== to)
     return { ...manualGeometry([source, ...bends, target], bends, true), anchors };
   const sourceLead = sourceAnchor.free ? [source] : lead(source, sourceAnchor.side);
@@ -280,6 +312,20 @@ export function midpoint(points, fraction = .5) {
     rest -= length;
   }
   return points[0];
+}
+
+export function projectLabel(points,point) {
+  let distance=Infinity,along=0,total=0,anchor=points[0];
+  for(let i=1;i<points.length;i++) {
+    const a=points[i-1], b=points[i], x=b.x-a.x, y=b.y-a.y, length=Math.hypot(x,y);
+    if (!length) continue;
+    const fraction=clamp(((point.x-a.x)*x+(point.y-a.y)*y)/(length*length),0,1);
+    const projected={x:a.x+fraction*x,y:a.y+fraction*y};
+    const separation=Math.hypot(point.x-projected.x,point.y-projected.y);
+    if(separation<distance){distance=separation;along=total+fraction*length;anchor=projected}
+    total+=length;
+  }
+  return {position:total?along/total:.5,dx:point.x-anchor.x,dy:point.y-anchor.y};
 }
 
 export function nearestSegment(points, position) {

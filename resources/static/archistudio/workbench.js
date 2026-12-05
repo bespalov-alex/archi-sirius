@@ -17,8 +17,8 @@ import {setupPanels,refreshPanelLabels,togglePanel,showPanel,resetPanels} from '
 import {applySequence,snippets} from './sequence.js';
 import {sequenceText,readSequence,drawioXML} from './interchange.js';
 import { glyph, paletteGroupGlyph, familyLabel, notation, svg, title, tone } from './notation.js';
-import { ancestry, arrange, bounds, canNest, caption, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
-import { emptyRoute, gridStep, message, midpoint, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
+import { ancestry, arrange, bounds, canNest, caption, externalLabelKind, publicationScene, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
+import { emptyRoute, gridStep, message, midpoint, projectLabel, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
 import { controls } from './editor-controls.js';
 import { compatibleType, relationshipChoices, relationshipVocabulary } from './relationship-rules.js';
 import { simplify } from './routing.js';
@@ -28,6 +28,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('diagram');
 const dialog = $('dialog');
 const selection = new Set();
+let focusedLabel=null;
 const state = {
   projects: [], project: null, sheet: null, sheets: [], catalog: null,
   palette: 'archimate', tool: null, linkFrom: null, hover: null, drag: null,
@@ -2095,6 +2096,35 @@ function renderInspector() {
     looks.append(colorField('text.color',style.ink,'#19324f',value=>set('ink',value)),
       colorField('text.background',style.background,'#ffffff',value=>set('background',value)));
   }
+  const labelKind=externalLabelKind(node);
+  if(link || labelKind){
+    const items=selected.filter(n=>link?!n.family:externalLabelKind(n));
+    const placement=object.details?.text?.placement??{};
+    const apply=patch=>{
+      for(const n of items){
+        const text=n.details?.text??{};
+        n.details={...n.details,text:{...text,placement:{...text.placement,...patch}}};
+      }
+      update();
+    };
+    if(labelKind){
+      const sides=['auto','top','bottom','left','right'];
+      if(labelKind==='optional')sides.unshift('internal');
+      const side=select(sides.map(s=>[s,t('label.side.'+s)]),placement.side??sides[0],'label-side');
+      side.onchange=()=>apply({side:side.value,dx:null,dy:null});
+      looks.append(field(t('label.placement'),side));
+    }
+    const width=input('label-width',placement.width??'','number');
+    Object.assign(width,{min:'16',max:'4096',placeholder:t('label.side.auto')});
+    width.onchange=()=>{if(width.checkValidity())apply({width:width.value?width.valueAsNumber:null})};
+    looks.append(field(t('label.wrap.width'),width),button(t('label.reset.position'),()=>{
+      for(const n of items){
+        const text=n.details?.text??{};
+        n.details={...n.details,text:{...text,position:null,placement:{width:text.placement?.width??null,side:text.placement?.side==='internal'?'internal':externalLabelKind(n)==='optional' && text.placement?.side?'auto':null}}};
+      }
+      update();renderInspector();
+    }));
+  }
   const setPaint=(items,key,value)=>{
     for(const item of items)item.details={...item.details,line:{...item.details?.line,[key]:value}};
     update(key);
@@ -2243,7 +2273,7 @@ function clearCanvasWidth() {
   return right-left>180 ? {left,width:right-left} : {left:0,width:rect.width};
 }
 function fit(widthOnly=false) {
-  const frame = bounds(state.sheet?.nodes ?? []);
+  const frame = state.sheet ? publicationScene(state.sheet).frame : bounds([]);
   const visible=clearCanvasWidth(), width=Math.max(1,visible.width), height=Math.max(1,canvas.clientHeight);
   const zoom = widthOnly===true ? Math.min(3,width/(frame.width+32)) : Math.min(1.2, width / (frame.width + 112), height / (frame.height + 100));
   state.camera = { zoom, x: frame.x + (frame.width - width / zoom) / 2-visible.left/zoom, y: frame.y + (frame.height - height / zoom) / 2 };
@@ -2494,7 +2524,7 @@ function relationshipPicker(parent,nodes,nesting,matches=relationshipIndex(),sel
   }
   refresh();return {controls:[buttons,types,summaryField,explain,reuse],kind,existing};
 }
-function nest(nodes, parent, dropped) {
+function nest(nodes, parent, dropped, batch=false) {
   const matches=relationshipIndex();
   const known=node=>{
     for(const type of ['Composition','Aggregation']){
@@ -2502,7 +2532,8 @@ function nest(nodes, parent, dropped) {
       if(match)return match;
     }
   };
-  const picker=relationshipPicker(parent,nodes,true,matches);
+  const semantic=nodes.filter(node=>!isAnnotation(node) && !known(node));
+  const picker=semantic.length && !isAnnotation(parent) ? relationshipPicker(parent,semantic,true,matches) : null;
   const apply=values=>{
     const frame = bounds(nodes.map(node => ({ ...node, ...dropped.get(node.id) })));
     const dx = Math.max(0, snap(parent.x + 22 - frame.x, false));
@@ -2517,6 +2548,7 @@ function nest(nodes, parent, dropped) {
       } else moveBranch(state.sheet, node.id, point.x + dx - node.x, point.y + dy - node.y);
       expandContainers(state.sheet, node.id);
       const relationship = String(values.get('kind'));
+      if(isAnnotation(node) || isAnnotation(parent))continue;
       const structural=known(node);
       if(structural)placeRelationship(parent,node,structural.kind,structural,true);
       else if(relationship){
@@ -2524,14 +2556,15 @@ function nest(nodes, parent, dropped) {
         placeRelationship(from,to,relationship,picker.existing(node,from,to,relationship,values),true);
       }
     }
-    changed();
-    renderSelection();
+    if(!batch){changed();renderSelection()}
   };
-  if(parent.kind==='VisualGroup' || nodes.every(known)){apply(new Map([['kind','']]));return}
+  if(!picker){apply(new Map([['kind','']]));return true}
+  let accepted=false;
   showDialog(t('nest.elements'), [
     html('p', t('nest.selection.count',parent.name,nodes.length), { class: 'quiet' }),
     ...picker.controls
-  ], values=>{remember(recentLinkKey()+'.nest',picker.kind.value);apply(values)}, t('nest'));
+  ], values=>{remember(recentLinkKey()+'.nest',picker.kind.value);apply(values);accepted=true}, t('nest'));
+  return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(accepted),{once:true}));
 
 }
 
@@ -2625,7 +2658,9 @@ canvas.onpointerdown = event => {
   const nodeId = target.closest('[data-node]')?.dataset.node;
   const linkId = target.closest('[data-link]')?.dataset.link;
   const id = nodeId || linkId;
-  const labelId=target.closest('[data-label-link]')?.dataset.labelLink;
+  const labelTarget=target.closest('[data-label-link],[data-label-node]');
+  const labelId=labelTarget?.dataset.labelLink??labelTarget?.dataset.labelNode;
+  focusedLabel=labelId??null;
   const segmentId = target.dataset.insertBend != null || target.dataset.routeTime != null ? handleLink : !labelId && linkId;
   if (event.ctrlKey && segmentId && [0, 2].includes(event.button) && canEdit() && !state.tool) {
     lastClick = null;
@@ -2639,7 +2674,8 @@ canvas.onpointerdown = event => {
     const link=entity(labelId);
     clearFilterHiding(link);
     selection.clear();selection.add(labelId);renderInspector();
-    pointerEdit(event,'label',{link,before:structuredClone(link.details),points:state.layouts.get(labelId).points});return;
+    const origin=link.family?null:{x:Number(labelTarget.getAttribute('x')),y:Number(labelTarget.getAttribute('y'))+6};
+    pointerEdit(event,'label',{link,before:structuredClone(link.details),side:labelTarget.dataset.side,origin,points:state.layouts.get(labelId)?.points});return;
   }
   const multi = event.shiftKey || event.metaKey;
   if (canEdit() && (!state.tool || state.tool==='link') && handleNode) {
@@ -2750,15 +2786,15 @@ canvas.onpointermove = event => {
       break;
     }
     case 'label': {
-      let distance=Infinity,offset=0,total=0;
-      for(let i=1;i<drag.points.length;i++){
-        const a=drag.points[i-1],b=drag.points[i],x=b.x-a.x,y=b.y-a.y,length=Math.hypot(x,y);
-        if(!length)continue;
-        const t=Math.max(0,Math.min(1,((point.x-a.x)*x+(point.y-a.y)*y)/(length*length)));
-        const d=Math.hypot(point.x-a.x-t*x,point.y-a.y-t*y);
-        if(d<distance){distance=d;offset=total+t*length} total+=length;
+      const format=drag.before?.text??{}, placement=format.placement??{};
+      const x=snap(dx,event.altKey),y=snap(dy,event.altKey);
+      if(drag.link.family) {
+        drag.link.details={...drag.link.details,text:{...format,placement:{...placement,side:drag.side,dx:(placement.dx??0)+x,dy:(placement.dy??0)+y}}};
+      } else {
+        const {position,dx,dy}=projectLabel(drag.points,{x:drag.origin.x+x,y:drag.origin.y+y});
+        drag.link.details={...drag.link.details,text:{...format,position,placement:{...placement,dx,dy}}};
       }
-      drag.link.details={...drag.link.details,text:{...drag.link.details?.text,position:total?offset/total:.5}};break;
+      break;
     }
     case 'resize':
       resizeNode(drag.node, drag.before, drag.direction, point, event.altKey);
@@ -2813,7 +2849,7 @@ canvas.onpointermove = event => {
         const before = drag.routes.get(link.id);
         if (before) link.route.points = before.map(point => ({ x: point.x + x, y: point.y + y }));
       }
-      state.hover = targetContainer(drag.roots, point, drag.affected)?.id;
+      state.hover = hitNodes(point, target => !drag.affected.has(target.id) && drag.roots.some(node => canNest(node,target) && contains(target,{x:node.x+node.width/2,y:node.y+node.height/2})))[0]?.id;
       break;
     }
     case 'pan':
@@ -2830,12 +2866,11 @@ function connectionTarget(event) {
   return edgeId ? entity(edgeId) : hitNodes(modelPoint(event),()=>true)[0];
 }
 
-function finishPointer(event, cancelled) {
+async function finishPointer(event, cancelled) {
   const drag = state.drag;
   if (!drag || drag.pointer !== event.pointerId) return;
   state.drag = null;
   canvas.removeAttribute('data-panning');
-  const parent = entity(state.hover);
   state.hover = null;
   if(drag.type==='label'){if(cancelled)drag.link.details=drag.before;else if(drag.moved)changed();}
   else if (drag.type === 'connect') {
@@ -2860,18 +2895,34 @@ function finishPointer(event, cancelled) {
       changed();
     }
   } else if (drag.type === 'move' && drag.moved) {
-    if (cancelled || (parent && drag.roots.some(node => node.parent !== parent.id))) {
-      const dropped = new Map(drag.roots.map(node => [node.id, { x: node.x, y: node.y }]));
+    if (cancelled) {
       for (const member of state.sheet.nodes) {
         const before = drag.before.get(member.id);
         if (before) [member.x, member.y] = before;
       }
       for (const link of state.sheet.links) if (drag.routes.has(link.id)) link.route.points = drag.routes.get(link.id);
-      if (!cancelled) nest(drag.roots, parent, dropped);
+
     } else {
+      const destinations=new Map();
+      const staying=[];
       for (const node of drag.roots) {
-        if (node.parent && !parent) detach(node);
-        expandContainers(state.sheet, node.id);
+        const center={x:node.x+node.width/2,y:node.y+node.height/2};
+        const target=targetContainer([node],center,drag.affected);
+        if(target && target.id!==node.parent){
+          if(!destinations.has(target))destinations.set(target,[]);
+          destinations.get(target).push(node);
+        }else if (!target && drag.roots.length===1 && node.parent) detach(node);
+        else if(target)staying.push(node);
+      }
+      for(const node of staying)expandContainers(state.sheet,node.id);
+      for(const [target,items] of destinations) {
+        const dropped=new Map(items.map(n=>[n.id,{x:n.x,y:n.y}]));
+        if(!await nest(items,target,dropped,true)){
+          for(const node of items){
+            const [x,y]=drag.before.get(node.id);
+            moveBranch(state.sheet,node.id,x-node.x,y-node.y);
+          }
+        }
       }
       changed();
     }
@@ -3343,6 +3394,22 @@ document.addEventListener('keydown', event => {
   if(command && key==='f'){event.preventDefault();findElements();return}
   if (command && key === 's') { event.preventDefault(); if(event.shiftKey)window.studioCommand('save-project');else $('save-changes').click(); return; }
   if (editingText(event.target)) return;
+  if (!command && key.startsWith('arrow') && focusedLabel && state.sheet && selection.has(focusedLabel) && canEdit() && (event.target===canvas || canvas.contains(event.target) || event.target===document.body)) {
+    const item=entity(focusedLabel);
+    const element=Array.from(canvas.querySelectorAll('[data-label-node],[data-label-link]')).find(el=>(el.dataset.labelNode??el.dataset.labelLink)===focusedLabel);
+    if(item && element){
+      const step=event.altKey?1:gridStep, x=key==='arrowleft'?-step:key==='arrowright'?step:0, y=key==='arrowup'?-step:key==='arrowdown'?step:0;
+      const format=item.details?.text??{}, placement={...format.placement};
+      let position=format.position;
+      if(item.family){placement.side=element.dataset.side;placement.dx=(placement.dx??0)+x;placement.dy=(placement.dy??0)+y}
+      else {
+        const projected=projectLabel(state.layouts.get(item.id).points,{x:Number(element.getAttribute('x'))+x,y:Number(element.getAttribute('y'))+6+y});
+        position=projected.position;Object.assign(placement,{dx:projected.dx,dy:projected.dy});
+      }
+      item.details={...item.details,text:{...format,position,placement}};
+      event.preventDefault();changed();renderSelection();return;
+    }
+  }
   if (command && (key === 'z' || key === 'y')) {
     event.preventDefault();
     undoRedo(key === 'y' || event.shiftKey);

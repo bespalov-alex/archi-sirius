@@ -89,13 +89,61 @@ function decoration(format) {
   return [format.underline && 'underline',format.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
 }
 
-function drawLink(link, appearance, selected, index, sequenceIndex, offset, points) {
+const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))
+  * Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
+
+export function externalLabelKind(node) {
+  if(!node)return null;
+  if(node.family==='activity')return 'optional';
+  if(node.family==='gateway' || node.family==='event' || ['DataObjectReference','CollectionDataObject','DataStoreReference','DataInput','DataOutput'].includes(node.kind))return 'external';
+  return null;
+}
+
+function drawExternalLabel(group,node,occupied,parent) {
+  const style=textStyle(node), placement=style.placement??{}, size=style.size??13;
+  const lineWidth=placement.width??Math.max(88,Math.min(180,node.width+82));
+  const lines=wrapText(caption(node),metrics(style),()=>lineWidth);
+  let width=lineWidth+14,height=Math.ceil(lines.length*size*1.22)+14;
+  if(style.orientation==='vertical')[width,height]=[height,width];
+  const cx=node.x+(node.width-width)/2, cy=node.y+(node.height-height)/2;
+  const sides={bottom:[cx,node.y+node.height],top:[cx,node.y-height],left:[node.x-width,cy],right:[node.x+node.width,cy]};
+  const preferTop=node.kind.endsWith('BoundaryEvent') && parent && node.y+node.height/2<=parent.y+parent.height/2;
+  let side=placement.side;
+  if(!Object.hasOwn(sides,side)) {
+    const order=preferTop?['top','bottom','right','left']:Object.keys(sides);
+    side=order.reduce((best,key)=>{
+      const [x,y]=sides[key],score=occupied.reduce((s,obj)=>s+overlap({x,y,width,height},obj),0);
+      return score<best.score?{key,score}:best;
+    },{score:Infinity}).key;
+  }
+  const [x,y]=sides[side],box={x:x+(placement.dx??0),y:y+(placement.dy??0),width,height};
+  const label=svg('g',{'data-label-node':node.id,'data-side':side,style:'cursor:move'});
+  labelNode(label,node,box,0,true);
+  for(const text of label.querySelectorAll('text'))text.setAttribute('pointer-events','all');
+  group.append(label);
+  return box;
+}
+
+function drawLink(link, appearance, selected, index, sequenceIndex, offset, points,occupied) {
   const imported = link.kind === 'Association' ? drawioAttributes(link) : {};
   const line = link.details?.line ?? {};
   const color = line.color ?? ( /^#[0-9a-f]{6}$/i.test(imported.strokeColor) ? imported.strokeColor : 'var(--connector-ink, #4c6481)');
   const d = routePath(points, routing(appearance) === 'smooth' && !message(link.kind));
   const format=link.details?.text??{};
-  const mid = midpoint(points,format.position??.5);
+  const placement=format.placement??{}, size=format.size??12;
+  const value=caption(link);
+  const lines=placement.width?wrapText(value,metrics({...format,size}),()=>placement.width):value.split(/\r?\n/);
+  const mid=midpoint(points,format.position??.5);
+  if(value && format.position==null && placement.dx==null && placement.dy==null){
+    const width=Math.max(1,...lines.map(metrics({...format,size}))),height=lines.length*size*1.2;
+    const anchor=({left:0,right:1})[format.horizontal]??.5;
+    const candidates=[0,-height-4,height+8];
+    const boxes=candidates.map(dy=>({x:mid.x-anchor*width,y:mid.y-size-6+dy,width,height}));
+    const scores=boxes.map(box=>occupied.reduce((s,obj)=>s+overlap(box,obj),0));
+    const i=scores.indexOf(Math.min(...scores));
+    mid.y+=candidates[i];occupied.push(boxes[i]);
+  } else {mid.x+=placement.dx??0;mid.y+=placement.dy??0}
+
   const group = svg('g', { 'data-link': link.id, opacity:line.opacity ?? 1, 'data-sequence-index': sequenceIndex, 'data-offset': offset, 'aria-label': title(link.kind) + (caption(link) ? ': ' + caption(link) : '') });
   const path = svg('path', { d, fill: 'none', stroke: color, 'stroke-width': line.width ?? 2 });
   const dashed = ['Realization', 'Access', 'Influence', 'Flow', 'MessageFlow', 'CrossNotationLink', 'ReturnMessage', 'CreateMessage', 'Trace', 'Supports', 'Implements'];
@@ -151,7 +199,7 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'text-decoration':decoration(format), 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
     const labelTip=svg('title');labelTip.textContent=t('drag.to.move.the.relationship.label');label.append(labelTip);
     if(format.orientation==='vertical')label.setAttribute('transform','rotate(-90 '+mid.x+' '+(mid.y-6)+')');
-    caption(link).split(/\r?\n/).forEach((line, i) => {
+    lines.forEach((line, i) => {
       const span = svg('tspan', { x: mid.x, dy: i ? (format.size??12)*1.2 : 0 });
       span.textContent = (i===0 && sequence?.number ? sequence.number+'. ':'')+line;
       label.append(span);
@@ -495,7 +543,15 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   }
   for (const list of byParent.values()) list.sort((a, b) => (a.details?.z ?? 0) - (b.details?.z ?? 0));
   const nodeIndex = new Map(sheet.nodes.map(node => [node.id, node]));
-  const draw = node => {const group=drawNode(node,sheet.appearance,selection.has(node.id),parents.has(node.id),hover===node.id,nodeIndex.get(node.parent));if(node.family==='sequence')decorateSequence(group,node);return group};
+  const occupied=sheet.nodes.filter(n=>!parents.has(n.id));
+  const draw=node=>{
+    const kind=externalLabelKind(node),side=node.details?.text?.placement?.side;
+    const external=kind==='external' || kind==='optional' && side && side!=='internal';
+    const group=drawNode(node,external?{...sheet.appearance,captions:false}:sheet.appearance,selection.has(node.id),parents.has(node.id),hover===node.id,nodeIndex.get(node.parent));
+    if(external && sheet.appearance.captions && caption(node))occupied.push(drawExternalLabel(group,node,occupied,nodeIndex.get(node.parent)));
+    if(node.family==='sequence')decorateSequence(group,node);
+    return group;
+  };
   const stack = [...(byParent.get(null) ?? [])].reverse();
   const ordered = [];
   const seen = new Set();
@@ -539,7 +595,7 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
     if (!layout) continue;
     const { from, to, points, sequenceIndex, offset } = layout;
     if ((from.parent === to.id || to.parent === from.id) && !edgeReferences.has(link.id) && !selection.has(link.id)) continue;
-    scene.append(drawLink(link, sheet.appearance, selection.has(link.id), index, sequenceIndex, offset, points));
+    scene.append(drawLink(link, sheet.appearance, selection.has(link.id), index, sequenceIndex, offset, points,occupied));
   }
   return scene;
 }
@@ -841,7 +897,7 @@ export function arrange(sheet, selection, command, layerOrder) {
 export function canNest(node, parent) {
   if (!node || !parent) return false;
   if (parent.kind === 'VisualGroup' || parent.kind === 'Grouping' || parent.kind === 'GroupFrame') return true;
-  if (notation(node.family) === 'archimate' && notation(parent.family) === 'archimate') return true;
+  if ((node.kind === 'Note' || notation(node.family) === 'archimate') && notation(parent.family) === 'archimate') return true;
   if (notation(node.family) !== 'bpmn' || notation(parent.family) !== 'bpmn') return false;
   if (['Pool', 'BlackBoxPool'].includes(node.kind)) return false;
   if (['Pool', 'Lane', 'Group', 'SubProcess', 'EventSubProcess', 'Transaction', 'AdHocSubProcess'].includes(parent.kind)) return true;
@@ -853,7 +909,18 @@ export function publicationScene(original) {
   setGridStep(original.appearance.gridStep);
   try{
     const sheet=normalize(structuredClone(original));
-    return {frame:bounds(sheet.nodes),scene:drawing(sheet)};
+    const scene=drawing(sheet),frame=bounds(sheet.nodes);
+    const host=svg('svg',{style:'visibility:hidden;position:fixed;pointer-events:none',width:1,height:1},scene);
+    document.body.append(host);
+    try {
+      const box=scene.getBBox();
+      if(box.width || box.height){
+        const right=Math.max(frame.x+frame.width,box.x+box.width),bottom=Math.max(frame.y+frame.height,box.y+box.height);
+        frame.x=Math.min(frame.x,box.x);frame.y=Math.min(frame.y,box.y);
+        frame.width=right-frame.x;frame.height=bottom-frame.y;
+      }
+    }finally{host.remove();scene.remove()}
+    return {frame,scene};
   }finally{setGridStep(previous)}
 }
 

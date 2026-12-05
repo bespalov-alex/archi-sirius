@@ -28,7 +28,9 @@ function drawioPaint(item) {
   const flags=['bold','italic','underline','strike'].reduce((v,k,i)=>v+(font[k]?2**i:0),0);
   const pairs={strokeColor:line.color,strokeWidth:line.width,opacity:line.opacity==null?null:Math.round(line.opacity*100),
     dashed:line.pattern?Number(line.pattern!=='solid'):null,fontColor:font.ink,fontSize:font.size,fontFamily:font.font,
-    fontStyle:flags||null,align:font.horizontal,verticalAlign:font.vertical,labelBackgroundColor:font.background};
+    fontStyle:flags||null,align:font.horizontal,verticalAlign:font.vertical,labelBackgroundColor:font.background??'none',labelWidth:font.placement?.width,
+    labelPosition:['left','right'].includes(font.placement?.side)?font.placement.side:null,
+    verticalLabelPosition:['top','bottom'].includes(font.placement?.side)?font.placement.side:null};
   return Object.entries(pairs).filter(([,value])=>value!=null).map(([name,value])=>';'+name+'='+String(value).replaceAll(';','')).join('');
 }
 
@@ -95,18 +97,25 @@ export function drawioXML(sheet) {
   const sequenceShapes={InteractionFrame:'shape=umlFrame',SequenceGroup:'shape=umlFrame',SequenceBranch:'shape=line;dashed=1',SequenceDivider:'shape=line',SequenceLifetime:'shape=umlDestroy',SequenceNote:'shape=note',SequenceReference:'shape=umlFrame',SequenceBox:'rounded=0',Activation:'rounded=0'};
   const binding=item=>item.details?.sequence?' studioSequence="'+xml(JSON.stringify(item.details.sequence))+'"':'';
   const lifelineStyle=n=>'shape=umlLifeline;perimeter=lifelinePerimeter;container=1;size=48;portConstraint=eastwest'+(n.details?.sequence?.bottom==='true'?';lifelineMirror=1':'')+(heads[n.kind]?';participant='+heads[n.kind]:'');
+  const taskMarkers={Task:'abstract',UserTask:'user',ServiceTask:'service',ManualTask:'manual',SendTask:'send',ReceiveTask:'receive',BusinessRuleTask:'businessRule',ScriptTask:'script'};
+  const placement=n=>n.details?.text?.placement;
+  const placementAttr=n=>placement(n)?' studioLabelPlacement="'+xml(JSON.stringify(placement(n)))+'"':'';
+  const offset=n=>placement(n)?.dx!=null || placement(n)?.dy!=null ? '<mxPoint as="offset" x="'+(placement(n).dx??0)+'" y="'+(placement(n).dy??0)+'"/>' : '';
+  const bpmnShape=n=>taskMarkers[n.kind]?'shape=mxgraph.bpmn.task;taskMarker='+taskMarkers[n.kind]:n.kind==='TextAnnotation'?'shape=mxgraph.flowchart.annotation_2':null;
   const shape=n=>notation(n.family)==='archimate'?'shape=mxgraph.archimate3.application;appType='+(icons[n.kind]??layerIcons[n.kind.replace(/^(Business|Application|Technology)/,'')]??n.kind[0].toLowerCase()+n.kind.slice(1))+';archiType=square':
     lifeline(n)?lifelineStyle(n):sequenceShapes[n.kind]??({Ellipse:'ellipse',Diamond:'rhombus',Cylinder:'shape=cylinder',Pool:'swimlane',Lane:'swimlane'}[n.kind]??(n.family==='event'?'ellipse':n.family==='gateway'?'rhombus':'rounded=1'));
   const direction=n=>n.details?.text?.orientation ? ';horizontal='+(n.details.text.orientation==='vertical'?'0':'1') : '';
   const vertices=sheet.nodes.map(n=>{
     const parent=nodes.get(n.parent);
-    const raw=n.details?.properties?.find(p=>p.key==='drawio.style')?.value??shape(n);
-    return '<mxCell id="'+ids.get(n.id)+'"'+binding(n)+' studioKind="'+xml(n.kind)+'" value="'+xml(caption(n))+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(raw+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0])+direction(n)+drawioPaint(n))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'"/></mxCell>';
+    const raw=n.details?.properties?.find(p=>p.key==='drawio.style')?.value??'';
+    const stencil=bpmnShape(n);
+    const style=stencil ? raw+';'+stencil : raw||shape(n);
+    return '<mxCell id="'+ids.get(n.id)+'"'+binding(n)+placementAttr(n)+' studioKind="'+xml(n.kind)+'" value="'+xml(caption(n)).replaceAll('\n','&#10;')+'" parent="'+(ids.get(n.parent)??'1')+'" vertex="1" style="'+xml(style+';whiteSpace=wrap;fillColor='+(n.style?.fill??tone(n.family,n.kind)[0])+direction(n)+drawioPaint(n))+'"><mxGeometry as="geometry" x="'+(n.x-(parent?.x??0))+'" y="'+(n.y-(parent?.y??0))+'" width="'+n.width+'" height="'+n.height+'">'+offset(n)+'</mxGeometry></mxCell>';
   });
   let messageIndex=0;
   const edges=sheet.links.map(l=>{
     const from=nodes.get(l.source),to=nodes.get(l.target);
-    let points=l.route?.points??[],style=l.details?.properties?.find(p=>p.key==='drawio.style')?.value??'edgeStyle=orthogonalEdgeStyle;endArrow=block';
+    let points=l.route?.points??[],style=l.details?.properties?.find(p=>p.key==='drawio.style')?.value??('edgeStyle=orthogonalEdgeStyle;endArrow='+(l.kind==='Association'?'none':'block'));
     if(message(l.kind)&&participant(from)&&participant(to)){
       const path=linkGeometry(l,from,to,false,0,messageIndex++,sheet.nodes).points;
       const start=path[0],end=path.at(-1),op=l.details?.sequence?.op??'';
@@ -119,7 +128,7 @@ export function drawioXML(sheet) {
       if(l.kind==='CreateMessage'||l.kind==='DestroyMessage')style+=';sequence'+(l.kind==='CreateMessage'?'Create':'Destroy')+'=1';
       points=path.slice(1,-1);
     }
-    return '<mxCell id="'+ids.get(l.id)+'"'+binding(l)+' value="'+xml(caption(l))+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="'+xml(style+direction(l)+drawioPaint(l))+'"><mxGeometry as="geometry" relative="1"><Array as="points">'+points.map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>';
+    return '<mxCell id="'+ids.get(l.id)+'"'+binding(l)+placementAttr(l)+' value="'+xml(caption(l)).replaceAll('\n','&#10;')+'" studioKind="'+xml(l.kind)+'" parent="1" edge="1" source="'+ids.get(l.source)+'" target="'+ids.get(l.target)+'" style="'+xml(style+direction(l)+drawioPaint(l))+'"><mxGeometry as="geometry" relative="1" x="'+((l.details?.text?.position??.5)*2-1)+'">'+offset(l)+'<Array as="points">'+points.map(p=>'<mxPoint x="'+p.x+'" y="'+p.y+'"/>').join('')+'</Array></mxGeometry></mxCell>';
   });
   return '<mxfile><diagram name="'+xml(sheet.name)+'"><mxGraphModel'+binding(sheet)+' studioArchimateVersion="'+xml(sheet.archimateVersion??'3.2')+'"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'+vertices.join('')+edges.join('')+'</root></mxGraphModel></diagram></mxfile>';
 }

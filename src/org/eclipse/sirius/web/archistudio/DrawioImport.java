@@ -209,6 +209,7 @@ final class DrawioImport {
                                          List<Workbench.Node> nodes, int[] skipped) {
         var edges = new LinkedHashMap<String, Edge>();
         var edgeLabels = new HashMap<String, String>();
+        var firstLabel = new HashMap<String, Cell>();
         for (var cell : cells.values()) {
             if ("1".equals(cell.element().getAttribute("edge"))) {
                 var parent = bounds.get(cell.parent());
@@ -217,6 +218,7 @@ final class DrawioImport {
                 var target = endpoint(cell, "target", origin, modelNodes, nodes);
                 edges.put(cell.id(), new Edge(cell, id(), source, target, origin));
             } else if ("1".equals(cell.element().getAttribute("vertex")) && !modelNodes.containsKey(cell.id())) {
+                if (!label(cell.value()).isBlank()) firstLabel.putIfAbsent(cell.parent(),cell);
                 edgeLabels.merge(cell.parent(), label(cell.value()), (a, b) -> a + "\n" + b);
             }
         }
@@ -244,11 +246,13 @@ final class DrawioImport {
                 kind = relation(edge.cell().style(), source, target);
             }
             var name = label(edge.cell().value());
+            var labelCell=name.isBlank()?firstLabel.getOrDefault(edge.cell().id(),edge.cell()):edge.cell();
             if (name.isBlank()) name = edgeLabels.getOrDefault(edge.cell().id(), "");
             var sourceId = source == null ? edges.get(edge.source()).id() : source.id();
             var targetId = target == null ? edges.get(edge.target()).id() : target.id();
+            var route=route(edge,source,target,kind);
             links.add(new Workbench.Link(edge.id(), limit(name, 250), "", limit(edge.cell().id(), 500), kind, sourceId, targetId,
-                false, route(edge, source, target, kind), details(edge.cell(), name, null, null)));
+                false, route, details(edge.cell(), name, null, null,labelCell,labelNormal(labelCell,source,target,route))));
             for (var dependent : dependents.getOrDefault(edge.cell().id(), List.of())) {
                 if (pending.compute(dependent, (ignored, left) -> left - 1) == 0) ready.add(dependent);
             }
@@ -315,8 +319,11 @@ final class DrawioImport {
         var shape = style.getOrDefault("shape", "").toLowerCase(Locale.ROOT);
         if (shape.equals("mxgraph.bpmn.swimlane") || style.containsKey("swimlane"))
             return new Type(parent != null && Set.of("Pool","Lane").contains(parent.kind()) ? "Lane" : "Pool","participant");
-        if (shape.equals("mxgraph.bpmn.task2")) return new Type(switch(style.getOrDefault("taskMarker","abstract")){
-            case "user" -> "UserTask"; case "service" -> "ServiceTask"; case "manual" -> "ManualTask"; default -> "Task";
+        if (Set.of("mxgraph.flowchart.annotation_2","mxgraph.bpmn.annotation","mxgraph.bpmn.textannotation").contains(shape))
+            return new Type("TextAnnotation","participant");
+        if (shape.equals("mxgraph.bpmn.task") || shape.equals("mxgraph.bpmn.task2")) return new Type(switch(style.getOrDefault("taskMarker","abstract")){
+            case "user" -> "UserTask"; case "service" -> "ServiceTask"; case "manual" -> "ManualTask"; case "businessRule" -> "BusinessRuleTask"; case "script" -> "ScriptTask";
+            case "send" -> "SendTask"; case "receive" -> "ReceiveTask"; default -> "Task";
         },"activity");
         if (shape.equals("mxgraph.bpmn.gateway2")) return new Type(switch(style.getOrDefault("gwType","exclusive")){
             case "parallel" -> "ParallelGateway"; case "inclusive" -> "InclusiveGateway"; default -> "ExclusiveGateway";
@@ -401,6 +408,11 @@ final class DrawioImport {
             if (dashed) return "ReturnMessage";
             return arrow.startsWith("open") ? "AsynchronousMessage" : "SynchronousMessage";
         }
+        var bpmnFlowNodes=Set.of("event","activity","gateway");
+        if(bpmnFlowNodes.contains(source.family()) && bpmnFlowNodes.contains(target.family())) {
+            if ("1".equals(style.get("dashed")) && arrow.startsWith("open")) return "MessageFlow";
+            if (!dashed && (arrow.startsWith("classic") || arrow.startsWith("block"))) return "SequenceFlow";
+        }
         if (!ARCHIMATE.contains(source.family()) || !ARCHIMATE.contains(target.family())) return "Association";
         var start = style.getOrDefault("startArrow", "");
         var pattern = style.getOrDefault("dashPattern", "");
@@ -452,7 +464,32 @@ final class DrawioImport {
         return value != null && value.matches("(?i)#[0-9a-f]{6}") ? value : null;
     }
 
+    private Workbench.Point labelNormal(Cell cell, Workbench.Node from, Workbench.Node to, Workbench.Route route) {
+        var geometry=cell.geometry();
+        var distance=number(geometry,"y");
+        if(distance==0 || from==null || to==null || geometry==null || !"1".equals(geometry.getAttribute("relative")))return null;
+        var path=new ArrayList<Workbench.Point>();
+        path.add(new Workbench.Point(from.x()+from.width()/2,from.y()+from.height()/2));
+        if(route!=null && route.points()!=null)path.addAll(route.points());
+        path.add(new Workbench.Point(to.x()+to.width()/2,to.y()+to.height()/2));
+        double length=0;
+        for(int i=1;i<path.size();i++)length+=Math.hypot(path.get(i).x()-path.get(i-1).x(),path.get(i).y()-path.get(i-1).y());
+        var remaining=length*Math.clamp((number(geometry,"x")+1)/2,0,1);
+        for(int i=1;i<path.size();i++){
+            var dx=path.get(i).x()-path.get(i-1).x();
+            var dy=path.get(i).y()-path.get(i-1).y();
+            var segment=Math.hypot(dx,dy);
+            if(segment>0 && (remaining<=segment || i==path.size()-1))return new Workbench.Point(distance*dy/segment,-distance*dx/segment);
+            remaining-=segment;
+        }
+        return null;
+    }
+
     private Workbench.Details details(Cell cell, String name, List<String> folder, Integer z) {
+        return details(cell,name,folder,z,cell,null);
+    }
+
+    private Workbench.Details details(Cell cell, String name, List<String> folder, Integer z, Cell labelCell, Workbench.Point normal) {
         var properties = new ArrayList<Workbench.Property>();
         var rawStyle = cell.element().getAttribute("style");
         if (!rawStyle.isBlank()) properties.add(new Workbench.Property("drawio.style", limit(rawStyle, 100000)));
@@ -465,16 +502,35 @@ final class DrawioImport {
                 }
             }
         }
-        var horizontal = cell.style().get("horizontal");
-        var style=cell.style();
+        var style=new HashMap<>(cell.style());
+        if(labelCell!=cell)style.putAll(labelCell.style());
+        var horizontal=style.get("horizontal");
         int flags=(int)number(style.getOrDefault("fontStyle","0"));
         var orientation="0".equals(horizontal)?"vertical":"1".equals(horizontal)?"horizontal":null;
         var appearance=appearance(style);
+        boolean edge="1".equals(cell.element().getAttribute("edge"));
+        var geometry=labelCell.geometry();
+        var offset=pointElement(geometry,"offset");
+        if (!edge && geometry!=null && "1".equals(geometry.getAttribute("relative"))) offset=null;
+        Double position=edge && geometry!=null && geometry.hasAttribute("x") && "1".equals(geometry.getAttribute("relative"))
+            ? Math.clamp((number(geometry,"x")+1)/2,0,1) : null;
+        var side=style.get("verticalLabelPosition");
+        if (!"top".equals(side) && !"bottom".equals(side)) side=style.get("labelPosition");
+        if (!Set.of("top","bottom","left","right").contains(side==null?"":side)) side=null;
+        double width=number(style.getOrDefault("labelWidth","0"));
+        var placement=normal!=null || offset!=null || width>=16 || side!=null
+            ? new Workbench.LabelPlacement(normal==null && offset==null?null:number(offset,"x")+(normal==null?0:normal.x()),
+                normal==null && offset==null?null:number(offset,"y")+(normal==null?0:normal.y()),
+                width>=16?Math.min(width,4096):null,side) : null;
+        if(cell.element().hasAttribute("studioLabelPlacement"))
+            placement=JSON.readValue(cell.element().getAttribute("studioLabelPlacement"),Workbench.LabelPlacement.class);
+        var background=color(style.get("labelBackgroundColor"));
         var format=new Workbench.TextFormat(appearance.font(),appearance.size(),appearance.bold(),(flags&2)!=0,appearance.ink(),
-            color(style.get("labelBackgroundColor")),null,(flags&4)!=0,(flags&8)!=0,orientation,null);
-        var line=new Workbench.LineStyle(color(style.get("strokeColor")),style.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(style.get("strokeWidth")))):null,
-            "1".equals(style.get("dashed"))?"dashed":null,
-            style.containsKey("opacity") ? Math.clamp(number(style.get("opacity")) / 100, 0, 1) : null);
+            "#ffffff".equalsIgnoreCase(background)?null:background,position,(flags&4)!=0,(flags&8)!=0,orientation,null,placement);
+        var stroke=cell.style();
+        var line=new Workbench.LineStyle(color(stroke.get("strokeColor")),stroke.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(stroke.get("strokeWidth")))):null,
+            "1".equals(stroke.get("dashed"))?"dashed":null,
+            stroke.containsKey("opacity") ? Math.clamp(number(stroke.get("opacity")) / 100, 0, 1) : null);
         return sequenceDetails(cell.element(), new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line));
     }
 
