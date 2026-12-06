@@ -1,5 +1,11 @@
 # Project tree and editor changes
 
+## Planned interface changes
+
+1. Display dates and times throughout the interface in ISO 8601 format. For example, display a date as `2026-12-06` and a timestamp with a known offset as `2026-12-06T15:30:00+03:00`.
+2. Rename the English interface label **Custom properties** to **Properties**.
+3. Place **Visibility** at the very bottom of the **Element** toolbox, below all other sections and controls.
+
 ## 0.16 — movable labels on diagram occurrences
 
 - Drag a connector label in two dimensions and show its owning route while selected. Store its fractional distance along the route and canvas-unit offset on this occurrence. Dragging the label preserves endpoints, bends and sequence message time. Moving both endpoints translates the label once.
