@@ -36,7 +36,7 @@ The root manifest is `space.json` with format `archi-sirius-space` and version 1
 
 Editing diagrams and documents changes the working copy. **Save working copy** writes the folder. Pull compares the last common snapshot with disk and the latest server snapshot, then saves the result locally. Push first saves locally, fetches server edits and applies the same comparison. Its database transaction verifies the project version again. If a third edit intervenes, the folder remains available and the user can retry. Closing a linked project with outstanding edits offers **Save, push and close** or an explicit close without pushing. Failure or cancellation keeps the project open.
 
-Independent changes merge automatically. A conflicting field offers local and database values. Concurrent structural edits to one view or competing edits to a document body also offer **Keep both**. The database version keeps its ID. The local copy gets a new ID in the same model or document section. View occurrences and connector endpoints are remapped while shared concepts keep their identities. Existing references continue to point at the original. A pull stages the resulting choices on disk until the next push.
+Independent changes merge automatically. A conflicting field offers local and database values. Concurrent structural edits to one canvas or competing edits to a document body also offer **Keep both**. The database version keeps its ID. The local copy gets a new ID in the same model or document section. Canvas occurrences and connector endpoints are remapped while shared concepts keep their identities. Existing references continue to point at the original. A pull stages the resulting choices on disk until the next push.
 
 ## Browser access
 

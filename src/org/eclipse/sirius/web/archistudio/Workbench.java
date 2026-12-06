@@ -122,17 +122,16 @@ public class Workbench implements IEditingContextEventHandler {
                 case "new" -> {
                     var name = checked(request.name(), 250, "diagram name").strip();
                     require(!name.isEmpty(), Messages.get("enter.a.diagram.name"));
-                    var sheet = Model.create(Model.SHEET, name);
                     if (request.sheet() == null || request.sheet().isBlank()) {
-                        Model.set(sheet, "name", "Empty");
-                        addResource(emf, name, List.of(sheet));
+                        addResource(emf, name, List.of(Model.newInventory()));
                     } else {
                         var model = roots.stream().filter(root -> modelId(root).equals(request.sheet())).findFirst()
                             .orElseThrow(() -> new IllegalArgumentException(Messages.get("model.was.not.found")));
                         require(!readOnly(model), Messages.get("this.model.is.read.only"));
+                        var sheet = Model.create(Model.SHEET, name);
                         model.eResource().getContents().add(sheet);
+                        active = identity.getId(sheet);
                     }
-                    active = identity.getId(sheet);
                 }
                 case "xml", "drawio", "open" -> {
                     var imported = importInto(emf, request);

@@ -284,7 +284,7 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 #recent-tools .recent-kind {background:color-mix(in srgb,var(--item-fill) 45%,white);border-color:color-mix(in srgb,var(--item-border) 45%,white);opacity:.78}
 #recent-tools .recent-kind:hover {opacity:1}
 #diagrams .tree-icon {width:20px;height:20px;vertical-align:middle;flex:none}
-.typography .format-buttons {gap:4px}
+.typography .format-buttons {gap:0}
 #visual-properties textarea[name=display-label] {height:3.3em;min-height:3.3em}
 .check-field input[type=checkbox]{width:16px;height:16px;flex:none;margin:0}
 .delete-scope {border:0;margin:0;padding:0;min-width:0}
@@ -389,10 +389,10 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .palette-list details > .palette-item,.palette-list details > details{margin-inline-start:16px}
 .palette-list details > .palette-item{width:calc(100% - 16px)}
 .align-controls .symbol-toggle{gap:0}
-.align-controls .symbol-toggle button{margin:0;border-radius:0}
-.align-controls .symbol-toggle button+button{margin-inline-start:-1px}
-.align-controls .symbol-toggle button:first-child{border-radius:6px 0 0 6px}
-.align-controls .symbol-toggle button:last-child{border-radius:0 6px 6px 0}
+.typography .format-buttons.symbol-toggle button{margin:0;border-radius:0}
+.typography .format-buttons.symbol-toggle button+button{margin-inline-start:-1px}
+.typography .format-buttons.symbol-toggle button:first-child{border-radius:6px 0 0 6px}
+.typography .format-buttons.symbol-toggle button:last-child{border-radius:0 6px 6px 0}
 #diagram:not([data-tool]),#diagram:not([data-tool]) [data-node]{cursor:default}
 #diagram[data-pan-ready],#diagram[data-pan-ready] *{cursor:grab!important}
 #diagram[data-panning],#diagram[data-panning] *{cursor:grabbing!important}
@@ -406,3 +406,18 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 .space-analysis table{width:100%;border-collapse:collapse}.space-analysis td,.space-analysis th{padding:4px;border-bottom:1px solid #ccd4dc;text-align:left}
 .inline-markdown{width:min(620px,80vw);max-height:78vh}.entity-column{display:grid;grid-template-columns:minmax(40px,2fr) minmax(38px,1fr) 66px auto}.entity-column input,.entity-column select{min-width:0;width:100%}
 #palette-tabs button{flex:1 1 0;min-width:0}#palette-tabs{flex-shrink:0}
+
+.assessments {min-width:0}
+.assessments > summary,.assessments caption {font-weight:650}
+.assessment-current {display:grid;gap:6px;margin-block:8px}
+.assessment-current > div {display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.assessments table {width:100%;table-layout:fixed;border-collapse:collapse}
+.assessments caption {padding-block:12px 5px;text-align:start}
+.assessments th,.assessments td {padding:6px 4px;vertical-align:top;text-align:start;overflow-wrap:anywhere;border-bottom:1px solid var(--stroke)}
+.assessments th:first-child {width:6.7em}
+.assessments th {background:var(--inset)}
+.assessments td > span,.assessments td > strong,.assessments td > small {display:block}
+.assessments small {font-size:inherit;color:var(--muted)}
+.assessments td button {max-width:100%;white-space:normal;margin-block-start:4px}
+.library-dialog.assessment-dialog {width:min(440px,92vw)}
+.assessment-dialog .library-body label {display:grid;gap:4px}

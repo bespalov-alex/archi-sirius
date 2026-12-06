@@ -173,7 +173,7 @@
       "examples"
     ]
   ],
-  "View": [
+  "Window": [
     [
       "projects",
       "panel-diagrams"
@@ -201,9 +201,8 @@
     [
       "view.settings",
       "appearance"
-    ]
-  ],
-  "Window": [
+    ],
+    [],
     [
       "reset.window.layout",
       "reset-layout"

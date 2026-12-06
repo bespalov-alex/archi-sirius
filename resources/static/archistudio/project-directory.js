@@ -18,7 +18,7 @@ export function validateManifest(m){
   const ids=new Set(),paths=new Set();
   for(const ref of m.files){
     const path=ref?.path;
-    if(!roles.has(ref?.role)||typeof ref.id!=='string'||!ref.id||typeof path!=='string'||path==='space.json'||
+    if(!roles.has(ref?.role)||typeof ref.id!=='string'||!ref.id||typeof path!=='string'||fold(path)==='space.json'||
       path.split('/').some(s=>!s||s==='.'||s==='..'||segment(s,'file')!==s)||
       ids.has(identity(ref))||paths.has(fold(path)))throw new Error(t('invalid.or.duplicate.project.entry.arg0',path));
     ids.add(identity(ref));paths.add(fold(path));
@@ -145,38 +145,87 @@ export async function readDirectoryFile(dir,path,ref){
   catch(error){if(error.name==='NotFoundError')return null;throw error}
 }
 
-// Only files declared by the previous manifest may be replaced.
+async function parentDirectory(root,path) {
+  const parts=path.split('/');
+  const name=parts.pop();
+  for(const part of parts)root=await root.getDirectoryHandle(part);
+  return {root,name};
+}
+
+async function removeFile(root,path) {
+  const parent=await parentDirectory(root,path);
+  await parent.root.removeEntry(parent.name);
+}
+
+async function pruneEmptyParents(root,paths) {
+  const parents=new Set();
+  for(const path of paths){
+    const parts=path.split('/');
+    while(parts.length>1){parts.pop();parents.add(parts.join('/'))}
+  }
+  for(const path of [...parents].sort((a,b)=>b.length-a.length)){
+    try{
+      const parent=await parentDirectory(root,path);
+      await parent.root.getDirectoryHandle(parent.name);
+      await parent.root.removeEntry(parent.name);
+    }
+    catch(error){if(!['NotFoundError','InvalidModificationError'].includes(error.name))throw error}
+  }
+}
+
+// Move only files identified in both manifests. Unlisted siblings belong to the user.
 export async function writeDirectory(dir,name,manifest,files){
+  validateManifest(manifest);
   const existing=await readDirectoryFile(dir,name);
-  let owned=new Set();
+  let previous=[];
   if(existing!==null){
-    const previous=JSON.parse(existing);
-    if(previous.format!==format||previous.project!==manifest.project)throw new Error(t('choose.a.separate.folder.for.this.project'));
-    owned=new Set(previous.files?.map(f=>f.path));
+    const stored=JSON.parse(existing);
+    validateManifest(stored);
+    if(stored.project!==manifest.project)throw new Error(t('choose.a.separate.folder.for.this.project'));
+    previous=stored.files;
   }
-  const rolesByPath=new Map(manifest.files.map(f=>[f.path,f]));
-  const before=new Map();
-  for(const path of files.keys()){
-    const text=await readDirectoryFile(dir,path,rolesByPath.get(path));
-    if(text!==null&&!owned.has(path))throw new Error(t('a.file.outside.this.project.already.exists.at.arg0', path));
-    before.set(path,text);
+  const owned=new Set(previous.map(f=>f.path));
+  const next=new Map(manifest.files.map(f=>[identity(f),f]));
+  const byPath=new Map(manifest.files.map(f=>[f.path,f]));
+  const moved=previous.filter(f=>!byPath.has(f.path)&&files.has(next.get(identity(f))?.path));
+  const removed=new Map(),replaced=new Map(),created=[];
+  async function contents(path){
+    try{return await (await (await directoryFile(dir,path)).getFile()).arrayBuffer()}
+    catch(error){if(error.name==='NotFoundError')return null;throw error}
   }
-  const write=async(path,text)=>{
+  async function write(path,body){
     const handle=await directoryFile(dir,path,true),writer=await handle.createWritable();
-    try{await writer.write(rolesByPath.get(path)?.role==='file'?decodeBytes(text):text);await writer.close()}catch(error){await writer.abort().catch(()=>{});throw error}
-  };
-  const changed=[];
+    try{await writer.write(body);await writer.close()}catch(error){await writer.abort().catch(()=>{});throw error}
+  }
+  async function removeMoved(refs){
+    for(const {path} of refs){
+      const bytes=await contents(path);
+      if(bytes===null)continue;
+      await removeFile(dir,path);removed.set(path,bytes);
+    }
+    await pruneEmptyParents(dir,refs.map(ref=>ref.path));
+  }
+  const caseOnly=ref=>fold(ref.path)===fold(next.get(identity(ref)).path);
   try{
-    for(const [path,text] of files){changed.push(path);await write(path,text)}
+    await removeMoved(moved.filter(caseOnly));
+    for(const [path,value] of files){
+      if(!byPath.has(path))throw new Error(t('undeclared.project.file'));
+      const bytes=await contents(path);
+      if(bytes===null)created.push(path);
+      else{
+        if(!owned.has(path))throw new Error(t('a.file.outside.this.project.already.exists.at.arg0',path));
+        replaced.set(path,bytes);
+      }
+      await write(path,byPath.get(path).role==='file'?decodeBytes(value):value);
+    }
+    await removeMoved(moved.filter(ref=>!caseOnly(ref)));
     await write(name,JSON.stringify(manifest,null,2));
   }catch(error){
-    for(const path of changed.reverse()){
-      const text=before.get(path);
-      if(text!==null){await write(path,text);continue}
-      const parts=path.split('/');let parent=dir;
-      for(const part of parts.slice(0,-1))parent=await parent.getDirectoryHandle(part,{create:true});
-      await parent.removeEntry(parts.at(-1)).catch(()=>{});
+    for(const path of created.reverse()){
+      try{await removeFile(dir,path)}catch(e){if(e.name!=='NotFoundError')throw e}
     }
+    await pruneEmptyParents(dir,created);
+    for(const [path,bytes] of [...replaced,...removed])await write(path,bytes);
     throw error;
   }
 }

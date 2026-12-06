@@ -51,8 +51,8 @@ export function inventoryMarkdown(rows,decisions){
   return [
     table('Scope',['Object','Stage','Role','Gap / work package','Acceptance','Rationale','Evidence'],rows.map(r=>[r.name,join(r.stages),decisions[r.key]?.role||'Needs review',[...r.gaps,...r.work].join(', '),decisions[r.key]?.acceptance||join(r.criteria),decisions[r.key]?.reason,join(r.views)])),
     table('Systems',['System','Owner','Lifecycle','Source'],rows.filter(r=>r.type==='System').map(r=>[r.name,r.owner,r.status,join(r.views)])),
-    table('Data flows',['Flow','Source','Destination','Data','Views'],rows.filter(r=>r.type==='Data flow').map(r=>[r.name,r.source,r.target,r.payload,join(r.views)])),
-    table('Business processes',['Process or activity','Parent','Systems','Views'],rows.filter(r=>r.type==='Business process').map(r=>[r.name,join(r.parents),join(r.systems),join(r.views)])),
-    table('Nested objects',['Object','Type','Visual containment path','Modeled parent','Views'],rows.filter(r=>r.parents.size||r.semanticParents.size).map(r=>[r.name,r.kind,join(r.parents),join(r.semanticParents),join(r.views)]))
+    table('Data flows',['Flow','Source','Destination','Data','Canvases'],rows.filter(r=>r.type==='Data flow').map(r=>[r.name,r.source,r.target,r.payload,join(r.views)])),
+    table('Business processes',['Process or activity','Parent','Systems','Canvases'],rows.filter(r=>r.type==='Business process').map(r=>[r.name,join(r.parents),join(r.systems),join(r.views)])),
+    table('Nested objects',['Object','Type','Visual containment path','Modeled parent','Canvases'],rows.filter(r=>r.parents.size||r.semanticParents.size).map(r=>[r.name,r.kind,join(r.parents),join(r.semanticParents),join(r.views)]))
   ].join('\n\n');
 }

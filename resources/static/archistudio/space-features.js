@@ -3,50 +3,6 @@ import {el,field,control,action,bar,surface} from './library-ui.js';
 import {drawing,bounds} from './diagram.js';
 import {svg,title} from './notation.js';
 
-export const axes={
-  usage:['Unknown','Proposed','Planned','Active','Retiring','Retired'],
-  policy:['Unset','Allowed','Restricted','Prohibited','NotApplicable'],
-  evidence:['Unverified','Verified','Conflicting','Refuted']
-};
-export function assessments(records,save,navigate){
-  const box=el('details'),heading=el('summary',t('space.assessments'));
-  const history=records?.history??[], axis=control(t('space.axis'),'usage',Object.keys(axes).map(k=>[k,t('space.'+k)]));
-  const values=el('select'),reason=control(t('space.reason'),''),source=control(t('space.source'),'');
-  const scope=control(t('space.scope'),''),date=control(t('space.date'),new Date().toISOString().slice(0,10));
-  date.type='date';
-  const scopes=el('datalist',null,{id:'assessment-scope-'+crypto.randomUUID()});
-  for(const s of new Set(history.map(a=>a.scope).filter(Boolean)))scopes.append(el('option',s,{value:s}));
-  scope.setAttribute('list',scopes.id);
-  const claim=control(t('space.assertion'),'' ,[]),claimField=field(t('space.assertion'),claim);
-  function claims(){
-    const prior=claim.value;claim.replaceChildren(el('option',t('space.whole.node'),{value:''}));
-    for(const a of history.filter(a=>a.axis!=='evidence'&&a.scope===scope.value))
-      claim.append(el('option',[a.asOf,t('space.'+a.axis),t('status.'+a.value)].join(' · '),{value:a.id}));
-    if([...claim.options].some(o=>o.value===prior))claim.value=prior;
-    claimField.hidden=axis.value!=='evidence';
-  }
-  const list=el('ol'),refresh=()=>{
-    claims();
-    const current=history.filter(a=>a.axis===axis.value&&a.scope===scope.value&&(a.axis!=='evidence'||(a.claimId??'')===claim.value)).at(-1);
-    values.replaceChildren(...axes[axis.value].map(x=>el('option',t('status.'+x),{value:x})));
-    values.value=current?.value??axes[axis.value][0];
-    reason.value=current?.reason??'';source.value=current?.source??'';
-    list.replaceChildren(...history.slice().reverse().map(a=>{
-      const row=el('li',[a.asOf,a.scope,t('space.'+a.axis),t('status.'+a.value),a.reason].filter(Boolean).join(' · '));
-      const assertion=a.claimId&&history.find(h=>h.id===a.claimId);
-      if(assertion)row.append(' ('+t('space.'+assertion.axis)+' · '+t('status.'+assertion.value)+')');
-      if(a.source){if(navigate&&/^archisirius:\/\//i.test(a.source))row.append(' ',action(a.source,()=>navigate(a.source)));else if(/^https?:\/\//i.test(a.source))row.append(' ',el('a',a.source,{href:a.source,target:'_blank',rel:'noopener noreferrer'}));else row.append(' '+a.source)}
-      return row;
-    }));
-  };
-  axis.onchange=scope.onchange=claim.onchange=refresh;refresh();
-  const visibility=control(t('space.visibility'),records?.visibility??'Visible',['Visible','Archived'].map(k=>[k,t('status.'+k)]));
-  visibility.onchange=()=>save({visibility:visibility.value,history});
-  box.append(heading,field(t('space.visibility'),visibility),field(t('space.axis'),axis),field(t('value'),values),field(t('space.scope'),scope),scopes,claimField,field(t('space.reason'),reason),field(t('space.source'),source),field(t('space.date'),date),
-    action(t('space.record'),()=>{history.push({id:crypto.randomUUID(),axis:axis.value,value:values.value,claimId:axis.value==='evidence'?claim.value||null:null,scope:scope.value,reason:reason.value,source:source.value,asOf:date.value});save({visibility:visibility.value,history});refresh()}),list);
-  return box;
-}
-
 export function entityFields(node,commit){
   const root=el('fieldset');root.append(el('legend',t('space.columns')));
   let rows=structuredClone(node.details?.attributes?.columns??[]);

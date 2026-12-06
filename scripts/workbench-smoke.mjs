@@ -42,9 +42,13 @@ const project = await json('/api/graphql', 'POST', {
     variables: { input: { id: crypto.randomUUID(), name: 'Workbench file round-trip '+crypto.randomUUID(), templateId: 'archi-sirius', libraryIds: [] } }
 });
 const context = '/api/archistudio/' + project.data.createProject.project.currentEditingContext.id;
-const created = await json(context + '/sheets', 'POST', { name: 'New workbench sheet' });
-assert.equal(created.sheets.find(sheet => sheet.id === created.active).appearance.routing,'smooth');
-assert(created.sheets.some(sheet => sheet.id === created.active && sheet.name === 'Empty' && sheet.modelName === 'New workbench sheet'));
+const space = await json(context + '/sheets', 'POST', {name:'New workbench space'});
+assert.equal(space.active,null);
+const inventory=space.sheets.find(s=>s.modelName==='New workbench space');
+assert.equal(inventory.externalId,'archi-sirius:inventory');
+const created = await json(context + '/sheets', 'POST', {model:inventory.modelId,name:'New workbench canvas'});
+assert.equal(created.sheets.find(s=>s.id===created.active).name,'New workbench canvas');
+assert.equal(created.sheets.find(s=>s.id===created.active).appearance.routing,'smooth');
 
 const imported = await upload(context, 'xml', 'order.xml', await readFile(fixture));
 const sheet = imported.sheets.find(item => item.id === imported.active);

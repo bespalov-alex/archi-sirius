@@ -84,7 +84,7 @@ export function mergeProject(base,local,remote,answers=[]){
   }
   const properties=merge(base.properties,local.properties,remote.properties,'Project');
   const models=records(base.models,local.models,remote.models,'Models');
-  const views=records(base.views,local.views,remote.views,'Views','view');
+  const views=records(base.views,local.views,remote.views,'Canvases','view');
   for(const copy of copies.views)views[copy.id]=copy;
   // A surviving view owns a model even if the other editor removed its last view.
   for(const {modelId} of Object.values(views))models[modelId]??=local.models[modelId]??remote.models[modelId];

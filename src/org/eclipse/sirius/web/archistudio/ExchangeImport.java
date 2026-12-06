@@ -77,7 +77,7 @@ final class ExchangeImport {
         sheets.add(overview);
 
         for (var view : items(child(model, "views"), "diagrams", "view")) {
-            var sheet = Model.create(Model.SHEET, label(view, "ArchiMate view"));
+            var sheet = Model.create(Model.SHEET, label(view, "ArchiMate canvas"));
             metadata(sheet, view, view.getAttribute("identifier"));
             var viewPath = paths.get(view.getAttribute("identifier"));
             if (viewPath != null && !viewPath.isEmpty() && viewPath.getFirst().equalsIgnoreCase("views")) viewPath = viewPath.subList(1, viewPath.size());

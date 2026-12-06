@@ -127,9 +127,9 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     item.target = self
                 }
             }
-            for title in ["Project", "Edit", "Library", "Analytics", "View", "Window"] {
+            for title in ["Project", "Edit", "Library", "Analytics", "Window"] {
                 let root = NSMenuItem()
-                let submenu = NSMenu(title: L(title == "Project" ? "space.space" : title == "View" ? "menu.view" : title.lowercased()))
+                let submenu = NSMenu(title: L(title == "Project" ? "space.space" : title.lowercased()))
                 menu.addItem(root)
                 root.submenu = submenu
                 populate(title, submenu)
@@ -335,7 +335,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         }
         func file(_ path: String, in root: URL) throws -> URL {
             let parts = path.components(separatedBy: "/")
-            guard path != "space.json",
+            guard path.lowercased() != "space.json",
                   parts.contains("attachments") || path.hasSuffix(".md") || path.hasSuffix(".json"),
                   parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("\\") && !$0.contains(":") }) else {
                 throw invalid(L("invalid.project.path") + path)
@@ -406,16 +406,56 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         panel.message = L("choose.a.project.folder.models.and.documents.are.saved.beside")
         func save(to url: URL) {
             let root = url.deletingLastPathComponent()
-            var replaced = [URL:Data](), created = [URL]()
+            var replaced = [URL:Data](), removed = [URL:Data](), created = [URL]()
+            func pruneEmptyParents(_ files: [URL]) throws {
+                var directories = Set<URL>()
+                for target in files {
+                    var parent = target.deletingLastPathComponent()
+                    while parent.path != root.path && parent.path != "/" {
+                        directories.insert(parent)
+                        parent.deleteLastPathComponent()
+                    }
+                }
+                for dir in directories.sorted(by: { $0.path.count > $1.path.count }) {
+                    if rmdir(dir.path) != 0 && errno != ENOTEMPTY && errno != ENOENT && errno != EEXIST {
+                        throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+                    }
+                }
+            }
             do {
                 let next = try object(manifest)
-                let refs = Set((next["files"] as? [[String:Any]] ?? []).compactMap { $0["path"] as? String })
+                let records = next["files"] as? [[String:Any]] ?? []
+                let refs = Set(records.compactMap { $0["path"] as? String })
                 guard Set(entries.keys).isSubset(of: refs) else { throw invalid(L("undeclared.project.file")) }
-                var owned = Set<String>()
+                var owned = Set<String>(), obsolete = [URL]()
+                func removeMoved(_ targets: [URL]) throws {
+                    for target in targets where fm.fileExists(atPath: target.path) {
+                        guard try target.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                            throw invalid(L("invalid.project.path") + target.path)
+                        }
+                        let data = try Data(contentsOf: target)
+                        try fm.removeItem(at: target)
+                        removed[target] = data
+                    }
+                    try pruneEmptyParents(targets)
+                }
                 if fm.fileExists(atPath: url.path) {
                     let previous = try object(String(contentsOf: url, encoding: .utf8))
                     guard let id = next["project"] as? String, previous["project"] as? String == id else { throw invalid(L("choose.a.separate.folder.for.this.project")) }
-                    owned = Set((previous["files"] as? [[String:Any]] ?? []).compactMap { $0["path"] as? String })
+                    func key(_ ref: [String:Any]) -> [String] {
+                        [ref["space"] as? String ?? "", ref["role"] as? String ?? "", ref["id"] as? String ?? ""]
+                    }
+                    var destinations = [[String]:String]()
+                    for ref in records { destinations[key(ref)] = ref["path"] as? String }
+                    for ref in previous["files"] as? [[String:Any]] ?? [] {
+                        guard let path = ref["path"] as? String else { throw invalid(L("missing.project.path")) }
+                        owned.insert(path)
+                        guard !refs.contains(path), let destination = destinations[key(ref)], entries[destination] != nil else { continue }
+                        let target = try file(path, in: root)
+                        if path.caseInsensitiveCompare(destination) == .orderedSame {
+                            try removeMoved([target])
+                        } else { obsolete.append(target) }
+                    }
                 }
                 let binary = Set((next["files"] as? [[String:Any]] ?? []).filter { $0["role"] as? String == "file" }.compactMap { $0["path"] as? String })
                 for (path,text) in entries {
@@ -428,13 +468,18 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     guard let data = binary.contains(path) ? Data(base64Encoded: text) : Data(text.utf8) else { throw invalid(L("invalid.project.data")) }
                     try data.write(to: target, options: .atomic)
                 }
+                try removeMoved(obsolete)
                 try Data(manifest.utf8).write(to: url, options: .atomic)
                 let token = payload["token"].flatMap { self.projectLocations[$0] == url ? $0 : nil } ?? UUID().uuidString
                 self.projectLocations[token] = url
                 reply(["name":url.lastPathComponent,"token":token],nil)
             } catch {
-                for (target,data) in replaced { try? data.write(to: target, options: .atomic) }
                 for target in created { try? fm.removeItem(at: target) }
+                try? pruneEmptyParents(created)
+                for (target,data) in replaced.merging(removed, uniquingKeysWith: { _, old in old }) {
+                    try? fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try? data.write(to: target, options: .atomic)
+                }
                 reply(nil,error.localizedDescription)
             }
         }

@@ -4,7 +4,8 @@
 
 1. Display dates and times throughout the interface in ISO 8601 format. For example, display a date as `2026-12-06` and a timestamp with a known offset as `2026-12-06T15:30:00+03:00`.
 2. Rename the English interface label **Custom properties** to **Properties**.
-3. Place **Visibility** at the very bottom of the **Element** toolbox, below all other sections and controls.
+
+The **Visibility** control is now at the bottom of the **Element** toolbox.
 
 ## 0.16 — movable labels on diagram occurrences
 
@@ -142,7 +143,7 @@ The view canvas cursor is also part of this review. Verify the selection arrow, 
 Implemented in the source for 0.12.0. Physical Mac trackpad and native font panel acceptance checks are pending.
 
 1. Allow users to rename any model, including the only model in a project. Preserve its identity and references from views and documents.
-2. When creating a model, create exactly one empty view named **Empty** and open it immediately.
+2. Superseded: a new space starts without a canvas. Use **New canvas…** to add one.
 3. Add a **Documents** branch to the project tree with three direct children: **Solutions**, **ADR** and **Standards & Guidelines**. Clicking a category expands or collapses its document list. Clicking a document title opens its editor. Use the **Project** menu to browse collections. Give all four branches icons and supply icons for the other tree entries that currently lack them.
 4. Show the full model list under **Models** in the current project tree when opening a project file or working from the database. Include models with zero open views. Closing a model's views keeps its entry visible and lets the user expand it and reopen any view directly. Keep **Open Items** for the current workspace. Verify with a three-model project that all three names remain visible after closing every view and reopening the project from either source.
 5. Make the project the unit of Open, Save and Save As for both file and database workflows. Remove Recent models and all commands for reopening recently used models from every menu, including native macOS, web and context menus. Offer Add model and Delete model within the current project and confirm deletion. Persist model additions and deletions with the project. Keep model import and export as exchange operations and allow individual views to open and close within the workspace.

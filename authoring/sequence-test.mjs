@@ -35,11 +35,11 @@ try {
   const area=page.locator('[name=sequence-source]');
   assert.equal(await area.inputValue(),script);
   await area.fill(script.replace('Заказ','Новый заказ'));
-  await page.getByRole('button',{name:'Apply to view'}).click();
+  await page.getByRole('button',{name:'Apply to canvas'}).click();
   await canvas.locator('[data-link][aria-label*="Новый заказ"]').waitFor();
   await canvas.dispatchEvent('contextmenu',{clientX:710,clientY:320});
-  await page.getByRole('menuitem',{name:'Copy view as PNG',exact:true}).click();
-  await page.getByText('View image copied',{exact:true}).waitFor();
+  await page.getByRole('menuitem',{name:'Copy canvas as PNG',exact:true}).click();
+  await page.getByText('Canvas image copied',{exact:true}).waitFor();
   const signature=await page.evaluate(async()=>{
     try {
       const image=(await navigator.clipboard.read()).find(item=>item.types.includes('image/png'));

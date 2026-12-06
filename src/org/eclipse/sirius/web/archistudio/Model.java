@@ -74,6 +74,12 @@ final class Model {
         owner.getEStructuralFeatures().add(feature);
     }
 
+    static EObject newInventory() {
+        var inventory = create(CATALOG, "Model catalog");
+        set(inventory, "externalId", CATALOG_ID);
+        return inventory;
+    }
+
     static EObject create(EClass type, String name) {
         var object = PACKAGE.getEFactoryInstance().create(type);
         set(object, "name", name);

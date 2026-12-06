@@ -39,7 +39,7 @@ await page.waitForFunction(()=>!document.querySelector('#xml-file').disabled);
 await cmd('documents-0');
 let pane=page.locator('dialog.library-dialog').last();const click=name=>pane.getByRole('button',{name,exact:true}).click();
 await click('New document');await pane.getByLabel('Title',{exact:true}).fill('Inventory transition');
-await click('Insert diagram');await pane.getByLabel('Model view').selectOption({index:1});await click('Insert');await page.waitForFunction(()=>document.querySelectorAll('.library-dialog').length===1);
+await click('Insert diagram');await pane.getByLabel('Model canvas').selectOption({label:'Order fulfilment / Operations'});await click('Insert');await page.waitForFunction(()=>document.querySelectorAll('.library-dialog').length===1);
 await click('Generate scope');await click('Review scope');await click('Insert or refresh tables');
 await click('Apply draft to project');await click('Issue revision');await pane.getByText(/Revision 1/).waitFor();
 for(const format of ['DOCX','PDF']){

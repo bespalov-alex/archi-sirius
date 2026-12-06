@@ -52,7 +52,7 @@ final class ArchiImport {
         sheets.add(overview);
 
         for (var view : views) {
-            var sheet = Model.create(Model.SHEET, name(view, "Archi view"));
+            var sheet = Model.create(Model.SHEET, name(view, "Archi canvas"));
             metadata(sheet, view, view.getAttribute("id"));
             var occurrences = new LinkedHashMap<String, Occurrence>();
             collectNodes(view, sheet, null, concepts, occurrences);

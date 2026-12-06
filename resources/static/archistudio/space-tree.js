@@ -1,5 +1,5 @@
 // Tree projection uses the ownership graph. Notation rules live in the catalog.
-export const treeSections={views:'Views',archimate:'Architecture',bpmn:'Processes',sequence:'Interactions',free:'Primitives',erd:'Entities',markdown:'Markdown'};
+export const treeSections={views:'Canvases',archimate:'Architecture',bpmn:'Processes',sequence:'Interactions',free:'Primitives',erd:'Entities',markdown:'Markdown'};
 export const archimateDomains={
   common:'Common',strategy:'Strategy',business:'Business',application:'Application',technology:'Technology',
   motivation:'Motivation',migration:'Implementation & Migration',other:'Other'

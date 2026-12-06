@@ -2,7 +2,8 @@ import {mountMarkdown} from './markdown-editor.js';
 import {markdownBlocks} from './document-card.js';
 import {treeSections as sectionNames,archimateDomains as defaultArchimateFolders,descendants,affectedGraph,cloneCanvas} from './space-tree.js';
 import {readEntry,encodeBytes,decodeBytes} from './file-bytes.js';
-import {assessments,entityFields,cardinalities,analysisPanel} from './space-features.js';
+import {assessments} from './assessments.js';
+import {entityFields,cardinalities,analysisPanel} from './space-features.js';
 import {exchangeDocument,archiDocument} from './exchange-document.js';
 import {copyGraph,treeClipboard,preparePaste} from './clipboard.js';
 import {t, english, displayLabel, localizeMarkup, setLanguage} from './i18n.js';
@@ -269,7 +270,7 @@ function newProjectDialog(storage,after){
     const remote=target.value==='database',writable=!!(window.showDirectoryPicker||window.webkit?.messageHandlers?.projectDirectory);
     const location=writable||remote?await workingFolder():{mode:'zip'};
     if(!location)return;
-    await createProject(values.get('name'),true);
+    await createProject(values.get('name'));
     state.project.description=values.get('description');
     projectLocations.set(state.project.id,location);
     if(remote)await uploadProject();else await saveFileProject();
@@ -465,12 +466,12 @@ function setProjectProperties(project,name,description){
   renderProjects();renderDiagramList();saveIndicator();
 }
 function setProjectName(project,name){setProjectProperties(project,name,project.description??'')}
-async function createProject(name,withSheet=true) {
+async function createProject(name) {
   const project={id:crypto.randomUUID(),name,description:'',file:true};
   const session=sessionFor(project);session.newFile=true;
   state.projects.push(project);
   await openProject(project,true);
-  if(withSheet){await newDiagram(name);spaceData().rootModel=state.sheet.modelId;metadataChanged();render()}
+  createSpace(name,null,true);
 }
 async function openProject(project, focusFirst = false) {
   state.busy = true;
@@ -510,16 +511,31 @@ function chooseSheet(sheet) {
   fit();
   render();revealView();
 }
-async function newDiagram(name, model = null, folder = []) {
-  if (!name) return;
-  if (!state.project)return newProjectDialog();
-  const previous = state.sheet?.id ?? null;
-  const reference = visibleSheets().find(sheet => sheet.modelId === model);
-  const sheet = { id: crypto.randomUUID(), name: model ? name : 'Empty', documentation: '', externalId: '', readOnly: false,
-    archimateVersion: reference?.archimateVersion ?? state.catalog.defaultVersion,
-    modelId: model ?? 'draft:' + crypto.randomUUID(), modelName: reference?.modelName ?? name, revision: '',
-    appearance: { mode: 'classic', captions: true, grid: true, orthogonal: true, spacing: 44, routing: 'smooth' },
-    details: { folder }, folders: [], nodes: [], links: [] };
+function sheetRecord(name,modelId,modelName,version,folder=[]){
+  return {id:crypto.randomUUID(),name,documentation:'',externalId:'',readOnly:false,modelId,modelName,revision:'',
+    archimateVersion:version??state.catalog.defaultVersion,
+    appearance:{mode:'classic',captions:true,grid:true,orthogonal:true,spacing:44,routing:'smooth'},
+    details:{folder},folders:[],nodes:[],links:[]};
+}
+function createSpace(name,parent,root=false){
+  const id='draft:'+crypto.randomUUID();
+  const inventory=sheetRecord('Model catalog',id,name);
+  inventory.externalId=catalogKey;
+  captureDrafts([inventory]);
+  const data=spaceData();
+  if(root)data.rootModel=id;
+  if(parent)(data.parents??={})[id]=parent;
+  metadataChanged();
+  if(!root)inspectTree({kind:'model',model:id});
+  render();
+  return id;
+}
+function newDiagram(name,model,folder=[]){
+  if(!name||!model)return;
+  const reference=modelViews(model)[0];
+  if(!reference||reference.readOnly)return;
+  const previous=state.sheet?.id??null;
+  const sheet=sheetRecord(name,model,reference.modelName,reference.archimateVersion,folder);
   journal().active = previous;
   chooseSheet(sheet);
   changed();
@@ -876,7 +892,14 @@ async function saveBundle(blob,project,model=null){
 }
 function filename(label) { return (label || 'archi-sirius').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100); }
 $('new-project').onclick = () => newProjectDialog();
-$('new-diagram').onclick = () => !state.project?newProjectDialog():namedDialog(t('new.model'), '', newDiagram);
+function requestCanvas(model){
+  if(!state.project)return newProjectDialog(null,()=>requestCanvas(spaceData().rootModel));
+  namedDialog(t('new.view.label'),'',name=>{
+    const target=model??spaceData().rootModel??createSpace(state.project.name,null,true);
+    newDiagram(name,target);
+  });
+}
+$('new-diagram').onclick=()=>state.project?namedDialog(t('space.new'),'',name=>createSpace(name,inspectedTree?.kind==='model'?inspectedTree.model:null)):newProjectDialog();
 $('projects').onchange = run(event => openProject(state.projects.find(item => item.id === event.target.value)));
 $('xml-file').onchange = run(() => openFile($('xml-file'), 'xml'));
 $('model-file').onchange = run(() => openFile($('model-file'), 'model'));
@@ -986,14 +1009,13 @@ function editFolder(model,section,path,destination) {
     }
     if(dirty)changed.push(sheet);
   }
-  // A model resource needs one view. Keep an empty starting view if its last view was deleted.
+  // Keep the space and its folder metadata when its last canvas is deleted.
   const removed=changed.filter(s=>s.deleted);
   if(removed.length) {
     let survivor=sheets.find(s=>!removed.some(gone=>gone.id===s.id));
     survivor=survivor && (changed.find(s=>s.id===survivor.id)??draftTarget(survivor));
     if(!survivor) {
-      survivor={...removed[0],id:crypto.randomUUID(),name:'Overview',documentation:'',externalId:'',revision:'',
-        deleted:false,details:{...removed[0].details,folder:[],recentTypes:[]},folders:[],nodes:[],links:[]};
+      survivor={...catalogFor(removed[0],[]),deleted:false};
     }
     // Explicit model directories may have been stored in the view that owned them.
     for(const s of removed)for(const f of s.folders)if(!survivor.folders.some(other=>other.section===f.section && JSON.stringify(other.path)===JSON.stringify(f.path)))survivor.folders.push(f);
@@ -1034,7 +1056,16 @@ function openTreeMenu(event,entries) {
   menu.style.top=Math.max(0,Math.min(event.clientY,innerHeight-menu.offsetHeight))+'px';
 }
 function moveToFolder(model, section, path, data) {
-  if (data.model !== model) return;
+  if (data.model !== model || state.busy || modelViews(model).some(s=>s.readOnly)) return;
+  if(data.relationships?.length){
+    // Relationship folders follow their source. A group move must never move only part of the selection.
+    const sources=new Map();
+    for(const sheet of modelViews(model)){
+      const nodes=new Map(sheet.nodes.map(n=>[n.id,n.concept]));
+      for(const link of sheet.links)sources.set(linkKey(link),nodes.get(link.source));
+    }
+    if(data.relationships.some(id=>!data.concepts?.includes(sources.get(id)))){notice(t('tree.relationship.folder'));return}
+  }
   if(data.concepts?.length && section!=='views'){
     const found=new Set(modelViews(model).flatMap(s=>s.nodes.filter(n=>notation(n.family)===section).map(n=>n.concept)));
     if(data.concepts.some(id=>!found.has(id))){notice(t('choose.a.folder.in.the.notation.shared.by.all.selected'));return}
@@ -1166,6 +1197,7 @@ function renderDiagramList() {
     label.append(treeIcon('model'),html('span',first.modelName));
     label.onclick=()=>inspectTree({kind:'model',model:modelId});
     label.oncontextmenu=event=>treeMenu(event,modelId);
+    definitionDrop(label,modelId);
     model.append(label);
     const trees = Object.fromEntries(Object.keys(sectionNames).map(section => [section, folderTree()]));
     trees.relationships=folderTree();
@@ -1226,11 +1258,7 @@ function renderDiagramList() {
           contextAction(t('merge.duplicates'),()=>mergeSelection(modelId,picked,null),picked.length<2),
           cleanupAction(modelId,t('selected.elements'),n=>n.family && picked.includes(n.concept))]);
       };
-      row.draggable = true;
-      row.ondragstart = event => {
-        event.dataTransfer.setData(CONCEPT_DRAG, JSON.stringify({ concept: node.concept, concepts:pickedIds(modelId,false).includes(node.concept)?pickedIds(modelId,false):[node.concept], model: modelId }));
-        event.dataTransfer.effectAllowed = 'copyMove';
-      };
+      definitionDrag(row,modelId,node.concept,false);
       const path=pathOf(node),tree=trees[notation(node.family)];
       insertFolder(tree,path,row);
       if(!node.details?.folder?.length && path.length===1)tree.children.get(path[0]).domainFolder=true;
@@ -1243,6 +1271,7 @@ function renderDiagramList() {
       if(query && !name.toLocaleLowerCase().includes(query))continue;
       const row=button(name,e=>pickTreeItem(e,modelId,key,true),{class:'palette-item','data-relationship':key});
       row.prepend(relationshipIcon(link.kind));
+      definitionDrag(row,modelId,key,true);
       const picked=treePicks ? pickedIds(modelId,true)
         : trackSelection && active ? state.sheet.links.filter(l=>selection.has(l.id)).map(linkKey) : [];
       row.setAttribute('aria-pressed',String(picked.includes(key)));
@@ -1262,7 +1291,7 @@ function renderDiagramList() {
       const branch=folderBranch(modelId,section,tree,0,section==='archimate'?domainOrder:[]);
       if(section==='views')model.append(...[...branch.children].slice(1));else definitions.push(branch);
     }
-    model.append(collection('elements/'+modelId,definitions,true,t('space.definitions')));
+    if(definitions.some(branch=>branch.querySelector('[data-concept],[data-relationship]')))model.append(collection('elements/'+modelId,definitions,true,t('space.definitions')));
     if(!query || model.querySelector('[data-concept],[data-relationship]'))list.push(model);
   }
   function collection(name,children,expanded=true,label=displayLabel(name)) {
@@ -1309,17 +1338,18 @@ function renderDiagramList() {
     heading.prepend(treeIcon('model'));
     heading.dataset.treeKey='project/'+id;
     heading.title=(sessions.get(project.id)?.source?t('database.working.copy'):t('local.project'))+' · '+(active?t('expand.or.collapse.arg0',project.name):t('activate.0',project.name));
+    if(active&&spaceData().rootModel)definitionDrop(heading,spaceData().rootModel);
     heading.oncontextmenu=e=>{
       e.preventDefault();openTreeMenu(e,[contextAction(t('rename.project'),()=>renameProject(project)),...(active?spaceMenu(null):[])]);
     };
     root.append(heading);
     if(active){
       heading.onclick=()=>inspectTree({kind:'project',project});
-      const owner=list.findIndex(row=>row.dataset.model===spaceData().rootModel);
+      const owner=list.findIndex(row=>row.hasAttribute('data-model')&&row.dataset.model===spaceData().rootModel);
       if(owner>=0){
         const branch=list.splice(owner,1)[0],wrapper=html('div',null,{'data-model':branch.dataset.model});
         wrapper.append(...[...branch.children].slice(1));root.append(wrapper);
-      }else root.append(collection('root-elements',[],false,t('space.definitions')));
+      }
       root.append(...list);
       root.open=!!query || (expandedModels.get('project/'+id)??true);
       root.ontoggle=()=>{if(root.isConnected&&!query)expandedModels.set('project/'+id,root.open)};
@@ -1341,6 +1371,29 @@ function treeIcon(kind) {
   const path=paths[kind]??paths.folder;
   return svg('svg',{viewBox:'0 0 20 20',class:'tree-icon','aria-hidden':'true'},svg('path',{d:path,fill:'none',stroke:'currentColor','stroke-width':1.5}));
 }
+function definitionDrag(row,model,id,links){
+  row.draggable=true;
+  row.ondragstart=event=>{
+    const rows=row.closest('[data-model]');
+    const selected=selector=>[...rows.querySelectorAll('['+selector+'][aria-pressed=true]')]
+      .filter(item=>item.closest('[data-model]')===rows).map(item=>item.getAttribute(selector));
+    const inSelection=row.getAttribute('aria-pressed')==='true';
+    const concepts=inSelection?selected('data-concept'):(links?[]:[id]);
+    const relationships=inSelection?selected('data-relationship'):(links?[id]:[]);
+    event.dataTransfer.setData(CONCEPT_DRAG,JSON.stringify({model,concept:concepts[0],concepts,relationships}));
+    event.dataTransfer.effectAllowed='copyMove';
+  };
+}
+function definitionDrop(row,target){
+  row.ondragover=e=>{if(e.dataTransfer.types.includes(CONCEPT_DRAG)){e.preventDefault();e.dataTransfer.dropEffect='move'}};
+  row.ondrop=e=>{
+    const raw=e.dataTransfer.getData(CONCEPT_DRAG);
+    if(!raw||state.busy)return;
+    e.preventDefault();e.stopPropagation();
+    const {model,concepts,relationships}=JSON.parse(raw);
+    run(()=>transferDefinitions(model,target,concepts,relationships))();
+  };
+}
 function pickedIds(model,links) {
   if(treePicks?.model!==model)return [];
   return !!treePicks.links===links ? treePicks.ids : treePicks.otherIds??[];
@@ -1349,12 +1402,20 @@ function pickTreeItem(event,model,id,links) {
   inspectedModel=model;
   const key=links?'relationship':'concept',row=event.currentTarget;
   const additive=event.metaKey||event.ctrlKey;
-  const previous=pickedIds(model,links),otherIds=additive?pickedIds(model,!links):[];
+  const previous=pickedIds(model,links);
+  let otherIds=additive?pickedIds(model,!links):[];
   let ids=[id];
-  if(event.shiftKey && treeAnchor?.model===model && treeAnchor.links===links){
-    const rows=[...row.closest('[data-model]').querySelectorAll('[data-'+key+']')].filter(r=>r.getClientRects().length);
-    const a=rows.findIndex(r=>r.dataset[key]===treeAnchor.id),b=rows.indexOf(row);
-    if(a>=0 && b>=0)ids=rows.slice(Math.min(a,b),Math.max(a,b)+1).map(r=>r.dataset[key]);
+  if(event.shiftKey && treeAnchor?.model===model){
+    const scope=row.closest('[data-model]');
+    const rows=[...scope.querySelectorAll('[data-concept],[data-relationship]')].filter(item=>
+      item.closest('[data-model]')===scope && !item.closest('details:not([open])'));
+    const start=rows.findIndex(item=>item.dataset[treeAnchor.links?'relationship':'concept']===treeAnchor.id);
+    const end=rows.indexOf(row);
+    if(start>=0 && end>=0){
+      const range=rows.slice(Math.min(start,end),Math.max(start,end)+1);
+      ids=[...new Set([...(additive?previous:[]),...range.map(item=>item.dataset[key]).filter(Boolean)])];
+      otherIds=[...new Set([...otherIds,...range.map(item=>item.dataset[links?'concept':'relationship']).filter(Boolean)])];
+    }else treeAnchor={model,id,links};
   }else{
     if(additive)ids=previous.includes(id)?previous.filter(i=>i!==id):[...previous,id];
     treeAnchor={model,id,links};
@@ -1671,12 +1732,12 @@ function paletteItem(kind, family, label, handler, className) {
   return item;
 }
 const paletteSections = new Map();
-function expansionFor(profile, mode) {
+function expansionFor(profile, mode, groups) {
   const key='palette-sections.'+(mode==='archimate' ? profile.version+'.' : '')+mode;
   if(!paletteSections.has(key)){
     let saved;
     try { saved=JSON.parse(recall(key)); } catch {}
-    paletteSections.set(key,new Set(Array.isArray(saved)?saved:[]));
+    paletteSections.set(key,new Set(Array.isArray(saved)?saved:groups.length===1?[groups[0].key]:[]));
   }
   return {expanded:paletteSections.get(key),save:()=>remember(key,JSON.stringify([...paletteSections.get(key)]))};
 }
@@ -1691,7 +1752,7 @@ const eventPhases = {
 function renderTypeList(list,mode,query,expandedPhases,createItem,profile=activeProfile(), scope=null) {
   const groups=profile.groups.filter(group=>(group.key==='annotation'?'annotation':notation(group.key))===mode);
   const visible = [];
-  const {expanded,save}=expandedPhases ?? expansionFor(profile,mode);
+  const {expanded,save}=expandedPhases ?? expansionFor(profile,mode,groups);
   function bindSection(details,key){
     details.open=!!query || expanded.has(key);
     details.ontoggle=()=>{
@@ -2043,7 +2104,6 @@ function renderInspector() {
   const description=field(t('description'), notes);
   form.append(description);
   if (object === state.sheet) looks.append(viewSettings(state.sheet));
-  if(!isAnnotation(object))form.append(nodeAssessment(node?.concept??(link?linkKey(link):object.id)));
   if(node?.family==='erd')form.append(entityFields(node,patch=>editSemanticAttributes(node,patch)));
   if(link?.kind==='EntityRelationship')form.append(cardinalities(link,patch=>editSemanticAttributes(link,patch)));
   if(node?.family==='markdown'){
@@ -2223,6 +2283,7 @@ function renderInspector() {
     }
     update(key);
   }));
+  if(!isAnnotation(object))form.append(nodeAssessment(node?.concept??(link?linkKey(link):object.id)));
   for (const control of [...form.elements,...looks.elements]) if(!canEdit())control.disabled=true;
   visual.replaceChildren(looks);
   visual.scrollTop=scrollTop;
@@ -2268,10 +2329,10 @@ function renderBlank() {
       actions.push(button(t('browse.database'),run(chooseStoredProject)));
       empty.replaceChildren(html('h1',t('no.project.open')),...actions);return;
     }
-    if(!state.busy && visibleSheets().length) {empty.replaceChildren(html('h1',t('no.view.open')),html('p',t('choose.a.view.in.the.project.tree.to.continue.editing')));return}
+    if(!state.busy && visibleSheets().some(s=>!isCatalog(s))) {empty.replaceChildren(html('h1',t('no.view.open')),html('p',t('choose.a.view.in.the.project.tree.to.continue.editing')));return}
     empty.replaceChildren(html('h1', state.busy ? t('opening.project') : t('create.a.diagram')),
       html('p', t('import.open.group.xml.or.start.with.an.empty.canvas')),
-      button(t('new.diagram'), () => namedDialog('New diagram', '', newDiagram), { class: 'primary' }));
+      button(t('new.view'), () => requestCanvas(inspectedModel??spaceData().rootModel), { class: 'primary' }));
   } else {
     empty.replaceChildren(html('h1', t('empty.diagram')), html('p', t('choose.a.palette.item.and.click.the.canvas.or.drag')));
   }
@@ -2635,6 +2696,10 @@ canvas.ondragover = event => {
   }
 };
 function placeConcepts(data,point,free) {
+  if(data.relationships?.length){
+    const graph=treeClipboard(modelViews(data.model),{model:data.model,ids:data.concepts,otherIds:data.relationships});
+    pasteNodes(graph,true,null,point);return;
+  }
   const index=new Map(modelViews(data.model).flatMap(s=>s.nodes.map(n=>[n.concept,n])));
   const batch=(data.concepts??[data.concept]).map(id=>index.get(id)).filter(Boolean);
   if(!batch.length || batch.some(n=>isAnnotation(n) || !activeProfile().groups.some(g=>g.key===n.family && g.types.includes(n.kind))))return;
@@ -2654,7 +2719,7 @@ canvas.ondrop = event => {
   event.preventDefault();
   const data = JSON.parse(payload);
   const point = modelPoint(event);
-  if(data.concept && data.model){placeConcepts(data,point,event.altKey);return}
+  if((data.concept || data.relationships?.length) && data.model){placeConcepts(data,point,event.altKey);return}
   const group=activeProfile().groups.find(item=>item.key===data.family && item.types.includes(data.kind));
   if(!group)return;
   const tool={kind:data.kind,family:group.key};
@@ -3379,7 +3444,7 @@ function parseClipboard(raw) {
     return data;
   } catch { return null; }
 }
-function pasteNodes(data,reference=true,model=inspectedTree?.kind==='model'?inspectedTree.model:null) {
+function pasteNodes(data,reference=true,model=inspectedTree?.kind==='model'?inspectedTree.model:null,point=null) {
   if (!data || state.busy || !model&&!canEdit()) return;
   const views=modelViews(model??state.sheet.modelId);
   if(!views.length || views.some(s=>s.readOnly))throw new Error(t('this.model.is.read.only'));
@@ -3391,7 +3456,7 @@ function pasteNodes(data,reference=true,model=inspectedTree?.kind==='model'?insp
     return family===node.family?node:{...node,family};
   })};
   const from=bounds(data.nodes),dims=dimensions(),sameSheet=data.sheet===target.id;
-  const shift=model?{x:0,y:0}:sameSheet?{x:gridStep,y:gridStep}:
+  const shift=model?{x:0,y:0}:point?{x:point.x-from.x,y:point.y-from.y}:sameSheet?{x:gridStep,y:gridStep}:
     {x:state.camera.x+(dims.width-from.width)/2-from.x,y:state.camera.y+(dims.height-from.height)/2-from.y};
   const result=preparePaste(data,target,views,{reference,inventory:!!model,shift,position:value=>snap(value,false),
     allowed:(kind,source,to,nodes)=>relationshipChoices(source,to,profile,nodes).some(([k])=>k===kind)});
@@ -3692,7 +3757,7 @@ window.studioCommand=run(async command=>{
     case 'open-stored-project':return chooseStoredProject();
     case 'reset-layout':return resetPanels();
     case 'close-model':{const id=state.sheet?.modelId??inspectedModel;if(modelViews(id).length)closeModelViews(id);return}
-    case 'new-view':{const model=state.sheet?.modelId??inspectedModel;if(modelViews(model).length)namedDialog(t('new.view.label'),'',name=>newDiagram(name,model));return}
+    case 'new-view':return requestCanvas(inspectedTree?.kind==='model'?inspectedTree.model:state.sheet?.modelId??inspectedModel??spaceData().rootModel);
     case 'paste-clone':{const data=clipboard??parseClipboard(await navigator.clipboard?.readText().catch(()=>''));if(data)pasteNodes(data,false);return}
     case 'clone':if(copyNodes())pasteNodes(clipboard,false);return;
     case 'close-all':return closeModelViews(null);
@@ -3876,7 +3941,7 @@ async function setupMenus(refresh=false){
     return root;
   }
   $('app-menus').replaceChildren();
-  for(const name of ['Archi Sirius','Project','Edit','Library','Analytics','View','Window'])$('app-menus').append(menuGroup(name==='Project'?t('space.space'):name==='View'?t('menu.view'):displayLabel(name),groups[name]));
+  for(const name of ['Archi Sirius','Project','Edit','Library','Analytics','Window'])$('app-menus').append(menuGroup(name==='Project'?t('space.space'):displayLabel(name),groups[name]));
   lastMenuSource=null;updateProjectMenus();if(!refresh)setupPanels();
 }
 function chooseTool(kind, family) {
@@ -3974,11 +4039,7 @@ function createMarkdown(name,spaceId){
   const data=spaceData();(data.documents??=[]).push(doc);metadataChanged();return doc;
 }
 function spaceMenu(parent){
-  const entries=[contextAction(t('space.attach'),()=>attachFile(parent)),contextAction(t('space.new'),()=>namedDialog(t('space.new'),'',async name=>{
-    await newDiagram(name);
-    if(parent){const data=spaceData();data.parents={...data.parents,[state.sheet.modelId]:parent};metadataChanged()}
-    renderDiagramList();
-  })),contextAction(t('space.new.markdown'),()=>namedDialog(t('space.new.markdown'),'',name=>{
+  const entries=[contextAction(t('space.attach'),()=>attachFile(parent)),contextAction(t('space.new'),()=>namedDialog(t('space.new'),'',name=>createSpace(name,parent))),contextAction(t('space.new.markdown'),()=>namedDialog(t('space.new.markdown'),'',name=>{
     const doc=createMarkdown(name,parent);renderDiagramList();setTimeout(run(()=>openSpaceDocument(doc)),0);
   }))];
   const archived=Object.entries(spaceData().assessments??{}).filter(([,a])=>a.visibility==='Archived');
@@ -3988,11 +4049,7 @@ function spaceMenu(parent){
     for(const d of spaceData().documents??[])names.set(d.id,d.title);
     pick(t('space.restore'),archived.map(([id])=>[id,names.get(id)||id]),archived[0][0],id=>{spaceData().assessments[id].visibility='Visible';metadataChanged();render()});
   }));
-  if(!parent)entries.unshift(contextAction(t('new.view'),()=>namedDialog(t('new.view.label'),'',async name=>{
-    if(spaceData().rootModel){await newDiagram(name,spaceData().rootModel);return}
-    await newDiagram(state.project.name);spaceData().rootModel=state.sheet.modelId;
-    state.sheet.name=name;changed();metadataChanged();render();
-  })));
+  if(!parent)entries.unshift(contextAction(t('new.view'),()=>requestCanvas(spaceData().rootModel)));
   if(parent){
     const parents=spaceData().parents??{};
     const target=new Map(visibleSheets().map(s=>[s.modelId,s.modelName]));
@@ -4100,15 +4157,21 @@ function moveCanvas(original,target){
   for(const l of semanticItems(current).links)owners[linkKey(l)]??=current.modelId;
   captureDrafts([inventory,moved]);metadataChanged();chooseSheet(moved);
 }
+function transferDefinitions(model,target,concepts,relationships){
+  if(target===model||state.busy)return;
+  const source=modelViews(model);
+  if(source.some(s=>s.readOnly))throw new Error(t('this.model.is.read.only'));
+  const data=treeClipboard(source,{model,ids:concepts,links:false,otherIds:relationships});
+  if(!data)return;
+  pasteNodes(data,true,target);
+  const owners=spaceData().owners??={};
+  for(const id of [...concepts,...relationships])owners[id]=target;
+  metadataChanged();renderDiagramList();
+}
 function moveDefinition(model,ids,links){
-  return contextAction(t('space.move.definition'),()=>pickSpace(target=>{
-    if(target===model)return;
-    const data=treeClipboard(modelViews(model),{model,ids,links,otherIds:[]});
-    pasteNodes(data,true,target);
-    const owners=spaceData().owners??={};
-    for(const id of ids)owners[id]=target;
-    metadataChanged();renderDiagramList();
-  }));
+  const others=ids.some(id=>pickedIds(model,links).includes(id))?pickedIds(model,!links):[];
+  return contextAction(t('space.move.definition'),()=>pickSpace(target=>
+    transferDefinitions(model,target,links?others:ids,links?ids:others)));
 }
 function pickSpace(fn){
   const options=[...new Map(visibleSheets().map(s=>[s.modelId,s.modelName]))];

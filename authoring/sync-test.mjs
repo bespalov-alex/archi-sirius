@@ -26,7 +26,15 @@ async function checkout(){
   return {page,cmd,manifest};
 }
 try{
-  const [alice,bob]=await Promise.all([checkout(),checkout()]);
+  const alice=await checkout();
+  const initial=await snapshot();
+  assert(initial.sheets.every(s=>s.externalId==='archi-sirius:inventory'));
+  await alice.page.locator('#diagrams [data-model] > summary').first().click({button:'right'});
+  await alice.page.getByRole('menuitem',{name:'New canvas…',exact:true}).click();
+  await alice.page.locator('#dialog input[name=name]').fill('Shared canvas');
+  await alice.page.locator('#dialog-confirm').click();
+  await alice.cmd('vault-save');
+  const bob=await checkout();
   assert.notEqual((await alice.manifest()).project,(await bob.manifest()).project);
   async function addNote(editor,x){
     await editor.cmd('note');await editor.page.locator('#diagram').click({position:{x,y:220}});
@@ -34,7 +42,7 @@ try{
   }
   await addNote(alice,610);await addNote(bob,690);
   await alice.cmd('vault-save');
-  const first=await snapshot();assert.equal(first.sheets.length,1);assert.equal(first.sheets[0].nodes.length,1);
+  const first=await snapshot();assert.equal(first.sheets.filter(s=>s.externalId!=='archi-sirius:inventory').length,1);assert(first.sheets.some(s=>s.nodes.length===1));
   const pull=bob.cmd('reload-project');
   await bob.page.getByRole('button',{name:'Apply choices'}).click();
   await pull;
@@ -42,8 +50,8 @@ try{
   assert.equal((await bob.manifest()).source.pending,true);
   await bob.cmd('close-project');await bob.page.getByRole('button',{name:'Save, push and close'}).click();
   await bob.page.getByRole('heading',{name:'No project open'}).waitFor();
-  const saved=await snapshot();assert.equal(saved.sheets.length,2);
-  assert(saved.sheets.every(v=>v.nodes.length===1));assert.notEqual(saved.sheets[0].nodes[0].id,saved.sheets[1].nodes[0].id);
+  const saved=(await snapshot()).sheets.filter(s=>s.externalId!=='archi-sirius:inventory');assert.equal(saved.length,2);
+  assert(saved.every(v=>v.nodes.length===1));assert.notEqual(saved[0].nodes[0].id,saved[1].nodes[0].id);
   assert.equal((await bob.manifest()).source.pending,false);
   console.log('Verified separate folders, two concurrent view edits, pull with both copies and push on close.');
 }finally{

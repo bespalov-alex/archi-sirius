@@ -1,19 +1,19 @@
 # Sequence diagrams
 
-Open **Project → Import → SequenceDiagram.org** to create a model from a text script. In a sequence or mixed view, **Edit → Edit sequence source…** opens its editable script. The chooser inserts examples of the language. Apply updates the diagram and can be undone. The regular Palette and Element and Appearance toolboxes edit the same objects. Use Project export to select the view to write.
+Open **Project → Import → SequenceDiagram.org** to create a model from a text script. In a sequence or mixed canvas, **Edit → Edit sequence source…** opens its editable script. The chooser inserts examples of the language. Apply updates the diagram and can be undone. The regular Palette and Element and Appearance toolboxes edit the same objects. Use Project export to select the canvas to write.
 
 | Area | Representation |
 |---|---|
 | Participants | Ordinary and rounded participants, actors, boundaries, controls, entities, databases, queues, collections, named icons, embedded images, participant groups and external gates. Material Design and Font Awesome glyphs are packaged for offline use. |
 | Messages and lifetime | Calls, returns, asynchronous arrows, reverse and self messages, failure heads, bidirectional and delayed messages, creation, destruction, activation bars and numbering. Message time is stored on the connection. |
 | Fragments and annotations | Combined frames, expandable sections with a canvas context action, alternative operands, references over participants, dividers, notes and spanning or side boxes. |
-| Source | Aliases, comments, directives, line endings, styles, and original arrow spellings are retained with their view. Editing individual names or message endpoints is reflected in text export. Unsupported statements produce a line-specific diagnostic. |
+| Source | Aliases, comments, directives, line endings, styles, and original arrow spellings are retained with their canvas. Editing individual names or message endpoints is reflected in text export. Unsupported statements produce a line-specific diagnostic. |
 | draw.io | Export creates editable mxGraph cells, participant shapes, frames and message ports. Attributes on cells and the graph preserve SequenceDiagram.org statements on an Archi Sirius round trip. An independent draw.io diagram supplies its geometry, styles and recognized UML stencils. Ambiguous graphical shapes have no intrinsic script meaning. |
-| PNG | The view context menu copies a rendered PNG using the native clipboard on macOS and the browser image clipboard on supported secure origins. PNG file export is also available in Project. |
+| PNG | The canvas context menu copies a rendered PNG using the native clipboard on macOS and the browser image clipboard on supported secure origins. PNG file export is also available in Project. |
 
 ### Reproducing a round trip
 
-Import the following source. The canvas contains two lifelines, a branch, a spanning note and two different message heads. Rename the first message, export the view to text and check its new name. Export to draw.io, open the XML in diagrams.net, then reimport the unmodified export into Archi Sirius and compare the script.
+Import the following source. The canvas contains two lifelines, a branch, a spanning note and two different message heads. Rename the first message, export the canvas to text and check its new name. Export to draw.io, open the XML in diagrams.net, then reimport the unmodified export into Archi Sirius and compare the script.
 
 ```text
 title Проверка оплаты

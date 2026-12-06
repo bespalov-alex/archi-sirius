@@ -1,3 +1,5 @@
+import {projectDirectory} from '../resources/static/archistudio/project-directory.js';
+import {packModels} from '../resources/static/archistudio/model-archive.js';
 import {openSpace} from './space-fixture.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
@@ -17,6 +19,13 @@ try {
   await events.getByText('End',{exact:true}).click();
   await palette.locator('[data-kind=EndEvent]').waitFor();
   await page.locator('#palette-tabs [data-mode=free]').click();
+  const single=palette.locator(':scope > details');
+  assert.equal(await single.count(),1);
+  assert(await single.evaluate(el=>el.open));
+  await single.locator('summary').click();
+  await page.locator('#palette-tabs [data-mode=bpmn]').click();
+  await page.locator('#palette-tabs [data-mode=free]').click();
+  assert.equal(await single.evaluate(el=>el.open),false);
   await page.locator('#palette-tabs [data-mode=bpmn]').click();
   assert(await palette.locator('[data-kind=EndEvent]').isVisible());
   const search=page.locator('#palette-search');await search.fill('User Task');
@@ -43,6 +52,8 @@ try {
   await openSpace(page,[a,b]);
   const tree=page.locator('#diagrams');
   await tree.locator('[data-model]').first().waitFor();
+  assert.equal(await tree.locator('[data-model="'+modelB+'"] [data-tree-key*="/elements/"]').count(),0);
+  assert.equal(await tree.locator('[data-tree-key$="/root-elements"]').count(),0);
   assert.equal(await tree.locator('summary[data-tree-key$="/Documents"]').count(),0);
   const row=tree.locator('[data-relationship="'+link.externalId+'"]').first();
   async function reveal(locator){
@@ -86,6 +97,137 @@ try {
   await command('settings');await page.locator('[name=language]').selectOption('en');
   await page.getByRole('button',{name:'Done',exact:true}).click();
   assert.equal(await graph.locator('[data-node]').count(),4);
+  const menu=page.locator('#app-menus > details').filter({has:page.locator('summary',{hasText:/^Window$/})});
+  assert(!(await page.locator('#app-menus > details > summary').allTextContents()).includes('View'));
+  await menu.locator(':scope > summary').click();
+  assert.equal(await menu.locator('.menu > :last-child').innerText(),'Reset window layout');
+  assert.equal(await menu.locator('.menu > :nth-last-child(2)').evaluate(el=>el.tagName),'HR');
+  await menu.locator(':scope > summary').click();
+  await reveal(targetNodes.first());
+  const styles=visual.locator('.font-row .format-buttons button');
+  await styles.nth(0).click();await styles.nth(1).click();
+  assert.equal(await styles.nth(0).getAttribute('aria-pressed'),'true');
+  assert.equal(await styles.nth(1).getAttribute('aria-pressed'),'true');
+  assert(await styles.evaluateAll(buttons=>buttons.length===4&&buttons.slice(1).every((b,i)=>Math.abs(b.getBoundingClientRect().left-buttons[i].getBoundingClientRect().right)<=1)));
+  const assessments=page.locator('#inspector .assessments');
+  await assessments.locator(':scope > summary').click();
+  const journal=assessments.getByRole('table',{name:'Assessment journal'});
+  assert.deepEqual(await journal.getByRole('columnheader').allTextContents(),['Date','Assessment','Record']);
+  const modal=page.locator('.assessment-dialog[open]');
+  for(const [type,value] of [['usage','Active'],['policy','Restricted']]){
+    await assessments.getByRole('button',{name:'Add assessment'}).click();
+    assert.equal(await modal.getByLabel('Assessment type').locator('option').count(),2);
+    await modal.getByLabel('Assessment type').selectOption(type);
+    await modal.getByLabel('Value',{exact:true}).selectOption(value);
+    await modal.getByLabel('Scope').fill('Production');
+    await modal.getByRole('button',{name:'Record assessment'}).click();
+  }
+  await journal.getByRole('row').filter({hasText:'Usage'}).getByRole('button',{name:'Add verification'}).click();
+  await modal.getByLabel('Verification result').selectOption('Verified');
+  await modal.getByLabel('Source').fill('https://example.org/evidence');
+  await modal.getByLabel('Reason').fill('Access log');
+  await modal.getByRole('button',{name:'Record verification'}).click();
+  await reveal(targetNodes.nth(1));await reveal(targetNodes.first());
+  await assessments.locator(':scope > summary').click();
+  const check=journal.getByRole('row').filter({hasText:'Verified'});
+  assert((await check.textContent()).includes('Usage'));
+  await check.locator('summary').click();
+  assert.equal(await check.getByRole('link').getAttribute('href'),'https://example.org/evidence');
+  // Exercise real directory handles through the same open/rename/save commands as a local project.
+  const parentId=crypto.randomUUID(),childId=crypto.randomUUID(),projectId=crypto.randomUUID();
+  const members=['First','Second','Third','Fourth'].map(make);
+  const primary=sheet(parentId,'Orders',members,[]);
+  const nested=sheet(childId,'Payments',[],[]);
+  primary.folders=[{section:'archimate',path:['Moved']}];
+  const attachment={id:'binary',title:'Bytes',filename:'bytes.bin',spaceId:childId,content:'/wA='};
+  const bundle=projectDirectory({project:projectId,name:'Folder test',models:packModels([primary,nested]),
+    documents:{revision:0,data:{parents:{[childId]:parentId},attachments:[attachment]}}});
+  await page.evaluate(async ({manifest,files})=>{
+    const {writeDirectory}=await import('./project-directory.js');
+    const root=await navigator.storage.getDirectory();
+    const dir=await root.getDirectoryHandle('rename',{create:true});
+    window.showDirectoryPicker=async()=>dir;
+    await writeDirectory(dir,'space.json',manifest,new Map(files));
+  },{manifest:bundle.manifest,files:[...bundle.files]});
+  await command('project-file');
+  const model=tree.locator('[data-model="'+parentId+'"]');
+  const memberRows=members.map(n=>model.locator('[data-concept="'+n.concept+'"]'));
+  async function expand(item){
+    await item.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
+  }
+  await reveal(memberRows[2]);await expand(memberRows[0]);await memberRows[0].click({modifiers:['Shift']});
+  assert.equal(await model.locator('[data-concept][aria-pressed=true]').count(),3);
+  const folder=model.locator('summary').filter({hasText:/^Moved$/});
+  await memberRows[1].dragTo(folder);
+  const moved=folder.locator('..');
+  assert.deepEqual(new Set(await moved.locator('[data-concept]').evaluateAll(rows=>rows.map(r=>r.dataset.concept))),new Set(members.slice(0,3).map(n=>n.concept)));
+  await model.locator(':scope > summary').click({button:'right'});
+  await page.getByRole('menuitem',{name:'Rename child space…',exact:true}).click();
+  await page.locator('#dialog input[name=name]').fill('Sales');
+  await page.getByRole('button',{name:'Rename',exact:true}).click();
+  await command('file-save');
+  async function disk(){
+    return page.evaluate(async()=>{
+      const {readDirectoryFile}=await import('./project-directory.js');
+      const dir=await window.showDirectoryPicker();
+      const manifest=JSON.parse(await readDirectoryFile(dir,'space.json'));
+      return {manifest,dirs:await Array.fromAsync(dir.keys()),binary:await readDirectoryFile(dir,'Sales/Payments/attachments/binary.bin',{role:'file'})};
+    });
+  }
+  let saved=await disk();
+  assert(!saved.dirs.includes('Orders'));assert(saved.dirs.includes('Sales'));
+  assert.equal(saved.binary,attachment.content);
+  assert.deepEqual(saved.manifest.files.filter(f=>f.role==='space').map(f=>f.id).sort(),[parentId,childId].sort());
+  assert.equal(saved.manifest.files.find(f=>f.id===primary.id).path,'Sales/Orders.canvas.json');
+  await command('close-project');
+  await command('project-file');
+  assert.equal(await model.locator(':scope > summary').innerText(),'Sales');
+  assert.equal(await model.locator('[data-view="'+primary.id+'"]').count(),1);
+  // A colliding unmanaged file must survive and the old model must still open.
+  await page.evaluate(async()=>{
+    const dir=await window.showDirectoryPicker(),destination=await dir.getDirectoryHandle('Revised',{create:true});
+    const writer=await (await destination.getFileHandle('space.json',{create:true})).createWritable();
+    await writer.write('user file');await writer.close();
+  });
+  await model.locator(':scope > summary').click();
+  const nameField=page.locator('#inspector input[name=name]');
+  await nameField.fill('Revised');await nameField.press('Enter');
+  await command('file-save');
+  assert.equal((await disk()).manifest.files.find(f=>f.id===parentId).name,'Sales');
+  await page.evaluate(async()=>{
+    const dir=await window.showDirectoryPicker(),foreign=await dir.getDirectoryHandle('Revised');
+    if(await (await (await foreign.getFileHandle('space.json')).getFile()).text()!=='user file')throw Error('Untracked file changed');
+    await foreign.removeEntry('space.json');
+    const old=await dir.getDirectoryHandle('Sales'),writer=await (await old.getFileHandle('keep.txt',{create:true})).createWritable();
+    await writer.write('Keep');await writer.close();
+  });
+  await command('file-save');
+  assert.deepEqual(await page.evaluate(async()=>{
+    const dir=await window.showDirectoryPicker(),old=await dir.getDirectoryHandle('Sales');
+    return Array.fromAsync(old.keys());
+  }),['keep.txt']);
+  await command('close-project');
+  await page.evaluate(()=>{window.showDirectoryPicker=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle('empty',{create:true})});
+  await command('local-new');await page.locator('#dialog input[name=name]').fill('Root');
+  await page.locator('#dialog-confirm').click();
+  const root=tree.locator('[data-project] > summary').filter({hasText:/^Root$/});
+  await root.waitFor();
+  await root.click({button:'right'});
+  await page.getByRole('menuitem',{name:'New child space',exact:true}).click();
+  await page.locator('#dialog input[name=name]').fill('Child');await page.locator('#dialog-confirm').click();
+  await command('file-save');
+  saved=await disk();
+  assert(saved.manifest.rootSpace.id);
+  const child=saved.manifest.files.find(f=>f.role==='space'&&f.name==='Child');
+  assert(child);assert.equal(saved.manifest.files.filter(f=>f.role==='canvas').length,0);
+  await command('close-project');await command('project-file');
+  const childRow=tree.locator('[data-model="'+child.id+'"] > summary');
+  await childRow.waitFor();
+  assert.equal(await root.locator('..').locator('[data-view]').count(),0);
+  await childRow.click({button:'right'});await page.getByRole('menuitem',{name:'New canvas…',exact:true}).click();
+  await page.locator('#dialog input[name=name]').fill('Plan');await page.locator('#dialog-confirm').click();
+  await command('file-save');
+  assert.deepEqual((await disk()).manifest.files.filter(f=>f.role==='canvas').map(f=>[f.space,f.name]),[[child.id,'Plan']]);
   assert.deepEqual(errors,[]);
   console.log('Verified language switching, palette expansion, working-copy identity transfer and Visual scrolling.');
 }finally{await browser.close()}

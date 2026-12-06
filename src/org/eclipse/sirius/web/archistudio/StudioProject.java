@@ -38,7 +38,7 @@ public class StudioProject implements IProjectTemplateProvider, ISemanticDataIni
         if (context instanceof IEMFEditingContext emf) {
             var resource = new JSONResourceFactory().createResourceFromPath(UUID.randomUUID().toString());
             resource.eAdapters().add(new ResourceMetadataAdapter("Architecture"));
-            resource.getContents().add(Model.create(Model.SHEET, "Empty"));
+            resource.getContents().add(Model.newInventory());
             emf.getDomain().getResourceSet().getResources().add(resource);
             persistence.persist(cause, context);
         }
