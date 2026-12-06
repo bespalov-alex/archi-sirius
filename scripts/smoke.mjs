@@ -71,7 +71,7 @@ const { uploadDocument } = await graphql(`
         }
     }`, { input: { id: id(), editingContextId, file: null, readOnly: false } }, fixture);
 assert.equal(uploadDocument.__typename, 'UploadDocumentSuccessPayload', JSON.stringify(uploadDocument));
-assert.match(uploadDocument.report, /Imported 3 elements, 2 relationships and 1 views/);
+assert.match(uploadDocument.report, /Elements: 3\. Relationships: 2\. Canvases: 1\./);
 
 const explorerQuery = `
     subscription Explorer($input: ExplorerEventInput!) {
