@@ -4,6 +4,12 @@
 
 1. Display dates and times throughout the interface in ISO 8601 format. For example, display a date as `2026-12-06` and a timestamp with a known offset as `2026-12-06T15:30:00+03:00`.
 2. Rename the English interface label **Custom properties** to **Properties**.
+3. Add an **Include related elements** checkbox to **Move definition to space**. When selected, move the related element definitions and their relationships with the selected definition. Keep their existing IDs so canvas occurrences and document references still resolve.
+4. When moving a canvas to another space, offer the same checkbox. With it selected, transfer ownership of the canvas content that the source space no longer needs. Check the remaining canvases, relationships and document references before moving a definition. For example, if two canvases share an entity, moving one canvas keeps the entity in the source space and the moved canvas references its existing ID. An entity and relationship used exclusively by the moved canvas move with it.
+5. Place each ERD cardinality label outside the entity outline, beside its own end of the connector. Keep it clear of entity text and the relationship label. Verify both ends after moving or resizing either entity.
+6. In the **Element** toolbox, place the ERD **Attributes** controls immediately after **Description** for an entity. Put the **Cardinality** controls in the same position for a relationship.
+7. Style the border around these ERD controls consistently with **Appearance → Font**, including the focus state in both interface themes.
+8. Use **ERD** as the notation name in all English and Russian interface text, including the palette, toolbox headings and tooltips.
 
 The **Visibility** control is now at the bottom of the **Element** toolbox.
 
