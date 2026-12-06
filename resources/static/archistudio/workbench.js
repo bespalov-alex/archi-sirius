@@ -1148,9 +1148,13 @@ function renderDiagramList() {
     if (!groups.has(sheet.modelId)) groups.set(sheet.modelId, []);
     groups.get(sheet.modelId).push(sheet);
   }
+  const hiddenSpaces=new Set();
+  for(const [id,a] of Object.entries(spaceData().assessments??{})){
+    if(groups.has(id)&&a.visibility==='Archived')for(const child of descendants(id,spaceData().parents))hiddenSpaces.add(child);
+  }
   const list = [];
   for (const [modelId, sheets] of groups) {
-    if(spaceData().assessments?.[modelId]?.visibility==="Archived")continue;
+    if(hiddenSpaces.has(modelId))continue;
     const active = state.sheet?.modelId === modelId;
     const first = sheets[0];
     const model = html('details', null, { 'data-model': modelId });
@@ -1281,13 +1285,13 @@ function renderDiagramList() {
       if(parent&&parent!==row&&!row.contains(parent)){parent.append(row);list.splice(list.indexOf(row),1)}
     }
     for(const f of spaceData().attachments??[]){
-      if(spaceData().assessments?.[f.id]?.visibility==='Archived')continue;
+      if(hiddenSpaces.has(f.spaceId)||spaceData().assessments?.[f.id]?.visibility==='Archived')continue;
       const row=button(f.title,()=>inspectTree({kind:'file',id:f.id}),{'data-tree-key':'file/'+f.id});row.ondblclick=run(()=>openAttachment(f));row.prepend(treeIcon('view'));
       row.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,attachmentMenu(f))};
       if(children.has(f.spaceId))children.get(f.spaceId).append(row);else list.push(row);
     }
     for(const doc of documentsByProject.get(state.project.id)??[]){
-      if(query&&!doc.title.toLowerCase().includes(query)||spaceData().assessments?.[doc.id]?.visibility==='Archived')continue;
+      if(hiddenSpaces.has(doc.spaceId)||query&&!doc.title.toLowerCase().includes(query)||spaceData().assessments?.[doc.id]?.visibility==='Archived')continue;
       const row=button(doc.title,()=>inspectTree({kind:'document',id:doc.id}),{draggable:true,'data-tree-key':'document/'+doc.id});
       row.prepend(treeIcon('view'));row.ondblclick=run(()=>openSpaceDocument(doc));
       row.ondragstart=e=>e.dataTransfer.setData('application/x-space-document',doc.id);
@@ -1531,7 +1535,7 @@ function inspectTree(target) {
   if(target.model)inspectedModel=target.model;
   for(const row of $('diagrams').querySelectorAll('[aria-pressed=true]'))row.setAttribute('aria-pressed','false');
   markTreeSelection();
-  renderInspector();renderCanvas();updateToolbar();
+  renderInspector();renderCanvas();updateToolbar();if(refreshAnalysis&&!refreshAnalysis())refreshAnalysis=null;
 }
 
 function treeNameField(value,rename,readOnly=false,limit=250,allowEmpty=false) {
@@ -3092,14 +3096,20 @@ function confirmRemoval(spaces,selected,model){
   const targets=new Set([...spaces,...ids,...(data.attachments??[]).filter(f=>spaces.has(f.spaceId)).map(f=>f.id)]);
   const isLink=uri=>targets.has(uri.replace(/^archisirius:\/\/(node|canvas|document|file)\//,'').split('#')[0]);
   const rewrite=body=>(body??'').replace(/!?\[([^\]]*)\]\((archisirius:\/\/(?:node|canvas|document|file)\/[^)]+)\)/g,(all,label,uri)=>isLink(uri)?label:all);
-  const affectedDocs=docs.filter(d=>removedDocs.includes(d)||rewrite(d.body)!==(d.body??'')||d.views?.some(v=>ids.has(v.id))||d.scopeViews?.some(id=>ids.has(id)));
+  const canvases=visibleSheets().filter(s=>selected.includes(s.id)&&!isCatalog(s));
+  const affectedDocs=docs.filter(d=>removedDocs.includes(d)||d.scopeObjects?.some(k=>ids.has(k.slice(k.indexOf('/')+1)))||d.citations?.some(c=>ids.has(c.id))||rewrite(d.body)!==(d.body??'')||d.views?.some(v=>ids.has(v.id))||d.scopeViews?.some(id=>ids.has(id)));
   const choice=select([['archive',t('status.Archived')],['delete',t('action.delete')]],'archive','removal');
-  showDialog(t('confirm.delete.from.model'),[field(t('space.operation'),choice),html('pre',[...new Set([...views.map(v=>v.modelName+' / '+v.name),...affectedDocs.map(d=>d.title)])].join('\n'))],()=>{
+  showDialog(t('confirm.delete.from.model'),[field(t('space.operation'),choice),html('pre',[...new Set([...[...views,...canvases].map(v=>v.modelName+' / '+v.name),...affectedDocs.map(d=>d.title)])].join('\n'))],()=>{
     if(choice.value==='archive'){
       const a=data.assessments??={};for(const id of spaces.size?spaces:selected)a[id]={...a[id],visibility:'Archived'};
     }else{
+      for(const s of canvases){
+        const inventory=catalogFor(s,modelViews(s.modelId));
+        preserveInInventory(s,inventory,[...s.nodes,...s.links].map(i=>i.id));
+        views.push({...s,deleted:true},inventory);
+      }
       if(views.some(s=>s.readOnly))throw new Error(t('the.selection.belongs.to.a.read.only.model'));
-      data.documents=docs.filter(d=>!removedDocs.includes(d)).map(d=>({...d,body:rewrite(d.body),views:d.views?.filter(v=>!ids.has(v.id)),scopeViews:d.scopeViews?.filter(id=>!ids.has(id)),scopeObjects:d.scopeObjects?.filter(k=>!ids.has(k.slice(k.indexOf('/')+1)))}));
+      data.documents=docs.filter(d=>!removedDocs.includes(d)).map(d=>({...d,body:rewrite(d.body),citations:d.citations?.filter(c=>!ids.has(c.id)),views:d.views?.filter(v=>!ids.has(v.id)),scopeViews:d.scopeViews?.filter(id=>!ids.has(id)),scopeObjects:d.scopeObjects?.filter(k=>!ids.has(k.slice(k.indexOf('/')+1)))}));
       if(data.attachments)data.attachments=data.attachments.filter(f=>!spaces.has(f.spaceId)&&!targets.has(f.id));
       for(const id of targets){if(data.parents)delete data.parents[id];if(data.assessments)delete data.assessments[id];if(data.owners)delete data.owners[id]}
       if(views.length)commitModelEdit(model,views);
@@ -3115,13 +3125,7 @@ function catalogFor(sheet,views){
 }
 function deleteView(source){
   if(source.readOnly)return;
-  showDialog(t('confirm.delete.view'), [html('p',t('remove.arg0.from.the.model.its.elements.and.relationships.will', source.name))],()=>{
-    const sheet=draftTarget(source),catalog=catalogFor(sheet,modelViews(sheet.modelId));
-    preserveInInventory(sheet,catalog,[...sheet.nodes,...sheet.links].map(n=>n.id));
-    catalog.folders.push(...sheet.folders.filter(f=>!catalog.folders.some(other=>JSON.stringify(f)===JSON.stringify(other))));
-    openIds().delete(sheet.id);saveOpenViews();
-    commitModelEdit(sheet.modelId,[{...sheet,deleted:true},catalog]);
-  },t('action.delete.view'));
+  confirmRemoval(new Set(),[source.id],source.modelId);
 }
 function mergeRelationships(model,ids){
   const plan=mergeRelationshipCopies(modelViews(model),ids);
@@ -3652,7 +3656,7 @@ window.studioCommand=run(async command=>{
   if(command==='space-references'){
     if(refreshAnalysis?.())return;
     refreshAnalysis=analysisPanel(()=>({sheets:allProjectViews(),docs:documentsByProject.get(state.project?.id)??[],
-      ids:treePicks?[...treePicks.ids,...(treePicks.otherIds??[])]:[...selection].map(entity).filter(Boolean).map(n=>n.family?n.concept:linkKey(n)),
+      ids:inspectedTree?.id?[inspectedTree.id]:treePicks?[...treePicks.ids,...(treePicks.otherIds??[])]:[...selection].map(entity).filter(Boolean).map(n=>n.family?n.concept:linkKey(n)),
       goto:(sheet,item)=>{chooseSheet(sheet);selectId(item.id,false);renderSelection()},openDoc:doc=>openSpaceDocument(doc)}));
     return;
   }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {projectDirectory,readDirectory,validateManifest} from '../resources/static/archistudio/project-directory.js';
-import {references} from '../resources/static/archistudio/space-features.js';
+import {references,analysisScene} from '../resources/static/archistudio/space-features.js';
 import {markdownBlocks} from '../resources/static/archistudio/document-card.js';
 import {cloneCanvas,descendants,affectedGraph} from '../resources/static/archistudio/space-tree.js';
 import {packModels,unpackModels} from '../resources/static/archistudio/model-archive.js';
@@ -51,4 +51,13 @@ test('root canvases and transferred definitions retain their IDs, ownership and 
   assert.equal(unpackModels(restored.models,{'4':[]}).length,2);
   const removed=affectedGraph([view,copy],new Set([view.modelId]),[],{[a.concept]:child});
   assert(!removed.ids.has(a.concept));
+});
+
+test('a temporary analysis canvas keeps a relationship that targets another relationship',()=>{
+  const trace={id:id(),kind:'Trace',source:b.id,target:edge.id};
+  const sheet={...view,links:[edge,trace]};
+  const scene=analysisScene(references([sheet],[],[trace.id],1),[trace.id]);
+  assert.deepEqual(new Set(scene.links.map(l=>l.id)),new Set([edge.id,trace.id]));
+  assert.equal(scene.links.find(l=>l.id===trace.id).target,edge.id);
+  assert.deepEqual(new Set(scene.nodes.map(n=>n.id)),new Set([a.concept,b.concept]));
 });

@@ -102,10 +102,25 @@ export function references(sheets,docs,ids,depth){
   const mentions=new Map();
   for(const doc of docs){
     const refs=new Set([...(doc.views??[]).map(v=>v.id),...(doc.scopeViews??[]),...(doc.scopeObjects??[]).map(v=>v.slice(v.indexOf('/')+1))]);
-    for(const match of (doc.body??'').matchAll(/archisirius:\/\/(?:node|canvas|document)\/([^\s)#]+)/g))refs.add(match[1]);
+    for(const match of (doc.body??'').matchAll(/archisirius:\/\/(?:node|canvas|document|file)\/([^\s)#]+)/g))refs.add(match[1]);
+    for(const c of doc.citations??[])if(c.id)refs.add(c.id);
     for(const id of refs){if(!mentions.has(id))mentions.set(id,[]);mentions.get(id).push(doc)}
   }
-  return {edges:[...found.values()],nodes,uses,mentions};
+  return {edges:[...found.values()],allEdges:edges,nodes,uses,mentions};
+}
+
+export function analysisScene(result,selection){
+  const ids=new Set([...selection,...result.edges.map(e=>e.id)]),pending=[...ids],links=[];
+  while(pending.length){
+    const id=pending.pop(),edge=result.allEdges.get(id);
+    if(!edge)continue;
+    links.push({...edge.item,id,source:edge.from,target:edge.to,route:null});
+    for(const endpoint of [edge.from,edge.to])if(!ids.has(endpoint)){ids.add(endpoint);pending.push(endpoint)}
+  }
+  const nodes=[...ids].filter(id=>result.nodes.get(id)?.family).map((id,i)=>({
+    ...result.nodes.get(id),id,parent:null,x:i%4*200,y:Math.floor(i/4)*120,width:150,height:70
+  }));
+  return {nodes,links,appearance:{captions:true,mode:'classic',routing:'straight'}};
 }
 
 export function analysisPanel(context){
@@ -132,9 +147,7 @@ export function analysisPanel(context){
     body.append(table);
   }
   const preview=()=>{
-    const ids=new Set([...context().ids,...result.edges.flatMap(e=>[e.from,e.to])]);const nodes=[...ids].map((id,i)=>({...result.nodes.get(id),id,parent:null,x:i%4*200,y:Math.floor(i/4)*120,width:150,height:70})).filter(n=>n.family);
-    const endpoints=new Set(nodes.map(n=>n.id));const links=result.edges.filter(e=>endpoints.has(e.from)&&endpoints.has(e.to)).map(e=>({...e.item,id:e.id,source:e.from,target:e.to,route:null}));
-    const scene={nodes,links,appearance:{captions:true,mode:'classic',routing:'straight'}},frame=bounds(nodes);
+    const scene=analysisScene(result,context().ids),frame=bounds(scene.nodes);
     const plot=svg('svg',{viewBox:[frame.x-20,frame.y-20,Math.max(120,frame.width+40),Math.max(100,frame.height+40)].join(' '),width:'100%'});plot.append(drawing(scene));surface(t('space.analysis.view')).body.append(plot);
   };
   depth.oninput=refresh;head.append(el('strong',t('space.references')),action(t('close'),()=>panel.remove()));panel.append(head,bar(field(t('space.depth'),depth),action(t('space.analysis.view'),preview)),body);document.body.append(panel);
