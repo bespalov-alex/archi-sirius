@@ -9,13 +9,10 @@ import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.sirius.components.collaborative.api.*;
 import org.eclipse.sirius.components.core.api.*;
-import org.eclipse.sirius.components.diagrams.Diagram;
 import org.eclipse.sirius.components.emf.ResourceMetadataAdapter;
 import org.eclipse.sirius.components.emf.services.IDAdapter;
 import org.eclipse.sirius.components.emf.services.JSONResourceFactory;
 import org.eclipse.sirius.components.emf.services.api.IEMFEditingContext;
-import org.eclipse.sirius.web.domain.boundedcontexts.representationdata.services.api.IRepresentationMetadataSearchService;
-import org.springframework.data.jdbc.core.mapping.AggregateReference;
 import org.springframework.stereotype.Service;
 import org.xml.sax.SAXException;
 import reactor.core.publisher.Sinks;
@@ -98,16 +95,11 @@ public class Workbench implements IEditingContextEventHandler {
     private record Bounds(double x, double y, double width, double height) {}
 
     private final IIdentityService identity;
-    private final IRepresentationSearchService representations;
-    private final IRepresentationMetadataSearchService metadata;
     private final JsonMapper json;
     private final RelationshipRules rules;
 
-    public Workbench(IIdentityService identity, IRepresentationSearchService representations,
-                     IRepresentationMetadataSearchService metadata, JsonMapper json, RelationshipRules rules) {
+    public Workbench(IIdentityService identity, JsonMapper json, RelationshipRules rules) {
         this.identity = identity;
-        this.representations = representations;
-        this.metadata = metadata;
         this.json = json;
         this.rules = rules;
     }
@@ -157,7 +149,7 @@ public class Workbench implements IEditingContextEventHandler {
                     require(!readOnly(root), Messages.get("this.diagram.is.read.only"));
                     var update = request.update();
                     require(update != null && update.sheet() != null, Messages.get("no.diagram.was.supplied"));
-                    var before = snapshot(context, root);
+                    var before = snapshot(root);
                     require(before.revision().equals(update.revision()),
                         Messages.get("the.diagram.changed.in.another.window.reload.it.before.saving"));
                     validate(update.sheet());
@@ -173,7 +165,7 @@ public class Workbench implements IEditingContextEventHandler {
                 changes.tryEmitNext(new ChangeDescription(ChangeKind.SEMANTIC_CHANGE, context.getId(), input));
                 roots = sheets(emf);
             }
-            var snapshots = roots.stream().map(root -> snapshot(context, root)).toList();
+            var snapshots = roots.stream().map(this::snapshot).toList();
             payload.tryEmitValue(new Result(input.id(), snapshots, active, report));
         } catch (IllegalArgumentException exception) {
             payload.tryEmitValue(new ErrorPayload(input.id(), exception.getMessage()));
@@ -199,12 +191,12 @@ public class Workbench implements IEditingContextEventHandler {
 
     Result preview(IEMFEditingContext temporary, Input input) throws IOException, SAXException, ParserConfigurationException {
         var imported = importInto(temporary, input);
-        var views = sheets(temporary).stream().map(root -> snapshot(null, root)).toList();
+        var views = sheets(temporary).stream().map(this::snapshot).toList();
         return new Result(input.id(), views, imported.active(), imported.report());
     }
 
     List<Sheet> snapshotProject(IEMFEditingContext context) {
-        return sheets(context).stream().map(root -> snapshot(context,root)).toList();
+        return sheets(context).stream().map(this::snapshot).toList();
     }
 
     void applyProjectUpdates(IEMFEditingContext context,List<Update> updates) {
@@ -258,13 +250,13 @@ public class Workbench implements IEditingContextEventHandler {
             if (update.expectedViews() != null) {
                 var revisions = new HashMap<String,String>();
                 for (var existing : roots) if (modelId(existing).equals(next.modelId())) {
-                    revisions.put(identity.getId(existing), snapshot(context, existing).revision());
+                    revisions.put(identity.getId(existing), snapshot(existing).revision());
                 }
                 require(revisions.equals(update.expectedViews()), Messages.get("the.model.changed.in.another.window.reload.before.merging.elements"));
             }
             if (update.deleted()) {
                 if (root != null) {
-                    require(!readOnly(root) && snapshot(context, root).revision().equals(update.revision()), Messages.get("cannot.delete.a.read.only.or.changed.view"));
+                    require(!readOnly(root) && snapshot(root).revision().equals(update.revision()), Messages.get("cannot.delete.a.read.only.or.changed.view"));
                     removals.add(root);
                 } else require((update.revision() == null || update.revision().isBlank()) && validUuid(next.id()), Messages.get("view.was.not.found"));
                 continue;
@@ -284,8 +276,11 @@ public class Workbench implements IEditingContextEventHandler {
                 }
             } else {
                 require(!readOnly(root), Messages.get("this.diagram.is.read.only"));
-                before = snapshot(context, root);
-                require(before.modelId().equals(next.modelId()), Messages.get("view.belongs.to.another.model"));
+                before = snapshot(root);
+                if(!before.modelId().equals(next.modelId())){
+                    var destination=byModel.get(next.modelId());
+                    require(destination!=null&&!readOnly(destination),Messages.get("model.was.not.found"));
+                }
                 require(before.revision().equals(update.revision()), Messages.get("the.diagram.changed.in.another.window.reload.it.before.saving"));
             }
             checkNewIds(root, next);
@@ -293,7 +288,7 @@ public class Workbench implements IEditingContextEventHandler {
             saves.add(new Save(root, before, next));
         }
         for (var save : saves) {
-            if (save.before() != null && !save.before().modelName().equals(save.next().modelName())) {
+            if (save.before() != null && save.before().modelId().equals(save.next().modelId()) && !save.before().modelName().equals(save.next().modelName())) {
                 modelNames.put(save.next().modelId(), checked(save.next().modelName(), 500, "model name"));
             }
         }
@@ -305,7 +300,7 @@ public class Workbench implements IEditingContextEventHandler {
         for (var save : saves) {
             apply(save.root(), save.next(), false);
             var owner = byModel.get(save.next().modelId());
-            if (save.before() == null && owner != null) owner.eResource().getContents().add(save.root());
+            if (owner != null && save.root().eResource()!=owner.eResource()) owner.eResource().getContents().add(save.root());
         }
         for (var entry : newModels.entrySet()) addResource(emf, modelNames.get(entry.getKey()), entry.getValue());
         for (var save : saves) {
@@ -352,17 +347,14 @@ public class Workbench implements IEditingContextEventHandler {
             .map(ResourceMetadataAdapter.class::cast).anyMatch(ResourceMetadataAdapter::isReadOnly);
     }
 
-    private Sheet snapshot(IEditingContext context, EObject root) {
+    private Sheet snapshot(EObject root) {
         var id = identity.getId(root);
         var children = Model.children(root, "elements");
-        var legacy = context != null && children.stream().anyMatch(node -> Model.text(node, "x").isEmpty())
-            ? legacyBounds(context, id) : Map.<String, Bounds>of();
         var nodes = children.stream().map(node -> {
             var nodeId = identity.getId(node);
             var local = Notation.annotation(Model.text(node, "kind"));
             var mode = Model.text(node, "presentation");
             var bounds = storedBounds(node);
-            if (bounds == null) bounds = legacy.get(nodeId);
             return new Node(nodeId, Model.text(node, "name"), Model.text(node, "documentation"), Model.text(node, "externalId"),
                 Model.text(node, "kind"), local ? "annotation" : Model.text(node, "family"), referenceId(node, "parent"),
                 bounds == null ? null : bounds.x(), bounds == null ? null : bounds.y(),
@@ -422,7 +414,7 @@ public class Workbench implements IEditingContextEventHandler {
                     Model.set(node, "family", updated.family());
                     var local = readJson(node, "details", Details.class);
                     var semantic = conceptDetails(updated.details());
-                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line(), updated.details() == null ? null : updated.details().legacyKind(), local == null ? null : local.exchange(),local == null ? null : local.sequence()));
+                    storeJson(node, "details", new Details(local == null ? null : local.label(), semantic.properties(), semantic.folder(), local == null ? null : local.z(), local == null ? null : local.text(), null, null, local == null ? null : local.line(), updated.details() == null ? null : updated.details().legacyKind(), local == null ? null : local.exchange(),local == null ? null : local.sequence(),semantic.attributes()));
                 }
             }
         }
@@ -430,7 +422,7 @@ public class Workbench implements IEditingContextEventHandler {
 
     private Details conceptDetails(Details details) {
         return details == null ? new Details(null, null, null, null)
-            : new Details(null, details.properties(), details.folder(), null);
+            : new Details(null, details.properties(), details.folder(), null).withAttributes(details.attributes());
     }
 
     private String endpointId(EObject link, String name) {
@@ -458,23 +450,6 @@ public class Workbench implements IEditingContextEventHandler {
         } catch (NumberFormatException exception) {
             return null;
         }
-    }
-
-    private Map<String, Bounds> legacyBounds(IEditingContext context, String sheet) {
-        var byId = new LinkedHashMap<String, Bounds>();
-        var reference = AggregateReference.<org.eclipse.sirius.web.domain.boundedcontexts.semanticdata.SemanticData, UUID>to(UUID.fromString(context.getId()));
-        for (var entry : metadata.findAllRepresentationMetadataBySemanticDataAndTargetObjectId(reference, sheet)) {
-            representations.findById(context, entry.getRepresentationMetadataId().toString(), Diagram.class).ifPresent(diagram -> {
-                for (var node : diagram.getNodes()) {
-                    var layout = diagram.getLayoutData().nodeLayoutData().get(node.getId());
-                    if (layout != null && layout.size().width() > 0 && layout.size().height() > 0) {
-                        byId.putIfAbsent(node.getTargetObjectId(), new Bounds(layout.position().x(), layout.position().y(),
-                            layout.size().width(), layout.size().height()));
-                    }
-                }
-            });
-        }
-        return byId;
     }
 
     private void validate(Sheet sheet) {

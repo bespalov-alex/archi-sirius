@@ -46,6 +46,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
 
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "projectDirectory")
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "previewAttachment")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "copyPNG")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveExport")
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "preferences")
@@ -457,6 +458,29 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
             replyHandler(true, nil)
             return
         }
+        if message.name == "previewAttachment" {
+            guard let name = payload["name"], !name.isEmpty, name != ".", name != "..", name == (name as NSString).lastPathComponent,
+                  let raw = payload["data"], raw.count <= 40 * 1024 * 1024, let data = Data(base64Encoded: raw) else {
+                replyHandler(nil, L("invalid.request")); return
+            }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let file = folder.appendingPathComponent(name)
+                try data.write(to: file, options: .atomic)
+                let preview = Process()
+                preview.executableURL = URL(fileURLWithPath: "/usr/bin/qlmanage")
+                preview.arguments = ["-p", file.path]
+                preview.standardOutput = FileHandle.nullDevice
+                preview.terminationHandler = { _ in try? FileManager.default.removeItem(at: folder) }
+                try preview.run()
+                replyHandler(true, nil)
+            } catch {
+                try? FileManager.default.removeItem(at: folder)
+                replyHandler(nil, error.localizedDescription)
+            }
+            return
+        }
         if message.name == "copyPNG" {
             guard let raw = payload["data"], let data = Data(base64Encoded: raw),
                   data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]) else {
@@ -497,7 +521,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         guard
               let name = payload["name"], !name.isEmpty, name.count <= 130,
               name == (name as NSString).lastPathComponent,
-              ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "html", "archiproject", "zip"].contains((name as NSString).pathExtension),
+              ["archisirius", "png", "xml", "drawio", "txt", "docx", "pdf", "csv", "html", "archimate", "zip"].contains((name as NSString).pathExtension),
               let encoded = payload["data"], encoded.count <= 96 * 1024 * 1024,
               let data = Data(base64Encoded: encoded) else {
             replyHandler(nil, L("invalid.export.file"))

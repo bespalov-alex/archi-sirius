@@ -14,13 +14,13 @@ export function descendants(id,parents){
   while(stack.length)for(const child of children.get(stack.pop())??[])if(!result.has(child)){result.add(child);stack.push(child)}
   return result;
 }
-export function affectedGraph(sheets,ownedSpaces,objectIds){
+export function affectedGraph(sheets,ownedSpaces,objectIds,explicitOwners={}){
   const ids=new Set(objectIds),owners=new Map(),views=[];
   for(const s of sheets)for(const n of [...s.nodes,...s.links]){
     const key=n.family?n.concept||n.id:n.externalId||n.id;
     if(!owners.has(key))owners.set(key,s.modelId);
   }
-  for(const [key,owner] of owners)if(ownedSpaces.has(owner))ids.add(key);
+  for(const [key,owner] of owners)if(ownedSpaces.has(explicitOwners?.[key]??owner))ids.add(key);
   let previous;
   do{
     previous=ids.size;

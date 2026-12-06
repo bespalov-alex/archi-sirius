@@ -2,7 +2,7 @@
 
 [Working with spaces in 0.17](docs/spaces.md)
 
-An architecture and process modeling workbench built on Eclipse Sirius Web 2026.11.0. A view can combine ArchiMate (3.2 or 4 per model), BPMN 2.0, UML sequence diagrams and free Draw.io shapes, with explicit relationships between notations.
+An architecture and process modeling workbench built on Eclipse Sirius Web 2026.11.0. A view can combine ArchiMate (3.2 or 4 per canvas), BPMN 2.0, sequence diagrams, ER entities, Markdown cards and graphical primitives, with explicit relationships between notations.
 
 ## Windows portable (x64)
 
@@ -18,10 +18,10 @@ The bundled database and logs (`server.log` and `postgres.log`) live in `~/Libra
 
 ## Create a diagram
 
-1. Click **+** in the **Projects** header and give it a name. This opens a single blank view named **Empty**. To add another view to the same model, right-click its name in **Projects** and choose **New view…**.
+1. Choose **Space → Local storage → New project…**, name the root space and select a folder. The initial canvas is **Empty**. Right-click the root or a child space to add a canvas, child space or Markdown document.
 2. Open **View → Palette**, choose a notation and drag an element type onto the canvas. You can also click a type and then click its location. The toolbar keeps the last twelve types per notation used in the current view. Drag from the project tree to reuse an existing element. Paste places another occurrence of the same concept in its model. Choose **Edit → Clone independently** to create new concepts and relationships.
 3. Double-click a shape to edit its name. In **Appearance**, set a multiline **Label** to override the name in this view. Set the font family, size, emphasis, alignment, text color and background. In **Element**, custom properties appear below the description. Changing an element type applies its default appearance and converts relationships to compatible types where necessary.
-4. Select an element and drag a handle on its border to another element to connect them. Handles and bends snap to the per-view grid (8 units by default). Hold **Option** or **Alt** for pixel positioning, including when moving or resizing shapes. Select a connector to change its color, width, dash pattern, bends or label position. A connector can itself be a relationship endpoint. Select a view in **Projects** to edit its settings in **Appearance**, including straight, orthogonal and obstacle-avoiding routes with square or rounded corners.
+4. Select an element and drag a handle on its border to another element to connect them. Handles and bends snap to the per-view grid (8 units by default). Hold **Option** or **Alt** for pixel positioning, including when moving or resizing shapes. Select a connector to change its color, width, dash pattern, bends or label position. A connector can itself be a relationship endpoint. Select a view in **Spaces** to edit its settings in **Appearance**, including straight, orthogonal and obstacle-avoiding routes with square or rounded corners.
 5. Drag on empty canvas to select a region. **Shift** adds to the selection. Move, arrange, fit or style the selection together. Pan with **Space** or the middle mouse button. To nest elements, drop on the intended container and choose the relationship or visual nesting. Extracting a child reveals its relationship to the former container. The context menu provides stacking, alignment and bend removal.
 
 ## Organize the workspace
@@ -34,16 +34,16 @@ See the [editing guide](docs/workbench.md) for view navigation, search, merging 
 
 ## Save and exchange
 
-Use **Project → Local storage** for folders and **Project → Database** for shared projects. Opening a project from the database asks for a local working folder. **Save working copy** writes to disk. **Push changes…** and **Pull changes…** synchronize with the database. **Project → Export project archive…** downloads one ZIP containing the entire project. [Storage, browser support and conflict resolution](docs/project-storage.md)
+Use **Space → Local storage** for folders and **Space → Database** for shared projects. Opening a project from the database asks for a local working folder. **Save working copy** writes to disk. **Push changes…** and **Pull changes…** synchronize with the database. **Space → Export project archive…** downloads one ZIP containing the entire project. [Storage, browser support and conflict resolution](docs/project-storage.md)
 
 - **ArchiMate** imports The Open Group Exchange XML and Archi 5.x XML, including folders, positions, nesting, connectors, supported styles and bends. Exchange XML folders come from the organizations tree. Export a whole model or selected view as Open Group XML, or a model as native Archi XML. Embedded images and some specialized Archi objects have limited support. [Archi 5.0.0 example](examples/order.archimate)
-- **Draw.io** imports each page as a view. The importer recognizes common ArchiMate and sequence stencils, free shapes, labels, nesting, explicit bends and edges. Unknown stencils use a basic shape and embedded images use placeholders. The original cell style is available as `drawio.style`. Export a selected view from **Project**. [Draw.io example](examples/architecture.drawio)
+- **Draw.io** imports each page as a view. The importer recognizes common ArchiMate and sequence stencils, free shapes, labels, nesting, explicit bends and edges. Unknown stencils use a basic shape and embedded images use placeholders. The original cell style is available as `drawio.style`. Export a selected view from **Space**. [Draw.io example](examples/architecture.drawio)
 - **SequenceDiagram.org** imports, edits and exports sequence scripts with source bindings, specialized participants, fragments, branches, notes, message timing and styling. Use the native model file to preserve view-specific formatting and cross-notation relationships. [Sequence compatibility](docs/sequence-compatibility.md)
-- **PNG** exports the active view from **Project → Export view as PNG…**.
+- **PNG** exports the active view from **Space → Export view as PNG…**.
 
 ## Project documents
 
-Expand **Documents** in **Projects**. Right-click **Solutions**, **ADR** or **Standards & Guidelines** and choose **Manage documents…**. Double-click an existing document to edit it. Documents support Markdown and visual editing, diagram snapshots, generated inventories, issued revisions, Word and PDF. [Authoring guide](docs/project-documents.md)
+Right-click a space to create a Markdown document. Double-click the document to edit its source or formatted text. Drag the document onto a canvas to embed its contents. Its authoring controls support inventories, standards, decisions, revisions, Word and PDF. [Authoring guide](docs/project-documents.md)
 
 ## Examples
 
@@ -55,6 +55,7 @@ Choose **Library → Examples…** and pick a destination for a new local projec
 | Mining operations | Ore sampling and assay release across ArchiMate 4, BPMN, sequence and mixed views |
 | Yoga school | Six BPMN processes spanning enrolment, training, certification and trainer oversight |
 | Clay cup marketplace | Four sequence diagrams for publication, ordering, Stripe checkout and shipping |
+| Service requests | ER entities, attributes, keys and cardinalities |
 | Summer weather diary | Four primitive flowcharts from site preparation to a school presentation |
 
 The BPMN palette groups start, intermediate catch, intermediate throw, boundary and end events. Use **Start Event** and **End Event** for plain endpoints. Use **Error End Event**, **Cancel End Event** or **Terminate End Event** for the corresponding exceptional outcomes.

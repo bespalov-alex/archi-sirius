@@ -1,5 +1,5 @@
 import {readEntry,decodeBytes} from './file-bytes.js';
-import {sectionType} from './document-sections.js';
+import {notation} from './notation.js';
 import {t} from './i18n.js';
 // Paths in the manifest are portable between APFS, NTFS and case-sensitive filesystems.
 const fold=s=>s.normalize('NFC').toLowerCase();
@@ -39,6 +39,7 @@ export function projectDirectory({project,name,description='',modified,models,do
   }
   const byId=new Map(models.map(m=>[m.id,m])),used=new Set(['elements','assets']),visiting=new Set();
   function directory(model){
+    if(model.id===library.rootModel){dirs.set(model.id,'');return ''}
     if(dirs.has(model.id))return dirs.get(model.id);
     if(visiting.has(model.id))throw new Error(t('invalid.project.manifest'));
     visiting.add(model.id);
@@ -54,12 +55,18 @@ export function projectDirectory({project,name,description='',modified,models,do
   for(const model of models){
     const dir=directory(model);
     const {objects,views,inventories,...space}=model;
-    add('space',model.id,model.name,null,dir,'space','.json',{...space,objectRefs:Object.keys(objects??{})});
+    const descriptor={...space,objectRefs:Object.keys(objects??{})};
+    if(model.id===library.rootModel)manifest.rootSpace=descriptor;
+    else add('space',model.id,model.name,null,dir,'space','.json',descriptor);
     for(const [key,node] of Object.entries(objects??{})){
       if(declared.has(key))continue;declared.add(key);
       const role=key.startsWith('relationship/')?'relationship':'element';
-      const folder=role==='relationship'?'relationships':segment(node.family,'other');
-      add(role,key,node.name,model.id,dir+'elements/'+folder+'/',key.slice(key.indexOf('/')+1),'.json',{id:key,...node});
+      const id=key.slice(key.indexOf('/')+1),owner=byId.get(library.owners?.[id])??model;
+      const family=segment(node.family,'other'),group=notation(family);
+      const folder=role==='relationship'?'relationships':group==='archimate'?'archimate/'+family:segment(group,'other');
+      const record={id:key,...node};
+      if(library.assessments?.[id])record.assessment=library.assessments[id];
+      add(role,key,node.name,owner.id,directory(owner)+'elements/'+folder+'/',id,'.json',record);
     }
     for(const [role,items] of [['canvas',views],['inventory',inventories]])
       for(const item of items??[])add(role,item.id,item.name,model.id,dir,role==='canvas'?item.name:'inventory',role==='canvas'?'.canvas.json':'.json',item);
@@ -84,6 +91,10 @@ export function projectDirectory({project,name,description='',modified,models,do
 export async function readDirectory(m,read){
   validateManifest(m);
   const models=new Map(),missing=[],data={...m.library},docs=[],assets=Object.create(null);
+  if(m.rootSpace){
+    if(!m.rootSpace.id||m.rootSpace.id!==m.library?.rootModel)throw new Error(t('invalid.project.manifest'));
+    models.set(m.rootSpace.id,{...m.rootSpace,objects:Object.create(null),views:[],inventories:[]});
+  }
   const records=[];
   for(const ref of m.files){
     const raw=await read(ref.path,ref);
@@ -101,7 +112,10 @@ export async function readDirectory(m,read){
     if(!owner){missing.push(ref);continue}
     if(ref.role==='canvas')owner.views.push(value);
     else if(ref.role==='inventory')owner.inventories.push(value);
-    else {const {id,...object}=value;owner.objects[id]=object}
+    else {
+      const {id,assessment,...object}=value;owner.objects[id]=object;
+      if(assessment)(data.assessments??={})[id.slice(id.indexOf('/')+1)]=assessment;
+    }
   }
   const definitions=new Map();
   for(const model of models.values())for(const [key,node] of Object.entries(model.objects))definitions.set(key,node);

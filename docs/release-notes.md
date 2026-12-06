@@ -1,3 +1,7 @@
+# Archi Sirius 0.17.0
+
+Spaces introduce a new native folder format, per-canvas ArchiMate editions, Markdown and attachment documents, logical ER modeling and relationship analysis. The local-only launcher can open the editor without PostgreSQL. The macOS application targets Apple Silicon on macOS 14 or later. [Working with spaces](spaces.md)
+
 # Archi Sirius 0.16.0
 
 Connector labels can be dragged away from their routes in all notations. BPMN events, gateways and data symbols have external label positions. Activities can use an internal or external label. Each occurrence stores its own wrap width and offset. [Editing and interchange](workbench.md#moving-a-label)

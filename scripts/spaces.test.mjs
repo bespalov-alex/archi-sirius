@@ -38,3 +38,17 @@ test('semantic graph includes relation uses and document mentions and bounds cyc
 test('a Markdown block survives a title change',()=>{
   assert.deepEqual(markdownBlocks('Intro\n<!-- block:scope -->\nScope\n<!-- block:next -->\nReferences').map(b=>b.id),['scope','next']);
 });
+test('root canvases and transferred definitions retain their IDs, ownership and assessments',async()=>{
+  const child=id(),copy=cloneCanvas(view,child,'Fulfilment'),assessment={visibility:'Visible',history:[{axis:'policy',value:'Allowed'}]};
+  const {manifest,files}=projectDirectory({project:id(),name:'Orders',models:packModels([view,copy]),documents:{revision:1,data:{
+    rootModel:view.modelId,owners:{[a.concept]:child},assessments:{[a.concept]:assessment}
+  }}});
+  assert(files.has('ER.canvas.json'));
+  const definition=manifest.files.find(f=>f.id==='element/'+a.concept);
+  assert.equal(definition.space,child);
+  assert.deepEqual(JSON.parse(files.get(definition.path)).assessment,assessment);
+  const restored=await readDirectory(manifest,p=>files.get(p));
+  assert.equal(unpackModels(restored.models,{'4':[]}).length,2);
+  const removed=affectedGraph([view,copy],new Set([view.modelId]),[],{[a.concept]:child});
+  assert(!removed.ids.has(a.concept));
+});

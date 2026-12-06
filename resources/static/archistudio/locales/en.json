@@ -1412,5 +1412,8 @@
   "space.copy.link": "Copy reference",
   "space.assesses": "Assertion",
   "space.general": "General",
-  "space.empty.selection": "Select an element or a relationship."
+  "space.empty.selection": "Select an element or a relationship.",
+  "space.assertion": "Assessed claim",
+  "space.whole.node": "Whole node",
+  "space.missing.reference": "This space does not contain the referenced object."
 }

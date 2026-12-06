@@ -27,6 +27,11 @@ public class LibraryController {
                 id text NOT NULL, ordinal integer NOT NULL, metadata jsonb NOT NULL, markdown text,
                 PRIMARY KEY(root_id,id)
             );
+            CREATE TABLE IF NOT EXISTS studio_space_file (
+                root_id uuid NOT NULL REFERENCES studio_space_library(id) ON DELETE CASCADE,
+                id text NOT NULL, ordinal integer NOT NULL, metadata jsonb NOT NULL, content bytea NOT NULL,
+                PRIMARY KEY(root_id,id)
+            );
             """);
     }
 
@@ -49,6 +54,13 @@ public class LibraryController {
                     return doc;
                 },id));
             }
+            if(data.containsKey("attachments")){
+                data.put("attachments",db.query("SELECT metadata,content FROM studio_space_file WHERE root_id=? ORDER BY ordinal",(row,n)->{
+                    var file=json.readValue(row.getString(1),BODY);
+                    file.put("content",java.util.Base64.getEncoder().encodeToString(row.getBytes(2)));
+                    return file;
+                },id));
+            }
             return new Entry(id,r.getLong(1),data);
         },id).stream().findFirst().orElse(new Entry(id,0,Map.of()));
     }
@@ -69,6 +81,8 @@ public class LibraryController {
         var metadata=new java.util.LinkedHashMap<>(entry.data());
         var docs=metadata.get("documents");
         if(docs!=null)metadata.put("documents",java.util.List.of());
+        var attachments=metadata.get("attachments");
+        if(attachments!=null)metadata.put("attachments",java.util.List.of());
         String body=json.writeValueAsString(metadata);
         int count=entry.revision()==0
             ?db.update("INSERT INTO studio_space_library VALUES (?,1,?::jsonb) ON CONFLICT DO NOTHING",id,body)
@@ -83,6 +97,19 @@ public class LibraryController {
                 var markdown=doc.remove("body");
                 db.update("INSERT INTO studio_space_document(root_id,id,ordinal,metadata,markdown) VALUES(?,?,?,?::jsonb,?)",
                     id,key,ordinal++,json.writeValueAsString(doc),markdown);
+            }
+        }
+        db.update("DELETE FROM studio_space_file WHERE root_id=?",id);
+        if(attachments instanceof java.util.List<?> list){
+            int ordinal=0;
+            for(var item:list){
+                var file=json.convertValue(item,BODY);
+                if(!(file.get("id") instanceof String key)||key.isBlank()||!(file.remove("content") instanceof String encoded))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+                byte[] content;
+                try{content=java.util.Base64.getDecoder().decode(encoded);}
+                catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST);}
+                db.update("INSERT INTO studio_space_file VALUES(?,?,?,?::jsonb,?)",id,key,ordinal++,json.writeValueAsString(file),content);
             }
         }
         return new Entry(id,entry.revision()+1,entry.data());

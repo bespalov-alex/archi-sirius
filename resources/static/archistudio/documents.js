@@ -2,6 +2,7 @@ import {displayLabel,t} from './i18n.js';
 import {el,bar,action,field,control,surface} from './library-ui.js';
 import {collectInventory,inventoryMarkdown} from './inventories.js';
 import {digest,sheetContent} from './project-file.js';
+import {mountMarkdown} from './markdown-editor.js';
 import {png} from './diagram.js';
 
 export const draftEditors=new Map();
@@ -22,7 +23,7 @@ export async function openDocuments(api,section,selected){
   if(!project)throw new Error(t('create.or.open.a.project.first'));
   const path='documents/'+project.id;
   let entry=await api.documents(path);
-  const {editMarkdown,exportDocument}=await import('./vendor/editor.js');
+  const {exportDocument}=await import('./vendor/editor.js');
   if(api.project()?.id!==project.id)return;
   const {dialog,body,heading}=surface(sectionName(section));
   dialog.dataset.documentProject=project.id;
@@ -59,6 +60,7 @@ export async function openDocuments(api,section,selected){
     const index=sections.indexOf(section);
     doc=structuredClone(original??{id:id(),section,title:t('untitled.arg0', ['solution','ADR','standard'][index]),status:statuses[index][0],
       body:templates[index].map(h=>'## '+displayLabel(h)+'\n').join('\n'),views:[],decisions:{},citations:[],revisions:[]});
+    doc.decisions??={};doc.views??=[];doc.citations??=[];doc.revisions??=[];
     let assets={...entry.data.assets};
     if(original&&await refreshFigures()){
       await save({...entry.data,assets,documents:entry.data.documents.map(d=>d.id===doc.id?doc:d)});
@@ -89,7 +91,7 @@ export async function openDocuments(api,section,selected){
       }
       return markdown;
     }
-    editor=editMarkdown(host,figureText(doc.body,true));
+    editor=await mountMarkdown(host,figureText(doc.body,true));
     meta.oninput=()=>dirty=true;editor.on('change',()=>dirty=true);
     const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error(t('enter.a.document.title'));doc.body=figureText(editor.getMarkdown(),false)};
     async function persist(){

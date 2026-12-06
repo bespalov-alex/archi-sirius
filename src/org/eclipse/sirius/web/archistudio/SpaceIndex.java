@@ -3,7 +3,7 @@ package org.eclipse.sirius.web.archistudio;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
+
 
 /** Queryable semantic identities and occurrences for a committed Vault snapshot. */
 final class SpaceIndex {
@@ -13,12 +13,27 @@ final class SpaceIndex {
         var edges=new LinkedHashMap<String,Object[]>();
         var placements=new ArrayList<Object[]>();
         Map<?,?> parents=library.get("parents") instanceof Map<?,?> map ? map : Map.of();
+        Map<?,?> owners=library.get("owners") instanceof Map<?,?> map ? map : Map.of();
+        var assessments=library.get("assessments") instanceof Map<?,?> map ? map : Map.of();
+        nodes.put("space/"+root,new Object[]{root,"space/"+root,root,"Space","{}"});
+        for(var field:List.of("documents","attachments")){
+            if(!(library.get(field) instanceof List<?> items))continue;
+            for(var item:items){
+                var metadata=json.valueToTree(item).deepCopy();
+                if(!(metadata instanceof tools.jackson.databind.node.ObjectNode info))continue;
+                String key=(field.equals("documents")?"document/":"file/")+info.path("id").asString();
+                String parent=info.hasNonNull("spaceId")?info.path("spaceId").asString():root;
+                info.without(List.of("content","body","revisions"));
+                nodes.put(key,new Object[]{root,key,"space/"+parent,field.equals("documents")?"Markdown":"Attachment",info.toString()});
+            }
+        }
         for(var model:ModelArchive.pack(sheets,json)){
             String owner="space/"+model.id();
             var metadata=json.createObjectNode().put("name",model.name());
-            nodes.put(owner,new Object[]{root,owner,Objects.toString(parents.get(model.id()),root),"Space",metadata.toString()});
+            nodes.put(owner,new Object[]{root,owner,"space/"+Objects.toString(parents.get(model.id()),root),"Space",metadata.toString()});
             model.objects().forEach((key,node)->{
-                nodes.putIfAbsent(key,new Object[]{root,key,owner,node.path("kind").asString(),node.toString()});
+                String assigned=Objects.toString(owners.get(key.substring(key.indexOf('/')+1)),model.id());
+                nodes.putIfAbsent(key,new Object[]{root,key,"space/"+assigned,node.path("kind").asString(),node.toString()});
                 if(node.hasNonNull("sourceObject"))edges.putIfAbsent(key,new Object[]{root,key,node.path("sourceObject").asString(),node.path("targetObject").asString()});
             });
             for(var view:model.views()){
@@ -28,6 +43,14 @@ final class SpaceIndex {
                 for(var section:List.of("nodes","links"))for(var item:view.path(section)){
                     placements.add(new Object[]{root,canvas,item.path("id").asString(),item.hasNonNull("object")?item.path("object").asString():null,item.toString()});
                 }
+            }
+        }
+        for(var def:nodes.entrySet()){
+            String key=def.getKey().substring(def.getKey().indexOf('/')+1);
+            if(assessments.containsKey(key)){
+                var properties=(tools.jackson.databind.node.ObjectNode)json.readTree(def.getValue()[4].toString());
+                properties.set("assessment",json.valueToTree(assessments.get(key)));
+                def.getValue()[4]=properties.toString();
             }
         }
         db.update("DELETE FROM studio_space_object WHERE root_id=?",root);

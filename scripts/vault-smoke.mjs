@@ -19,7 +19,7 @@ try{
   const update={
     expected:initial.project.modified,properties:{name:'Renamed project',description:'Updated description'},
     updates:[{sheet:{...initial.sheets[0],name:'Changed view'},revision:initial.sheets[0].revision}],
-    documents:{revision:0,data:{documents:[{id:randomUUID(),title:'Draft'}]}}
+    documents:{revision:0,data:{documents:[{id:randomUUID(),title:'Draft',body:'# Solution'}],attachments:[{id:randomUUID(),filename:'evidence.bin',content:'AP/H'}]}}
   };
   const saved=await api(path,'PUT',update);
   assert.deepEqual((await api()).find(p=>p.id===id),saved.project);
@@ -27,6 +27,7 @@ try{
   assert.equal(saved.project.description,update.properties.description);
   assert.equal(saved.project.documents,1);
   assert.notEqual(saved.project.modified,initial.project.modified);
+  assert.deepEqual((await api(path)).documents.data,update.documents.data);
   await api(path,'PUT',update,409);
   await api(path,'PUT',{...update,expected:saved.project.modified,
     updates:[{sheet:{...saved.sheets[0],name:'Must roll back'},revision:saved.sheets[0].revision}]},409);

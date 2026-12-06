@@ -1,21 +1,21 @@
 # Project working copies
 
-**Projects** shows open working copies. Select a project root before saving, uploading or closing it. A project owns its name, description, models and documents. Each model owns its semantic elements, relationships, views and their visual occurrences. Documents can refer to views, figures, model concepts and other documents.
+**Spaces** shows open working copies. Select a root before saving, uploading or closing it. Each root can contain nested spaces, canvas documents, Markdown documents and attachments. Each semantic definition has an owner and can have occurrences on multiple canvases.
 
 | Task | Command |
 |---|---|
-| Start a file project | Project → Local storage → New project… |
-| Open an existing folder | Project → Local storage → Open project folder… |
-| Create a database project | Project → Database → New project… and select a working folder |
-| Check out a project | Project → Database → Browse projects… → Open, then select a folder |
-| Share an existing file project | Select its root and use Project → Database → Upload local project… |
-| Save locally | Project → Save working copy |
-| Incorporate server edits | Project → Database → Pull changes… |
-| Publish edits | Project → Database → Push changes… |
-| Transfer all project files | Project → Export project archive… |
-| Restore the ZIP | Project → Local storage → Open project archive… |
+| Start a file project | Space → Local storage → New project… |
+| Open an existing folder | Space → Local storage → Open project folder… |
+| Create a database project | Space → Database → New project… and select a working folder |
+| Check out a project | Space → Database → Browse projects… → Open, then select a folder |
+| Share an existing file project | Select its root and use Space → Database → Upload local project… |
+| Save locally | Space → Save working copy |
+| Incorporate server edits | Space → Database → Pull changes… |
+| Publish edits | Space → Database → Push changes… |
+| Transfer all project files | Space → Export project archive… |
+| Restore the ZIP | Space → Local storage → Open project archive… |
 
-The database list shows names, descriptions, model and document counts and modification times. Its properties action updates the selected database record. Permanent deletion requires confirmation. Existing folders remain on disk. Database names are unique after trimming spaces and ignoring case. On upgrade, existing duplicate names receive a numbered suffix and keep their project IDs.
+The database list shows names, descriptions, model and document counts and modification times. Its properties action updates the selected database record. Permanent deletion requires confirmation. Existing folders remain on disk. Database names are unique after trimming spaces and ignoring case.
 
 ## Architecture
 
@@ -28,9 +28,9 @@ flowchart LR
     API <--> DB[(PostgreSQL)]
 ```
 
-The desktop bundles a Sirius runtime and local PostgreSQL instance. A file project can be created, opened, edited and saved without registering it with PostgreSQL. Native project packing and unpacking run in the client. Format conversion for imported diagrams, notation resources and the separate systems catalog use the application runtime. On a shared installation, the remote database is accessed through the Sirius HTTP API.
+The desktop bundles Sirius Web and PostgreSQL. If the database cannot start, a local HTTP server serves the packaged workbench and notation catalog. Local space folders, ZIPs, text documents and the canvas editor work in this mode. Sirius XML conversion and Vault synchronization require the backend.
 
-The version 3 manifest indexes model, document and figure files by path and identity. A linked manifest also records the repository UUID, remote project UUID, source server setting, saved modification time and common snapshot used for a three-way comparison. Local and remote project IDs can differ. An exported archive includes this source and baseline. Only entries declared by the manifest appear as current project content. A working copy with missing files can be inspected and saved separately. Restore the missing entries before synchronizing.
+The root manifest is `space.json` with format `archi-sirius-space` and version 1. It indexes files by path, role, owner, and identity. A linked copy also stores the remote repository, remote space ID and common snapshot. A missing file is reported on opening. Restore missing files before synchronization. [Physical layout and SQL storage](spaces.md)
 
 ## Synchronization
 

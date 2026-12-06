@@ -19,6 +19,9 @@ export function remapDocuments(data,fromProject,toProject,models){
     for(const r of d.revisions??[])revise(r);
   }
   for(const d of out.documents??[]){revise(d);if(d.spaceId)d.spaceId=models[d.spaceId]??d.spaceId}
+  for(const f of out.attachments??[])if(f.spaceId)f.spaceId=models[f.spaceId]??f.spaceId;
+  if(out.rootModel)out.rootModel=models[out.rootModel]??out.rootModel;
+  if(out.owners)out.owners=Object.fromEntries(Object.entries(out.owners).map(([id,owner])=>[id,models[owner]??owner]));
   if(out.parents)out.parents=Object.fromEntries(Object.entries(out.parents).map(([id,parent])=>[models[id]??id,models[parent]??parent]));
   if(out.assessments)out.assessments=Object.fromEntries(Object.entries(out.assessments).map(([id,data])=>[models[id]??(id===fromProject?toProject:id),data]));
   return out;

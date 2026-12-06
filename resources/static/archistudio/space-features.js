@@ -8,28 +8,42 @@ export const axes={
   policy:['Unset','Allowed','Restricted','Prohibited','NotApplicable'],
   evidence:['Unverified','Verified','Conflicting','Refuted']
 };
-export function assessments(records,save){
+export function assessments(records,save,navigate){
   const box=el('details'),heading=el('summary',t('space.assessments'));
   const history=records?.history??[], axis=control(t('space.axis'),'usage',Object.keys(axes).map(k=>[k,t('space.'+k)]));
   const values=el('select'),reason=control(t('space.reason'),''),source=control(t('space.source'),'');
   const scope=control(t('space.scope'),''),date=control(t('space.date'),new Date().toISOString().slice(0,10));
   date.type='date';
+  const scopes=el('datalist',null,{id:'assessment-scope-'+crypto.randomUUID()});
+  for(const s of new Set(history.map(a=>a.scope).filter(Boolean)))scopes.append(el('option',s,{value:s}));
+  scope.setAttribute('list',scopes.id);
+  const claim=control(t('space.assertion'),'' ,[]),claimField=field(t('space.assertion'),claim);
+  function claims(){
+    const prior=claim.value;claim.replaceChildren(el('option',t('space.whole.node'),{value:''}));
+    for(const a of history.filter(a=>a.axis!=='evidence'&&a.scope===scope.value))
+      claim.append(el('option',[a.asOf,t('space.'+a.axis),t('status.'+a.value)].join(' · '),{value:a.id}));
+    if([...claim.options].some(o=>o.value===prior))claim.value=prior;
+    claimField.hidden=axis.value!=='evidence';
+  }
   const list=el('ol'),refresh=()=>{
-    const current=history.filter(a=>a.axis===axis.value&&a.scope===scope.value).at(-1);
+    claims();
+    const current=history.filter(a=>a.axis===axis.value&&a.scope===scope.value&&(a.axis!=='evidence'||(a.claimId??'')===claim.value)).at(-1);
     values.replaceChildren(...axes[axis.value].map(x=>el('option',t('status.'+x),{value:x})));
     values.value=current?.value??axes[axis.value][0];
     reason.value=current?.reason??'';source.value=current?.source??'';
     list.replaceChildren(...history.slice().reverse().map(a=>{
       const row=el('li',[a.asOf,a.scope,t('space.'+a.axis),t('status.'+a.value),a.reason].filter(Boolean).join(' · '));
-      if(a.source){if(/^https?:\/\//i.test(a.source))row.append(' ',el('a',a.source,{href:a.source,target:'_blank',rel:'noopener noreferrer'}));else row.append(' '+a.source)}
+      const assertion=a.claimId&&history.find(h=>h.id===a.claimId);
+      if(assertion)row.append(' ('+t('space.'+assertion.axis)+' · '+t('status.'+assertion.value)+')');
+      if(a.source){if(navigate&&/^archisirius:\/\//i.test(a.source))row.append(' ',action(a.source,()=>navigate(a.source)));else if(/^https?:\/\//i.test(a.source))row.append(' ',el('a',a.source,{href:a.source,target:'_blank',rel:'noopener noreferrer'}));else row.append(' '+a.source)}
       return row;
     }));
   };
-  axis.onchange=scope.onchange=refresh;refresh();
+  axis.onchange=scope.onchange=claim.onchange=refresh;refresh();
   const visibility=control(t('space.visibility'),records?.visibility??'Visible',['Visible','Archived'].map(k=>[k,t('status.'+k)]));
   visibility.onchange=()=>save({visibility:visibility.value,history});
-  box.append(heading,field(t('space.visibility'),visibility),field(t('space.axis'),axis),field(t('value'),values),field(t('space.scope'),scope),field(t('space.reason'),reason),field(t('space.source'),source),field(t('space.date'),date),
-    action(t('space.record'),()=>{history.push({id:crypto.randomUUID(),axis:axis.value,value:values.value,scope:scope.value,reason:reason.value,source:source.value,asOf:date.value});save({visibility:visibility.value,history});refresh()}),list);
+  box.append(heading,field(t('space.visibility'),visibility),field(t('space.axis'),axis),field(t('value'),values),field(t('space.scope'),scope),scopes,claimField,field(t('space.reason'),reason),field(t('space.source'),source),field(t('space.date'),date),
+    action(t('space.record'),()=>{history.push({id:crypto.randomUUID(),axis:axis.value,value:values.value,claimId:axis.value==='evidence'?claim.value||null:null,scope:scope.value,reason:reason.value,source:source.value,asOf:date.value});save({visibility:visibility.value,history});refresh()}),list);
   return box;
 }
 
@@ -110,10 +124,15 @@ export function analysisPanel(context){
     };
     for(const id of c.ids){const n=result.nodes.get(id);if(!result.edges.some(e=>e.id===id))add(id,n?.name??id,title(n?.kind))}
     for(const e of result.edges)add(e.id,e.item.name||title(e.item.kind),title(e.item.kind),result.nodes.get(e.from)?.name,result.nodes.get(e.to)?.name,e.distance,e.owner);
+    const included=new Set([...c.ids,...result.edges.map(e=>e.id)]);
+    for(const id of new Set(result.edges.flatMap(e=>[e.from,e.to]))){
+      if(included.has(id))continue;
+      const n=result.nodes.get(id);if(n)add(id,n.name||title(n.kind),title(n.kind));
+    }
     body.append(table);
   }
   const preview=()=>{
-    const ids=new Set(result.edges.flatMap(e=>[e.from,e.to]));const nodes=[...ids].map((id,i)=>({...result.nodes.get(id),id,parent:null,x:i%4*200,y:Math.floor(i/4)*120,width:150,height:70})).filter(n=>n.family);
+    const ids=new Set([...context().ids,...result.edges.flatMap(e=>[e.from,e.to])]);const nodes=[...ids].map((id,i)=>({...result.nodes.get(id),id,parent:null,x:i%4*200,y:Math.floor(i/4)*120,width:150,height:70})).filter(n=>n.family);
     const endpoints=new Set(nodes.map(n=>n.id));const links=result.edges.filter(e=>endpoints.has(e.from)&&endpoints.has(e.to)).map(e=>({...e.item,id:e.id,source:e.from,target:e.to,route:null}));
     const scene={nodes,links,appearance:{captions:true,mode:'classic',routing:'straight'}},frame=bounds(nodes);
     const plot=svg('svg',{viewBox:[frame.x-20,frame.y-20,Math.max(120,frame.width+40),Math.max(100,frame.height+40)].join(' '),width:'100%'});plot.append(drawing(scene));surface(t('space.analysis.view')).body.append(plot);

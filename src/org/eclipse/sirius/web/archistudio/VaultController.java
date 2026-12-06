@@ -190,11 +190,16 @@ public class VaultController {
                     var doc=(ObjectNode)document;remapScope(doc,ids);
                     if(doc.hasNonNull("spaceId"))doc.put("spaceId",ids.getOrDefault(doc.path("spaceId").asString(),doc.path("spaceId").asString()));
                 }
-                for(var field:List.of("parents","assessments"))if(data.get(field) instanceof ObjectNode entries){
+                if(data.get("rootModel")!=null){String key=data.path("rootModel").asString();((ObjectNode)data).put("rootModel",ids.getOrDefault(key,key));}
+                for(var file:data.path("attachments"))if(file instanceof ObjectNode f && f.hasNonNull("spaceId")){
+                    String key=f.path("spaceId").asString();f.put("spaceId",ids.getOrDefault(key,key));
+                }
+                for(var field:List.of("parents","assessments","owners"))if(data.get(field) instanceof ObjectNode entries){
                     var next=json.createObjectNode();
                     entries.properties().forEach(e->{
                         var value=e.getValue();
-                        if(field.equals("parents") && value.isString())next.put(ids.getOrDefault(e.getKey(),e.getKey()),ids.getOrDefault(value.asString(),value.asString()));
+                        if(field.equals("owners") && value.isString())next.put(e.getKey(),ids.getOrDefault(value.asString(),value.asString()));
+                        else if(field.equals("parents") && value.isString())next.put(ids.getOrDefault(e.getKey(),e.getKey()),ids.getOrDefault(value.asString(),value.asString()));
                         else next.set(ids.getOrDefault(e.getKey(),e.getKey()),value);
                     });
                     ((ObjectNode)data).set(field,next);

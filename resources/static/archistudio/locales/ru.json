@@ -1412,5 +1412,8 @@
   "space.copy.link": "Скопировать ссылку",
   "space.assesses": "Утверждение",
   "space.general": "Общее",
-  "space.empty.selection": "Выберите элемент или связь."
+  "space.empty.selection": "Выберите элемент или связь.",
+  "space.assertion": "Что подтверждается",
+  "space.whole.node": "Узел в целом",
+  "space.missing.reference": "Объект отсутствует в этом пространстве."
 }

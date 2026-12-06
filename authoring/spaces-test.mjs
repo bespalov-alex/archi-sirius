@@ -1,0 +1,45 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {zipProject} from './project-zip.js';
+import {projectDirectory} from '../resources/static/archistudio/project-directory.js';
+import {packModels} from '../resources/static/archistudio/model-archive.js';
+
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+try{
+  const page=await browser.newPage({viewport:{width:1600,height:1050}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
+  const origin=process.argv[2],uid=()=>crypto.randomUUID();
+  const base={id:uid(),modelId:uid(),name:'Orders',modelName:'Root',archimateVersion:'4',appearance:{grid:true,routing:'straight'},folders:[]};
+  const doc={id:uid(),title:'Contract',body:'# Contract\n\n|Key|Type|\n|---|---|\n|id|UUID|',section:'adr',views:[],revisions:[]};
+  const nodes=['Order','Item'].map((name,i)=>({id:uid(),concept:uid(),kind:'Entity',family:'erd',name,x:300+240*i,y:120,width:184,height:112,details:{attributes:{columns:[{id:uid(),name:'id',type:'UUID',key:'PK'}]}}}));
+  const link={id:uid(),source:nodes[0].id,target:nodes[1].id,kind:'EntityRelationship',name:'contains',details:{attributes:{source:'1',target:'0..*'}}};
+  const card={id:uid(),concept:doc.id,kind:'MarkdownDocument',family:'markdown',name:doc.title,x:300,y:330,width:240,height:140};
+  const model={...base,nodes:[...nodes,card],links:[link]};
+  const bundle=projectDirectory({project:uid(),name:'Field guide',models:packModels([model]),documents:{revision:0,data:{rootModel:base.modelId,documents:[doc]}}});
+  await page.goto(origin+'/archistudio/workbench.html');
+  await page.locator('#palette-list details').first().waitFor();
+  await page.locator('#project-file').setInputFiles({name:'space.zip',mimeType:'application/zip',buffer:Buffer.from(zipProject('space.json',bundle.manifest,bundle.files))});
+  const graph=page.locator('#diagram');
+  const cardShape=graph.locator('[data-node="'+card.id+'"]');
+  await cardShape.waitFor();
+  assert((await cardShape.textContent()).includes('UUID'));
+  await page.locator('#diagrams [data-tree-key="document/'+doc.id+'"]').dblclick();
+  const panel=page.locator('.inline-markdown');await panel.waitFor();
+  await page.locator('#open-views').getByRole('button',{name:'Contract',exact:true}).waitFor();
+  await panel.getByRole('button',{name:'Close',exact:true}).click();
+  const item=page.locator('#diagrams [data-concept="'+nodes[0].concept+'"]');
+  await item.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});await item.click();
+  await page.evaluate(()=>window.studioCommand('space-references'));
+  const results=page.locator('.space-analysis');await results.waitFor();
+  await results.getByText('contains',{exact:true}).waitFor();
+  await results.getByRole('button',{name:'Close',exact:true}).click();
+  const xml=await page.evaluate(async sheet=>(await import('/archistudio/interchange.js')).drawioXML(sheet),{...model,nodes});
+  const form=new FormData();form.append('format','drawio');form.append('file',new Blob([xml]),'entities.drawio');
+  const response=await fetch(origin+'/api/archistudio/archive/preview',{method:'POST',body:form});
+  if(!response.ok)throw new Error(await response.text());
+  const imported=(await response.json()).sheets[0];
+  assert.equal(imported.nodes[0].details.attributes.columns[0].key,'PK');
+  assert.equal(imported.links[0].kind,'EntityRelationship');
+  assert.equal(imported.links[0].details.attributes.target,'0..*');
+  assert.deepEqual(errors,[]);console.log('Verified the root canvas, Markdown editor, live analytics and ERD draw.io exchange.');
+}finally{await browser.close()}
