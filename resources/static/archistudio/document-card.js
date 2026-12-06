@@ -1,5 +1,8 @@
-import {markdownFragment} from './vendor/markdown.js';
 import {svg} from './svg.js';
+
+// Node uses the diagram and excerpt helpers for exchange and layout checks.
+// Only browser rendering needs the bundled Markdown parser and DOM sanitizer.
+const markdownFragment=typeof document==='undefined'?null:(await import('./vendor/markdown.js')).markdownFragment;
 
 // Use SVG text and rules so both the editor and image exports draw the same card.
 export function documentCard(group,node,doc,fill,stroke,figure){
