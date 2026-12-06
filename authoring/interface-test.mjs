@@ -228,6 +228,32 @@ try {
   await page.locator('#dialog input[name=name]').fill('Plan');await page.locator('#dialog-confirm').click();
   await command('file-save');
   assert.deepEqual((await disk()).manifest.files.filter(f=>f.role==='canvas').map(f=>[f.space,f.name]),[[child.id,'Plan']]);
+  const component={...make('CIAM',0),x:96,y:192,width:160,height:80};
+  const service={...make('Booking',1),family:'business',kind:'BusinessService',x:32,y:32,width:512,height:80};
+  const realization={id:crypto.randomUUID(),source:component.id,target:service.id,kind:'Realization',name:'',
+    route:{source:{side:'top',ratio:.25},target:{side:'bottom',ratio:104/512},points:[]}};
+  const routingCanvas=sheet(crypto.randomUUID(),'Booking',[component,service],[realization]);
+  routingCanvas.appearance.routing='smooth';
+  await openSpace(page,[routingCanvas]);
+  const shape=graph.locator('[data-node="'+component.id+'"]');
+  const path=graph.locator('[data-link="'+realization.id+'"] > path[marker-end]').first();
+  await shape.waitFor();
+  const coordinates=()=>path.evaluate(p=>{
+    const length=p.getTotalLength(),start=p.getPointAtLength(0),end=p.getPointAtLength(length);
+    return [start.x,end.x,length,Math.abs(start.y-end.y)];
+  });
+  const original=await coordinates();
+  const drag=await shape.evaluate(el=>{
+    const bounds=el.getBoundingClientRect(),matrix=el.getScreenCTM();
+    for(let y=bounds.top+8;y<bounds.bottom-8;y+=8)for(let x=bounds.left+8;x<bounds.right-8;x+=8){
+      if(document.elementFromPoint(x,y)?.closest('[data-node]')===el)return {x,y,distance:40*matrix.a};
+    }
+  });
+  assert(drag);await page.mouse.move(drag.x,drag.y);await page.mouse.down();
+  await page.mouse.move(drag.x+drag.distance,drag.y,{steps:6});await page.mouse.up();
+  const shifted=await coordinates();
+  assert.deepEqual(shifted,[original[0]+40,original[1]+40,original[2],original[3]]);
+  await command('undo');assert.deepEqual(await coordinates(),original);
   assert.deepEqual(errors,[]);
-  console.log('Verified language switching, palette expansion, working-copy identity transfer and Visual scrolling.');
+  console.log('Verified interface controls, range moves, empty spaces, disk renames and straight connector dragging.');
 }finally{await browser.close()}

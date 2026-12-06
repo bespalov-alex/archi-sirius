@@ -145,8 +145,14 @@ export function timeBase(from, to) {
 
 // Use the overlap of facing outlines rather than introducing elbows between their centres.
 function alignedPorts(from,to,route,anchors,offset,mode,obstacles) {
-  const side=anchors.source.side, normal=sideNormal[side], other=sideNormal[anchors.target.side];
-  if (normal.x+other.x || normal.y+other.y) return null;
+  let sides;
+  if(from.x+from.width<to.x)sides=['right','left'];
+  else if(to.x+to.width<from.x)sides=['left','right'];
+  else if(from.y+from.height<to.y)sides=['bottom','top'];
+  else if(to.y+to.height<from.y)sides=['top','bottom'];
+  if(!sides || route.source&&route.source.side!==sides[0] || route.target&&route.target.side!==sides[1])return null;
+  anchors={source:{...anchors.source,side:sides[0]},target:{...anchors.target,side:sides[1]}};
+  const side=sides[0],normal=sideNormal[side];
   const along=normal.x?'y':'x', across=normal.x?'x':'y';
   const [a,aw]=portAxis(from,side), [b,bw]=portAxis(to,anchors.target.side);
   const low=Math.max(a,b), high=Math.min(a+aw,b+bw);
@@ -156,7 +162,7 @@ function alignedPorts(from,to,route,anchors,offset,mode,obstacles) {
   const attach=(node,anchor,locked)=>{
     if(locked)return anchor;
     const [start,size]=axis(node,anchor.side);
-    return {...anchor,ratio:(coordinate-start)/size};
+    return {...anchor,ratio:(coordinate-start)/size,free:!!(route.source?.free||route.target?.free)};
   };
   const source=attach(from,anchors.source,route.source), target=attach(to,anchors.target,route.target);
   const p=sidePoint(from,source), q=sidePoint(to,target);
@@ -241,6 +247,36 @@ export function linkGeometry(link, from, to, orthogonal, offset = 0, sequenceInd
     points = manhattan(start, end, sourceAnchor.side, free);
   }
   return { points: simplify([...sourceLead, ...points, ...targetLead.reverse()]), anchors };
+}
+
+// Capture geometry once so intermediate pointer events cannot accumulate bends or rounding errors.
+export function trackMovedRoutes(sheet,layouts,affected){
+  const tracked=[];
+  for(const link of sheet.links){
+    if(!affected.has(link.source)&&!affected.has(link.target))continue;
+    const layout=layouts.get(link.id);
+    if(!layout)continue;
+    const {from,to}=layout;
+    tracked.push({link,layout,route:link.route,ax:from.x,ay:from.y,bx:to.x,by:to.y});
+  }
+  return ()=>{
+    for(const {link,layout,route,ax,ay,bx,by} of tracked){
+      const {from,to,points,anchors}=layout;
+      const dx=from.x-ax,dy=from.y-ay,tx=to.x-bx,ty=to.y-by;
+      if(dx===tx && dy===ty){
+        link.route=route?.points?.length && (dx||dy) ? {...route,points:route.points.map(p=>({x:p.x+dx,y:p.y+dy}))} : route;
+        continue;
+      }
+      if(layout.sequence){link.route=route;continue}
+      link.route=null;
+      if(points.length!==2 || !anchors || (dx||dy)&&(tx||ty))continue;
+      const moving=dx||dy?'source':'target';
+      const candidate={...emptyRoute(),[moving]:anchors[moving]};
+      // Keep the position on the moving outline when the other outline can accept that same straight run.
+      const aligned=alignedPorts(from,to,candidate,anchors,layout.offset??0,'orthogonal',[]);
+      if(aligned && (points[0].x===points[1].x || points[0].y===points[1].y))link.route={...candidate,...aligned.anchors};
+    }
+  };
 }
 
 // Use the displayed polyline, which includes elbows introduced by automatic routing.

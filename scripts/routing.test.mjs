@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { linkGeometry, moveRouteSegment } from '../resources/static/archistudio/geometry.js';
+import { linkGeometry, moveRouteSegment, trackMovedRoutes } from '../resources/static/archistudio/geometry.js';
 import { simplify } from '../resources/static/archistudio/routing.js';
 
 const p = (x, y) => ({ x, y });
@@ -83,4 +83,38 @@ test('automatic facing ports remain aligned through moves and asymmetric resizes
   assert(linkGeometry({},a,b,'smooth',0,0,[a,b,blocker]).points.length>2);
   const route={source:{side:'right',ratio:.2,free:true},target:{side:'left',ratio:.75,free:true},points:[]};
   assert(linkGeometry({route},a,b,'orthogonal').points.length>2);
+});
+
+test('dragging one component slides a pinned straight realization along the wider service',()=>{
+  for(const reversed of [false,true]){
+    const component={id:'component',kind:'ApplicationComponent',x:96,y:192,width:160,height:80};
+    const service={id:'service',kind:'BusinessService',x:32,y:32,width:512,height:80};
+    const [from,to]=reversed?[service,component]:[component,service];
+    const anchors=[{side:'top',ratio:.25},{side:'bottom',ratio:(136-32)/512}];
+    const route={points:[],source:anchors[reversed?1:0],target:anchors[reversed?0:1]};
+    const link={id:'r',kind:'Realization',source:from.id,target:to.id,route};
+    const geometry=()=>linkGeometry(link,from,to,'smooth');
+    const before=geometry().points;
+    assert.equal(before.length,2);
+    const update=trackMovedRoutes({links:[link]},new Map([['r',{...geometry(),from,to}]]),new Set([component.id]));
+    component.x+=40;update();
+    assert.deepEqual(geometry().points,before.map(pt=>({...pt,x:pt.x+40})));
+    component.x-=40;update();
+    assert.equal(link.route,route);
+  }
+});
+
+test('obsolete bends reset on a single-end move and translate on a group move',()=>{
+  const a={id:'a',x:48,y:160,width:80,height:64},b={id:'b',x:0,y:0,width:480,height:80};
+  const initial={source:{side:'right',ratio:.5},target:{side:'bottom',ratio:.5},points:[p(240,192)]};
+  const link={id:'link',source:a.id,target:b.id,route:initial};
+  const layout={...linkGeometry(link,a,b,'smooth'),from:a,to:b};
+  const update=trackMovedRoutes({links:[link]},new Map([['link',layout]]),new Set(['a','b']));
+  a.x+=24;update();
+  assert.equal(link.route,null);
+  assert.deepEqual(linkGeometry(link,a,b,'smooth').points,[p(112,160),p(112,80)]);
+  b.x+=24;update();
+  assert.deepEqual(link.route.points,[p(264,192)]);
+  a.x-=24;b.x-=24;update();
+  assert.equal(link.route,initial);
 });

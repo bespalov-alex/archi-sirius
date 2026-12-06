@@ -7,10 +7,12 @@ A notation with one palette group opens that group by default. Notations with se
 
 ## Start a diagram
 
-1. Click **+** in the **Spaces** header. Enter a name to create the model and its first canvas. For a second diagram of the same model, right-click the model in **Spaces** and choose **New canvas…**.
+1. Click **+** in the **Spaces** header. Enter a name to create an empty space. Right-click the space and choose **New canvas…** to create its first canvas.
 2. Open **Window → Palette**, choose **ArchiMate** and expand a domain such as **Business**. Drag **Business Process** onto the canvas. Double-click the figure to rename it.
 3. Add a second figure. Select the first and drag a connection handle just outside its border to the second. Choose a permitted relationship type and direction. If the model already contains a matching relationship between the same source and target, the picker defaults to reusing it. Choose **Create independent relationship** for a separate model identity. Reusing a relationship already placed between those occurrences selects the existing connector.
 4. Choose **Space → Save working copy** to write the folder. Choose **Space → Database → Push changes…** to synchronize a linked copy. Use **Space → Export model file…** to exchange one model.
+
+Drag a component to update its connectors. A straight connector slides along the opposite boundary when there is room. Moving one endpoint releases obsolete bends. Moving both endpoints together translates their bends by the same distance. Sequence messages keep their position on the timeline.
 
 With selection tracking enabled in **Spaces**, click an empty part of the canvas to reveal the active canvas. Click a model element or relationship to reveal its tree entry. A search that hides the target is cleared.
 

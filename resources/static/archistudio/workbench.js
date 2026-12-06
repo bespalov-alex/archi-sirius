@@ -24,7 +24,7 @@ import {applySequence,snippets} from './sequence.js';
 import {sequenceText,readSequence,drawioXML} from './interchange.js';
 import { glyph, paletteGroupGlyph, familyLabel, notation, svg, title, tone } from './notation.js';
 import { ancestry, arrange, bounds, canNest, caption, externalLabelKind, publicationScene, depths, drawing, edgeLayouts, expandContainers, extendLifelines, measure, moveBranch, normalize, png, routing } from './diagram.js';
-import { emptyRoute, gridStep, message, midpoint, projectLabel, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase } from './geometry.js';
+import { emptyRoute, gridStep, message, midpoint, projectLabel, moveRouteSegment, nearestSegment, nearestSide, resizeNode, sidePoint, snap, timeBase, trackMovedRoutes } from './geometry.js';
 import { controls } from './editor-controls.js';
 import { compatibleType, relationshipChoices, relationshipVocabulary } from './relationship-rules.js';
 import { simplify } from './routing.js';
@@ -2867,8 +2867,7 @@ canvas.onpointerdown = event => {
     const affected = new Set(roots.flatMap(node => [...ancestry(state.sheet.nodes, node.id)]));
     pointerEdit(event, 'move', { id: nodeId, roots, affected,
       before: new Map(state.sheet.nodes.filter(node => affected.has(node.id)).map(node => [node.id, [node.x, node.y]])),
-      routes: new Map(state.sheet.links.filter(link => affected.has(link.source) && affected.has(link.target) && link.route?.points?.length)
-        .map(link => [link.id, structuredClone(link.route.points)])) });
+      updateRoutes:trackMovedRoutes(state.sheet,state.layouts,affected) });
   } else {
     lastClick = null;
     const initial = multi ? new Set(selection) : new Set();
@@ -2959,10 +2958,7 @@ canvas.onpointermove = event => {
         const before = drag.before.get(node.id);
         if (before) { node.x = before[0] + x; node.y = before[1] + y; }
       }
-      for (const link of state.sheet.links) {
-        const before = drag.routes.get(link.id);
-        if (before) link.route.points = before.map(point => ({ x: point.x + x, y: point.y + y }));
-      }
+      drag.updateRoutes();
       state.hover = hitNodes(point, target => !drag.affected.has(target.id) && drag.roots.some(node => canNest(node,target) && contains(target,{x:node.x+node.width/2,y:node.y+node.height/2})))[0]?.id;
       break;
     }
@@ -3014,7 +3010,7 @@ async function finishPointer(event, cancelled) {
         const before = drag.before.get(member.id);
         if (before) [member.x, member.y] = before;
       }
-      for (const link of state.sheet.links) if (drag.routes.has(link.id)) link.route.points = drag.routes.get(link.id);
+      drag.updateRoutes();
 
     } else {
       const destinations=new Map();
@@ -3038,6 +3034,7 @@ async function finishPointer(event, cancelled) {
           }
         }
       }
+      drag.updateRoutes();
       changed();
     }
   } else if (drag.type === 'move' && !drag.moved && !cancelled && selection.size > 1) {
