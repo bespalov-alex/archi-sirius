@@ -55,11 +55,12 @@ final class DrawioImport {
     private static final tools.jackson.databind.json.JsonMapper JSON = new tools.jackson.databind.json.JsonMapper();
     private static final tools.jackson.core.type.TypeReference<Map<String,String>> SEQUENCE_DATA = new tools.jackson.core.type.TypeReference<>() {};
 
-    private Workbench.Details sequenceDetails(Element element, Workbench.Details details) {
-        if (!element.hasAttribute("studioSequence")) return details;
-        var data = JSON.readValue(element.getAttribute("studioSequence"), SEQUENCE_DATA);
+    private Workbench.Details studioDetails(Element element, Workbench.Details details) {
+        if (!element.hasAttribute("studioSequence") && !element.hasAttribute("studioAttributes")) return details;
         var base = details == null ? new Workbench.Details(null, null, null, null) : details;
-        return base.withSequence(data);
+        if (element.hasAttribute("studioSequence")) base = base.withSequence(JSON.readValue(element.getAttribute("studioSequence"), SEQUENCE_DATA));
+        if (element.hasAttribute("studioAttributes")) base = base.withAttributes(JSON.readValue(element.getAttribute("studioAttributes"), new tools.jackson.core.type.TypeReference<Map<String,Object>>() {}));
+        return base;
     }
 
     record Result(Workbench.ModelFile model, List<String> report) {}
@@ -198,7 +199,7 @@ final class DrawioImport {
         for (var key : vertices.keySet()) nodes.add(modelNodes.get(key));
         var links = readLinks(cells, bounds, modelNodes, nodes, skipped);
         return new Workbench.Sheet(id(), limit(title, 250), "", limit(externalId, 500), false, Workbench.Appearance.defaults(),
-            nodes, links, "", modelId, modelName, sequenceDetails(graph, null), List.copyOf(folders), version);
+            nodes, links, "", modelId, modelName, studioDetails(graph, null), List.copyOf(folders), version);
     }
 
     private String section(String family) {
@@ -242,7 +243,7 @@ final class DrawioImport {
             var target = modelNodes.get(edge.target());
             var kind = edge.cell().element().getAttribute("studioKind");
             if (!Notation.ARCHIMATE_LINKS.contains(kind) && !Notation.BPMN_LINKS.contains(kind) && !Notation.SEQUENCE_LINKS.contains(kind)
-                    && !Set.of("Trace", "Supports", "Implements", "CrossTrigger", "CrossNotationLink").contains(kind)) {
+                    && !Set.of("EntityRelationship", "Trace", "Supports", "Implements", "CrossTrigger", "CrossNotationLink").contains(kind)) {
                 kind = relation(edge.cell().style(), source, target);
             }
             var name = label(edge.cell().value());
@@ -531,7 +532,7 @@ final class DrawioImport {
         var line=new Workbench.LineStyle(color(stroke.get("strokeColor")),stroke.containsKey("strokeWidth")?Math.max(.5,Math.min(12,number(stroke.get("strokeWidth")))):null,
             "1".equals(stroke.get("dashed"))?"dashed":null,
             stroke.containsKey("opacity") ? Math.clamp(number(stroke.get("opacity")) / 100, 0, 1) : null);
-        return sequenceDetails(cell.element(), new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line));
+        return studioDetails(cell.element(), new Workbench.Details(name.length()>250?limit(name,100000):null,properties,folder,z,format,null,null,line));
     }
 
     private String label(String value) {

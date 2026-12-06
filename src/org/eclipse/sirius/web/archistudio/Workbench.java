@@ -73,13 +73,16 @@ public class Workbench implements IEditingContextEventHandler {
             this(label,properties,folder,z,text,description,tools,line,legacyKind,exchange,null);
         }
         Details withSequence(Map<String,String> data) {
-            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,exchange,data);
+            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,exchange,data,attributes);
         }
         Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line, String legacyKind) {
             this(label,properties,folder,z,text,description,tools,line,legacyKind,null);
         }
+        Details withAttributes(Map<String,Object> data) {
+            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,exchange,sequence,data);
+        }
         Details withExchange(Exchange data) {
-            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,data,sequence);
+            return new Details(label,properties,folder,z,text,modelDescription,recentTypes,line,legacyKind,data,sequence,attributes);
         }
         Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String description, List<ToolType> tools, LineStyle line) {
             this(label, properties, folder, z, text, description, tools, line, null);

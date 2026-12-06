@@ -27,7 +27,7 @@ try {
   await page.locator('[name=language]').selectOption('ru');
   await page.getByRole('button',{name:'Готово',exact:true}).click();
   assert.equal(await page.locator('html').getAttribute('lang'),'ru');
-  assert(await page.locator('#app-menus > details > summary').allTextContents().then(names=>names.includes('Проект') && names.includes('Правка')));
+  assert(await page.locator('#app-menus > details > summary').allTextContents().then(names=>names.includes('Пространство') && names.includes('Правка')));
   assert.equal(await page.locator('#tree-search').getAttribute('placeholder'),'Найти по имени элемента');
   await page.reload();await page.locator('#app-menus > details > summary').first().waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'),'ru');

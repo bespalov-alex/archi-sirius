@@ -95,7 +95,8 @@ export function drawioXML(sheet) {
   const layerIcons={Process:'proc',Function:'func',Service:'serv',Interaction:'interaction',Interface:'interface',Collaboration:'collab',Event:'event'};
   const heads={SequenceActor:'umlActor',SequenceRounded:'rectangle',SequenceBoundary:'umlBoundary',SequenceControl:'umlControl',SequenceEntity:'umlEntity',SequenceDatabase:'seqDatabase',SequenceQueue:'seqQueue',SequenceCollections:'seqCollections'};
   const sequenceShapes={InteractionFrame:'shape=umlFrame',SequenceGroup:'shape=umlFrame',SequenceBranch:'shape=line;dashed=1',SequenceDivider:'shape=line',SequenceLifetime:'shape=umlDestroy',SequenceNote:'shape=note',SequenceReference:'shape=umlFrame',SequenceBox:'rounded=0',Activation:'rounded=0'};
-  const binding=item=>item.details?.sequence?' studioSequence="'+xml(JSON.stringify(item.details.sequence))+'"':'';
+  const binding=item=>[['studioSequence',item.details?.sequence],['studioAttributes',item.details?.attributes]]
+    .filter(([,value])=>value!=null).map(([name,value])=>' '+name+'="'+xml(JSON.stringify(value))+'"').join('');
   const lifelineStyle=n=>'shape=umlLifeline;perimeter=lifelinePerimeter;container=1;size=48;portConstraint=eastwest'+(n.details?.sequence?.bottom==='true'?';lifelineMirror=1':'')+(heads[n.kind]?';participant='+heads[n.kind]:'');
   const taskMarkers={Task:'abstract',UserTask:'user',ServiceTask:'service',ManualTask:'manual',SendTask:'send',ReceiveTask:'receive',BusinessRuleTask:'businessRule',ScriptTask:'script'};
   const placement=n=>n.details?.text?.placement;
