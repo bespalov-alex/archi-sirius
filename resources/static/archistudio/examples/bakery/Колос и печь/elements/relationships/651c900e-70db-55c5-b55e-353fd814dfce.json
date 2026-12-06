@@ -1,0 +1,10 @@
+{
+  "id": "relationship/651c900e-70db-55c5-b55e-353fd814dfce",
+  "kind": "Realization",
+  "name": "реализует",
+  "documentation": "",
+  "externalId": "651c900e-70db-55c5-b55e-353fd814dfce",
+  "details": {},
+  "sourceObject": "element/60d68552-21fe-5c56-9291-f37a701620a6",
+  "targetObject": "element/9bfc796c-ba7e-5db9-a149-0a2c17fc1434"
+}

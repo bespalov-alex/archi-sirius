@@ -1,0 +1,9 @@
+{
+  "id": "element/a42672d5-8cdc-5dab-ba46-02ed2ba22f25",
+  "kind": "Capability",
+  "family": "strategy",
+  "name": "Производство выпечки из своей пшеницы",
+  "documentation": "",
+  "externalId": "foodcap",
+  "details": {}
+}

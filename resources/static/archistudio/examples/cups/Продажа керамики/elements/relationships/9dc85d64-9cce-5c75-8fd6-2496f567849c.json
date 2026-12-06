@@ -1,0 +1,10 @@
+{
+  "id": "relationship/9dc85d64-9cce-5c75-8fd6-2496f567849c",
+  "kind": "AsynchronousMessage",
+  "name": "Предложить другую глазурь",
+  "documentation": "",
+  "externalId": "9dc85d64-9cce-5c75-8fd6-2496f567849c",
+  "details": {},
+  "sourceObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a",
+  "targetObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+}

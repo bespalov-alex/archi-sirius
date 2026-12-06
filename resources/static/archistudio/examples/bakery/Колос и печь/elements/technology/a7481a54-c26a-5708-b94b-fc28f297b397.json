@@ -1,0 +1,9 @@
+{
+  "id": "element/a7481a54-c26a-5708-b94b-fc28f297b397",
+  "kind": "CommunicationNetwork",
+  "family": "technology",
+  "name": "Межплощадочная IP-сеть",
+  "documentation": "",
+  "externalId": "wan",
+  "details": {}
+}

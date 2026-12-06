@@ -1,0 +1,426 @@
+{
+  "id": "902ad4ce-977d-52f9-8a36-cab257948145",
+  "name": "05 Закупка и продажа техники",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "dddfe000-2771-53c9-9530-dede42722953",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#faf0bb",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "7153e88c-5dc2-5a9b-80fb-210cfcb51664",
+      "details": {},
+      "object": "element/7153e88c-5dc2-5a9b-80fb-210cfcb51664"
+    },
+    {
+      "id": "93ca1ab3-fbc1-5d00-99b1-530b657dd153",
+      "parent": null,
+      "x": 408,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "dfa4731e-c3ab-5e80-a62c-f6b7d4685e34",
+      "details": {},
+      "object": "element/dfa4731e-c3ab-5e80-a62c-f6b7d4685e34"
+    },
+    {
+      "id": "f0fcf320-15e5-5c12-9f27-190e71561084",
+      "parent": null,
+      "x": 768,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "93918cbb-d616-59ee-b713-0e21ac936d7f",
+      "details": {},
+      "object": "element/93918cbb-d616-59ee-b713-0e21ac936d7f"
+    },
+    {
+      "id": "2b57a9a8-5ccc-51e7-802c-23e2d3ebbf17",
+      "parent": null,
+      "x": 48,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#d6edf7",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "b048fc82-7e5f-5015-b3ed-7d80fd441cd0",
+      "details": {},
+      "object": "element/b048fc82-7e5f-5015-b3ed-7d80fd441cd0"
+    },
+    {
+      "id": "19121ac8-40a7-5491-b693-3e49cc77c467",
+      "parent": null,
+      "x": 408,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "987deeaf-ec94-59e4-bc60-4d6c30c3db90",
+      "details": {},
+      "object": "element/987deeaf-ec94-59e4-bc60-4d6c30c3db90"
+    },
+    {
+      "id": "af4b756e-51d6-506d-a192-ead814a4634c",
+      "parent": null,
+      "x": 768,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#d6edf7",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "1bc6ee6e-d855-50c9-9d85-d9f75c7a2ed4",
+      "details": {},
+      "object": "element/1bc6ee6e-d855-50c9-9d85-d9f75c7a2ed4"
+    },
+    {
+      "id": "5c90d79e-9b5a-545d-b4dc-eae0f85c2f5c",
+      "parent": null,
+      "x": 48,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "dc081f94-c803-5c12-83e0-9e89a52efcd9",
+      "details": {},
+      "object": "element/dc081f94-c803-5c12-83e0-9e89a52efcd9"
+    },
+    {
+      "id": "9c17dd40-0c38-579d-8574-8ce56f7680df",
+      "parent": null,
+      "x": 408,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#faf0bb",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "21bf0316-ce96-5284-8bb5-c55ffc75ad98",
+      "details": {},
+      "object": "element/21bf0316-ce96-5284-8bb5-c55ffc75ad98"
+    },
+    {
+      "id": "f939deda-fb92-5a24-afd8-2c3596f66dc8",
+      "parent": null,
+      "x": 768,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "74536dd3-d261-583e-9b0f-d4c6f6be9f1a",
+      "details": {},
+      "object": "element/74536dd3-d261-583e-9b0f-d4c6f6be9f1a"
+    },
+    {
+      "id": "6b23669a-527f-59a9-9c4d-33d67b75ffcc",
+      "name": "05 · Закупка и продажа техники",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": -32,
+      "width": 1050,
+      "height": 65,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "6b23669a-527f-59a9-9c4d-33d67b75ffcc",
+      "details": {}
+    },
+    {
+      "id": "44d5506e-5513-5d4f-b67a-86d5b881ea07",
+      "name": "Все три категории закупаются у поставщиков для перепродажи. Тестомес может купить домашний пекарь, а несколько единиц — сеть кафе. Сеялки и комбайны приобретают фермеры и оптовые партнёры. Сеялка С-04 на схеме 3 показана как средство производства, десять машин S-4 здесь — как товарный запас.",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": 504,
+      "width": 900,
+      "height": 96,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "44d5506e-5513-5d4f-b67a-86d5b881ea07",
+      "details": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "1f18386c-13a1-5f7d-b4f8-5fac2368baf4",
+      "source": "dddfe000-2771-53c9-9530-dede42722953",
+      "target": "93ca1ab3-fbc1-5d00-99b1-530b657dd153",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/03eec624-33b9-56ca-a84e-bb82271d0732"
+    },
+    {
+      "id": "5ef35e91-d389-591f-9eb4-917ce1b310ef",
+      "source": "93ca1ab3-fbc1-5d00-99b1-530b657dd153",
+      "target": "f0fcf320-15e5-5c12-9f27-190e71561084",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/736dc6a1-5a1b-5e36-95b2-4a0db629b2b3"
+    },
+    {
+      "id": "df6adf82-1f88-5f59-9387-44f0ad0088b2",
+      "source": "f0fcf320-15e5-5c12-9f27-190e71561084",
+      "target": "af4b756e-51d6-506d-a192-ead814a4634c",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/1c1c814e-a898-58d6-af11-89d238036509"
+    },
+    {
+      "id": "f9c197d8-e270-528a-b287-a9f0a6bc8009",
+      "source": "f0fcf320-15e5-5c12-9f27-190e71561084",
+      "target": "19121ac8-40a7-5491-b693-3e49cc77c467",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 756,
+            "y": 84
+          },
+          {
+            "x": 756,
+            "y": 264
+          }
+        ],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/3a306749-3955-5f97-88d6-ce9e7b2baeda"
+    },
+    {
+      "id": "9d712239-16ee-5fd5-93e7-50ee91710b34",
+      "source": "2b57a9a8-5ccc-51e7-802c-23e2d3ebbf17",
+      "target": "19121ac8-40a7-5491-b693-3e49cc77c467",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/3c010d11-03e1-5471-b6bc-2b178d8e216b"
+    },
+    {
+      "id": "4eced20e-780b-51ec-91c2-df9ee33b9017",
+      "source": "9c17dd40-0c38-579d-8574-8ce56f7680df",
+      "target": "5c90d79e-9b5a-545d-b4dc-eae0f85c2f5c",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/f2ae6baa-a17b-56fb-86c3-69cba0b9d1c4"
+    },
+    {
+      "id": "cc1531f8-a534-5fa7-9117-716dde28d6e1",
+      "source": "9c17dd40-0c38-579d-8574-8ce56f7680df",
+      "target": "19121ac8-40a7-5491-b693-3e49cc77c467",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/720af659-2e52-5b3b-b382-8b2b160e4ef1"
+    },
+    {
+      "id": "8c2ccbc4-70a4-5d0d-bb49-0a322792b7ca",
+      "source": "9c17dd40-0c38-579d-8574-8ce56f7680df",
+      "target": "f939deda-fb92-5a24-afd8-2c3596f66dc8",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/bd5bd97f-20cd-5818-8087-f85ac0b630af"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

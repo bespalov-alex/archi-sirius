@@ -1,0 +1,10 @@
+{
+  "id": "relationship/bd5bd97f-20cd-5818-8087-f85ac0b630af",
+  "kind": "Association",
+  "name": "уборочная техника",
+  "documentation": "",
+  "externalId": "bd5bd97f-20cd-5818-8087-f85ac0b630af",
+  "details": {},
+  "sourceObject": "element/21bf0316-ce96-5284-8bb5-c55ffc75ad98",
+  "targetObject": "element/74536dd3-d261-583e-9b0f-d4c6f6be9f1a"
+}

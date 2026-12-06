@@ -1,0 +1,10 @@
+{
+  "id": "relationship/3d0d53b1-6439-57a1-b348-b35799723ef8",
+  "kind": "Association",
+  "name": "создан из образа",
+  "documentation": "",
+  "externalId": "3d0d53b1-6439-57a1-b348-b35799723ef8",
+  "details": {},
+  "sourceObject": "element/18276995-1b11-5035-bccb-05ae5ab1395f",
+  "targetObject": "element/87884009-961e-56b4-b1d1-f897f080a074"
+}

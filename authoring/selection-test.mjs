@@ -1,3 +1,4 @@
+import {openSpace} from './space-fixture.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
@@ -9,8 +10,7 @@ try{
   await page.locator('#app-menus summary').first().waitFor();
   const nodes=['Sender','Receiver','Employee'].map((name,i)=>({id:crypto.randomUUID(),concept:crypto.randomUUID(),name,kind:i===2?'BusinessActor':'ApplicationComponent',family:i===2?'business':'application',x:i%2*224,y:i===2?210:80,width:158,height:72}));
   const view={id:crypto.randomUUID(),modelId:crypto.randomUUID(),modelName:'Application',name:'Boundaries',archimateVersion:'4',nodes,links:[],folders:[],details:{folder:['Overview']},appearance:{grid:true}};
-  const file={format:'archi-sirius-project',version:1,project:crypto.randomUUID(),name:'Selection',sheets:[view],documents:{revision:0,data:{}}};
-  await page.locator('#project-file').setInputFiles({name:'Selection.archiproject',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
+  await openSpace(page,[view]);
   const canvas=page.locator('#diagram'),active=page.locator('#diagrams [data-view][aria-current=true]');
   await active.waitFor();
   const domains=['Common','Business','Application','Technology','Strategy','Motivation','Implementation'];

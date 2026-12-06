@@ -1,0 +1,10 @@
+{
+  "id": "relationship/dcab6ef2-169d-51f4-9e8d-17eaf0f5ffcf",
+  "kind": "Association",
+  "name": "состав поставки",
+  "documentation": "",
+  "externalId": "dcab6ef2-169d-51f4-9e8d-17eaf0f5ffcf",
+  "details": {},
+  "sourceObject": "element/bade24f6-572a-5536-9722-622bbb2b973d",
+  "targetObject": "element/1f8f4a02-c7d7-5c9e-9ea2-11916c04a402"
+}

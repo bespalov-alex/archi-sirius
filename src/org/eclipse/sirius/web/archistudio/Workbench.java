@@ -80,7 +80,11 @@ public class Workbench implements IEditingContextEventHandler {
     record Exchange(String id, String sourceXml, String format, String documentation, Boolean graphicalLine) {
         Exchange(String id,String sourceXml,String format,String documentation) { this(id,sourceXml,format,documentation,null); }
     }
-    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Exchange exchange, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Map<String,String> sequence) {
+    record Details(String label, List<Property> properties, List<String> folder, Integer z, TextFormat text, String modelDescription, List<ToolType> recentTypes, LineStyle line, String legacyKind, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Exchange exchange, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Map<String,String> sequence,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) Map<String,Object> attributes) {
+        Details(String label,List<Property> properties,List<String> folder,Integer z,TextFormat text,String description,List<ToolType> tools,LineStyle line,String legacyKind,Exchange exchange,Map<String,String> sequence) {
+            this(label,properties,folder,z,text,description,tools,line,legacyKind,exchange,sequence,null);
+        }
         Details(String label,List<Property> properties,List<String> folder,Integer z,TextFormat text,String description,List<ToolType> tools,LineStyle line,String legacyKind,Exchange exchange) {
             this(label,properties,folder,z,text,description,tools,line,legacyKind,exchange,null);
         }
@@ -170,7 +174,6 @@ public class Workbench implements IEditingContextEventHandler {
                     require(before.revision().equals(update.revision()),
                         Messages.get("the.diagram.changed.in.another.window.reload.it.before.saving"));
                     validate(update.sheet());
-                    require(before.archimateVersion().equals(update.sheet().archimateVersion()), Messages.get("change.the.notation.version.for.the.entire.model"));
                     validateChanges(before, update.sheet());
                     checkNewIds(root, update.sheet());
                     apply(root, update.sheet(), false);
@@ -227,7 +230,6 @@ public class Workbench implements IEditingContextEventHandler {
             Messages.get("choose.an.archi.sirius.model.file.version.1"));
         var models = new LinkedHashMap<String, List<EObject>>();
         var names = new HashMap<String, String>();
-        var versions = new HashMap<String,String>();
         var graphs = new ArrayList<>(file.sheets());
         if (file.catalogs() != null) {
             require(file.catalogs().size() <= 100 && file.catalogs().stream().allMatch(s -> s != null && Model.CATALOG_ID.equals(s.externalId())), Messages.get("invalid.model.catalog"));
@@ -235,7 +237,6 @@ public class Workbench implements IEditingContextEventHandler {
         }
         for (var incoming : graphs) {
             validate(incoming);
-            registerVersion(versions, incoming.modelId(), incoming.archimateVersion());
             var sheet = createGraph(incoming);
             apply(sheet, incoming, true);
             var key = Objects.toString(incoming.modelId(), "");
@@ -245,7 +246,6 @@ public class Workbench implements IEditingContextEventHandler {
         }
         for (var entry : models.entrySet()) {
             addResource(emf, names.get(entry.getKey()), entry.getValue());
-            setVersion(entry.getValue().getFirst().eResource(), versions.get(entry.getKey()));
         }
         return models.values().stream().flatMap(List::stream).filter(s -> s.eClass() == Model.SHEET).findFirst().map(identity::getId).orElse(null);
     }
@@ -258,7 +258,6 @@ public class Workbench implements IEditingContextEventHandler {
         var byModel = new HashMap<String, EObject>();
         var newModels = new LinkedHashMap<String, List<EObject>>();
         var modelNames = new HashMap<String, String>();
-        var versions = new HashMap<String,String>();
         var ids = new HashSet<String>();
         for (var root : roots) {
             byId.put(identity.getId(root), root);
@@ -302,12 +301,10 @@ public class Workbench implements IEditingContextEventHandler {
                 require(before.modelId().equals(next.modelId()), Messages.get("view.belongs.to.another.model"));
                 require(before.revision().equals(update.revision()), Messages.get("the.diagram.changed.in.another.window.reload.it.before.saving"));
             }
-            registerVersion(versions, next.modelId(), next.archimateVersion());
             checkNewIds(root, next);
             validateChanges(before, next);
             saves.add(new Save(root, before, next));
         }
-        for (var root : roots) if (versions.containsKey(modelId(root)) && !ids.contains(identity.getId(root))) registerVersion(versions, modelId(root), versionOf(root));
         for (var save : saves) {
             if (save.before() != null && !save.before().modelName().equals(save.next().modelName())) {
                 modelNames.put(save.next().modelId(), checked(save.next().modelName(), 500, "model name"));
@@ -327,15 +324,9 @@ public class Workbench implements IEditingContextEventHandler {
         for (var save : saves) {
             if (save.before() != null) updateConcepts(save.root(), save.before().nodes(), save.next().nodes());
         }
-        for (var model : versions.entrySet()) {
-            var owner = byModel.get(model.getKey());
-            if (owner == null) owner = newModels.get(model.getKey()).getFirst();
-            setVersion(owner.eResource(), model.getValue());
-        }
         for (var root : removals) {
             var contents = root.eResource().getContents();
             contents.remove(root);
-            if (contents.size() == 1 && contents.getFirst().eClass() == Model.PROFILE) contents.clear();
         }
     }
 
@@ -360,27 +351,8 @@ public class Workbench implements IEditingContextEventHandler {
     }
 
     private String versionOf(EObject sheet) {
-        return sheet.eResource().getContents().stream().filter(o -> o.eClass() == Model.PROFILE)
-            .map(o -> Model.text(o, "archimateVersion")).findFirst().orElse(Notation.DEFAULT_VERSION);
-    }
-
-    private void setVersion(Resource resource, String version) {
-        var contents = resource.getContents();
-        var profile = contents.stream().filter(o -> o.eClass() == Model.PROFILE).findFirst().orElse(null);
-        if (Notation.DEFAULT_VERSION.equals(version)) {
-            if (profile != null) contents.remove(profile);
-        } else {
-            if (profile == null) {
-                profile = Model.PACKAGE.getEFactoryInstance().create(Model.PROFILE);
-                contents.add(profile);
-            }
-            if (!version.equals(Model.text(profile, "archimateVersion"))) Model.set(profile, "archimateVersion", version);
-        }
-    }
-
-    private void registerVersion(Map<String,String> versions, String model, String version) {
-        var existing = versions.putIfAbsent(Objects.toString(model, ""), version);
-        require(existing == null || existing.equals(version), Messages.get("all.views.in.a.model.must.use.the.same.archimate"));
+        var version=Model.text(sheet,"archimateVersion");
+        return version.isBlank() ? Notation.DEFAULT_VERSION : version;
     }
 
     private String modelName(EObject sheet) {
@@ -703,6 +675,7 @@ public class Workbench implements IEditingContextEventHandler {
         var nodes = new LinkedHashMap<String, EObject>();
         var links = new LinkedHashMap<String, EObject>();
         fields(root, sheet.name(), sheet.documentation(), sheet.externalId());
+        Model.set(root, "archimateVersion", sheet.archimateVersion());
         Model.set(root, "appearance", json.writeValueAsString(sheet.appearance()));
         storeJson(root, "details", sheet.details());
         storeJson(root, "folders", sheet.folders());

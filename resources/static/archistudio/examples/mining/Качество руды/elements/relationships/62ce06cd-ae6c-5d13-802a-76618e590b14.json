@@ -1,0 +1,10 @@
+{
+  "id": "relationship/62ce06cd-ae6c-5d13-802a-76618e590b14",
+  "kind": "AsynchronousMessage",
+  "name": "Паспорт партии утверждён",
+  "documentation": "",
+  "externalId": "62ce06cd-ae6c-5d13-802a-76618e590b14",
+  "details": {},
+  "sourceObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e",
+  "targetObject": "element/5e55fda2-7e33-53d1-8770-caf7456ca4e3"
+}

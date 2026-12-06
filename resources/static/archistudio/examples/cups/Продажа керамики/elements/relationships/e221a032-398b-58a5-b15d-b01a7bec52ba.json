@@ -1,0 +1,10 @@
+{
+  "id": "relationship/e221a032-398b-58a5-b15d-b01a7bec52ba",
+  "kind": "SynchronousMessage",
+  "name": "Создать платёжную сессию",
+  "documentation": "",
+  "externalId": "e221a032-398b-58a5-b15d-b01a7bec52ba",
+  "details": {},
+  "sourceObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+  "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+}

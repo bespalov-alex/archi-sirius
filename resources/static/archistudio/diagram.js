@@ -1,3 +1,4 @@
+import {documentCard} from './document-card.js';
 import {decorateSequence,loadSequenceIcons,sequenceGlyph} from './sequence-graphics.js';
 import {lifeline} from './geometry.js';
 import {t} from './i18n.js';
@@ -24,6 +25,7 @@ export function measure(family, kind) {
   return {width:even(base.width),height:even(base.height)};
 }
 function baseSize(family, kind) {
+  if(family==="markdown"||family==="erd")return {width:216,height:120};
   if (lifeline({kind})) return { width: 132, height: 330 };
   if (kind === 'Activation') return { width: 22, height: 110 };
   if (kind === 'InteractionFrame') return { width: 286, height: 176 };
@@ -194,6 +196,11 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   const hint = svg('title');
   hint.textContent = message(link.kind) ? t('drag.to.move.the.message.in.time') : t('control.drag.to.move.this.segment');
   group.append(path, svg('path', { d, stroke: 'transparent', 'stroke-width': 13, fill: 'none' }, hint));
+  if(link.kind==='EntityRelationship'){
+    for(const [side,p] of [['source',points[0]],['target',points.at(-1)]]){
+      const label=svg('text',{x:p.x+4,y:p.y-4,fill:color,'font-size':11});label.textContent=link.details?.attributes?.[side]??'1';group.append(label);
+    }
+  }
   if (caption(link)) {
     const label = svg('text', { x: mid.x, y: mid.y - 6, 'text-anchor': ({left:'start',right:'end'})[format.horizontal]??'middle', fill: format.ink??color, stroke: 'var(--label-halo, #f9fbfd)',
       'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-size': format.size??12, 'font-weight': format.bold?'bold':'normal', 'text-decoration':decoration(format), 'font-style':format.italic?'italic':'normal', 'font-family':fontFamily(format.font), 'data-label-link':link.id });
@@ -211,7 +218,7 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   return group;
 }
 
-function drawNode(node, appearance, selected, container, highlighted, parent) {
+function drawNode(node, appearance, selected, container, highlighted, parent, doc) {
   const { x, y, width, height, kind, family } = node;
   const mode = node.presentation || appearance.mode;
   const [defaultFill, border] = tone(family,kind);
@@ -219,6 +226,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent) {
   const fill = node.style?.fill || defaultFill;
   const stroke = node.details?.line?.color ?? border;
   const group = svg('g', { 'data-node': node.id, opacity:node.details?.line?.opacity ?? 1, 'aria-label': node.name + ' (' + title(kind) + ')' });
+  if(family==="erd" || family==="markdown" && mode!=="symbol")return documentCard(group,node,doc,fill,stroke);
   if (lifeline({kind})) {
     const cx = x + width / 2;
     group.append(svg('rect', { x: cx - 7, y: y + 43, width: 14, height: Math.max(1, height - 43), fill: 'transparent' }),
@@ -529,7 +537,7 @@ export function edgeLayouts(sheet) {
   return positions;
 }
 
-export function drawing(sheet, selection = new Set(), hover = null, layouts = null) {
+export function drawing(sheet, selection = new Set(), hover = null, layouts = null, documents=[]) {
   const scene = svg('g', { 'font-family': 'system-ui, sans-serif' });
   if (!sheet) return scene;
   const parents = new Set([...sheet.nodes.map(node => node.parent).filter(Boolean),
@@ -547,7 +555,7 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   const draw=node=>{
     const kind=externalLabelKind(node),side=node.details?.text?.placement?.side;
     const external=kind==='external' || kind==='optional' && side && side!=='internal';
-    const group=drawNode(node,external?{...sheet.appearance,captions:false}:sheet.appearance,selection.has(node.id),parents.has(node.id),hover===node.id,nodeIndex.get(node.parent));
+    const group=drawNode(node,external?{...sheet.appearance,captions:false}:sheet.appearance,selection.has(node.id),parents.has(node.id),hover===node.id,nodeIndex.get(node.parent),documents.find(d=>d.id===node.concept));
     if(external && sheet.appearance.captions && caption(node))occupied.push(drawExternalLabel(group,node,occupied,nodeIndex.get(node.parent)));
     if(node.family==='sequence')decorateSequence(group,node);
     return group;
@@ -904,12 +912,12 @@ export function canNest(node, parent) {
   return node.kind.endsWith('BoundaryEvent') && parent.family === 'activity';
 }
 
-export function publicationScene(original) {
+export function publicationScene(original,documents=[]) {
   const previous=gridStep;
   setGridStep(original.appearance.gridStep);
   try{
     const sheet=normalize(structuredClone(original));
-    const scene=drawing(sheet),frame=bounds(sheet.nodes);
+    const scene=drawing(sheet,new Set(),null,null,documents),frame=bounds(sheet.nodes);
     const host=svg('svg',{style:'visibility:hidden;position:fixed;pointer-events:none',width:1,height:1},scene);
     document.body.append(host);
     try {
@@ -924,9 +932,9 @@ export function publicationScene(original) {
   }finally{setGridStep(previous)}
 }
 
-export async function png(sheet) {
+export async function png(sheet,documents=[]) {
   if(sheet.nodes.some(n=>n.kind==='SequenceIcon'))await loadSequenceIcons();
-  const {frame,scene}=publicationScene(sheet);
+  const {frame,scene}=publicationScene(sheet,documents);
   const padding = 85;
   const width = Math.ceil(frame.width + padding * 2), height = Math.ceil(frame.height + padding * 2);
   const x = frame.x - padding, y = frame.y - padding;

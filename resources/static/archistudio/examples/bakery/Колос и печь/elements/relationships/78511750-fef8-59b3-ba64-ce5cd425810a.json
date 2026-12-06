@@ -1,0 +1,10 @@
+{
+  "id": "relationship/78511750-fef8-59b3-ba64-ce5cd425810a",
+  "kind": "Association",
+  "name": "основной адрес",
+  "documentation": "",
+  "externalId": "78511750-fef8-59b3-ba64-ce5cd425810a",
+  "details": {},
+  "sourceObject": "element/c44ae1ba-baae-580e-acd3-42c8283d6817",
+  "targetObject": "element/03ef0ace-e8ed-5347-9a40-3b72f3e87b46"
+}

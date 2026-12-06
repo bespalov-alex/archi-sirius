@@ -1,0 +1,10 @@
+{
+  "id": "relationship/88def39b-c7b3-5cee-a5ef-4a49c1731b8d",
+  "kind": "Association",
+  "name": "SQL",
+  "documentation": "",
+  "externalId": "88def39b-c7b3-5cee-a5ef-4a49c1731b8d",
+  "details": {},
+  "sourceObject": "element/1c402db4-1ec7-50ff-8112-e648d0e317d2",
+  "targetObject": "element/9797a8cd-313f-558d-b58d-4866317d4ff3"
+}

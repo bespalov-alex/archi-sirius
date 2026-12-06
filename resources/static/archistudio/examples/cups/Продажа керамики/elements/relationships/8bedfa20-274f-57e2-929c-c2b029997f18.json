@@ -1,0 +1,10 @@
+{
+  "id": "relationship/8bedfa20-274f-57e2-929c-c2b029997f18",
+  "kind": "AsynchronousMessage",
+  "name": "Открыть претензию",
+  "documentation": "",
+  "externalId": "8bedfa20-274f-57e2-929c-c2b029997f18",
+  "details": {},
+  "sourceObject": "element/b84e292a-e2f5-57ad-8425-285a0ac3d4df",
+  "targetObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69"
+}

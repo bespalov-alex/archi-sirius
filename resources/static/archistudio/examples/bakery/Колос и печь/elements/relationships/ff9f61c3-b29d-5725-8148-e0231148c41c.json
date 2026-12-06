@@ -1,0 +1,10 @@
+{
+  "id": "relationship/ff9f61c3-b29d-5725-8148-e0231148c41c",
+  "kind": "Association",
+  "name": "анализирует события",
+  "documentation": "",
+  "externalId": "ff9f61c3-b29d-5725-8148-e0231148c41c",
+  "details": {},
+  "sourceObject": "element/5e2b94d7-a6c3-509c-b352-fdbbc941291e",
+  "targetObject": "element/8a738eee-afdb-50e5-be57-6cf174f4ff39"
+}

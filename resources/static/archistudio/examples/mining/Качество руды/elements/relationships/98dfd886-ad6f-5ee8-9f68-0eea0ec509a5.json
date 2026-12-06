@@ -1,0 +1,10 @@
+{
+  "id": "relationship/98dfd886-ad6f-5ee8-9f68-0eea0ec509a5",
+  "kind": "AsynchronousMessage",
+  "name": "Передать уточнённый результат",
+  "documentation": "",
+  "externalId": "98dfd886-ad6f-5ee8-9f68-0eea0ec509a5",
+  "details": {},
+  "sourceObject": "element/276f496f-9c46-5d99-81f6-4fd1487e2e18",
+  "targetObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e"
+}

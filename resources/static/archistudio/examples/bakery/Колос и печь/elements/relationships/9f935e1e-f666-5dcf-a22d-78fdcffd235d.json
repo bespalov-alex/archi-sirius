@@ -1,0 +1,10 @@
+{
+  "id": "relationship/9f935e1e-f666-5dcf-a22d-78fdcffd235d",
+  "kind": "Association",
+  "name": "идентифицирует",
+  "documentation": "",
+  "externalId": "9f935e1e-f666-5dcf-a22d-78fdcffd235d",
+  "details": {},
+  "sourceObject": "element/96afc785-7c09-537c-b508-c286bbb70bfe",
+  "targetObject": "element/313a4114-d778-54ac-83fe-8d683075db0f"
+}

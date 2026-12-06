@@ -1,0 +1,81 @@
+{
+  "id": "b62fb0fd-6321-55b4-acd6-4935cc181c6e",
+  "name": "03 · Анализ летней жары",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "33f70995-f13f-5f51-a0c2-c8629ab2e9f5",
+      "parent": null,
+      "x": 32,
+      "y": 72,
+      "width": 172,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "99eb85a7-20e0-5de0-aa2d-45d631df1ba5",
+      "details": {},
+      "object": "element/99eb85a7-20e0-5de0-aa2d-45d631df1ba5"
+    },
+    {
+      "id": "ee83d0b8-ca6e-5425-baee-aeae7e10a6a4",
+      "parent": null,
+      "x": 280,
+      "y": 72,
+      "width": 172,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "ac50de32-14e1-559b-8d4a-d080d4f949c6",
+      "details": {},
+      "object": "element/ac50de32-14e1-559b-8d4a-d080d4f949c6"
+    },
+    {
+      "id": "8110eac5-61a4-5ce0-97c7-003ec45a08b4",
+      "parent": null,
+      "x": 528,
+      "y": 72,
+      "width": 172,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "fdc8a374-eb21-50f5-b1b5-362fa13d828a",
+      "details": {},
+      "object": "element/fdc8a374-eb21-50f5-b1b5-362fa13d828a"
+    }
+  ],
+  "links": [
+    {
+      "id": "0b544689-ea82-57fa-99ec-03a6f5be6f6f",
+      "source": "33f70995-f13f-5f51-a0c2-c8629ab2e9f5",
+      "target": "ee83d0b8-ca6e-5425-baee-aeae7e10a6a4",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/56be1650-2459-56f1-aafc-3111faebf83f"
+    },
+    {
+      "id": "2b8a5744-3642-5831-bc8d-e848b4edfe70",
+      "source": "ee83d0b8-ca6e-5425-baee-aeae7e10a6a4",
+      "target": "8110eac5-61a4-5ce0-97c7-003ec45a08b4",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/aac629f7-6a0e-5003-a6c9-d1b1e20957b7"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

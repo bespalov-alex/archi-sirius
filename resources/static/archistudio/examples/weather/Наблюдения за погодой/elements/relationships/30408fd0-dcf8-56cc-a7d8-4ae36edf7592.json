@@ -1,0 +1,10 @@
+{
+  "id": "relationship/30408fd0-dcf8-56cc-a7d8-4ae36edf7592",
+  "kind": "Flow",
+  "name": "",
+  "documentation": "",
+  "externalId": "30408fd0-dcf8-56cc-a7d8-4ae36edf7592",
+  "details": {},
+  "sourceObject": "element/63a0e71a-06da-5fb9-a1c8-72badfe0ca36",
+  "targetObject": "element/db16f478-ec72-5322-b999-3aa86412c4df"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "element/add96d6a-c8a8-5464-81d9-fb05f6eba9f1",
+  "kind": "Process",
+  "family": "common",
+  "name": "Отгрузить партию дилеру",
+  "documentation": "",
+  "externalId": "ship",
+  "details": {}
+}

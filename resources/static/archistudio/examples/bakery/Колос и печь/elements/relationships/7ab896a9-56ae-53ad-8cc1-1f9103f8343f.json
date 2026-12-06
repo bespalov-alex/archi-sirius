@@ -1,0 +1,10 @@
+{
+  "id": "relationship/7ab896a9-56ae-53ad-8cc1-1f9103f8343f",
+  "kind": "Flow",
+  "name": "WAL, асинхронно",
+  "documentation": "",
+  "externalId": "7ab896a9-56ae-53ad-8cc1-1f9103f8343f",
+  "details": {},
+  "sourceObject": "element/57443899-a833-555e-8183-904e155d2ada",
+  "targetObject": "element/fe333aa8-9aa0-5a3c-a40d-5f883db22c54"
+}

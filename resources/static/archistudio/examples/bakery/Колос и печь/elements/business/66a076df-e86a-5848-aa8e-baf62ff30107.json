@@ -1,0 +1,9 @@
+{
+  "id": "element/66a076df-e86a-5848-aa8e-baf62ff30107",
+  "kind": "BusinessInterface",
+  "family": "business",
+  "name": "Точка продаж дилера",
+  "documentation": "",
+  "externalId": "outlet",
+  "details": {}
+}

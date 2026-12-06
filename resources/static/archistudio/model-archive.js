@@ -15,7 +15,7 @@ export function packModels(sheets){
     const {modelId,modelName,archimateVersion,...view}=structuredClone(sheet);
     if(!models.has(modelId))models.set(modelId,{id:modelId,name:modelName,notations:{archimate:archimateVersion},objects:objects(),views:[],inventories:[]});
     const model=models.get(modelId),refs=new Map();
-    if(model.notations.archimate!==archimateVersion)throw new Error(t('inconsistent.model.version'));
+    view.archimateVersion=archimateVersion;
     for(const n of view.nodes)if(!['Note','VisualGroup'].includes(n.kind))refs.set(n.id,'element/'+(n.concept||n.externalId||n.id));
     let count;
     do{
@@ -57,7 +57,7 @@ export function unpackModels(models,profiles){
         for(const field of semantic)if(Object.hasOwn(values,field))item[field]=structuredClone(values[field]);
         if(values.details)item.details={...item.details,...structuredClone(values.details)};
       }
-      sheets.push({...view,modelId:model.id,modelName:model.name,archimateVersion:model.notations.archimate});
+      sheets.push({...view,modelId:model.id,modelName:model.name,archimateVersion:view.archimateVersion});
     }
   }
   return sheets;

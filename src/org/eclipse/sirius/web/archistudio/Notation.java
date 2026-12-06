@@ -29,6 +29,8 @@ final class Notation {
         new Group("Sequence · UML", "sequence", "#cddaff", "#405d9d", "Lifeline SequenceActor SequenceRounded SequenceBoundary SequenceControl SequenceEntity SequenceDatabase SequenceQueue SequenceCollections SequenceIcon SequenceGate Activation InteractionFrame SequenceNote SequenceBranch SequenceBox SequenceReference SequenceDivider SequenceGroup SequenceLifetime"),
         new Group("Draw.io · Free shapes", "free", "#edf2fb", "#5c6f8d",
             "Rectangle RoundedRectangle Ellipse Diamond Triangle Hexagon Parallelogram Cylinder Document Text GroupFrame ImageShape"),
+        new Group("Data · Entities", "erd", "#d9eee8", "#487667", "Entity"),
+        new Group("Documents · Markdown", "markdown", "#f4f0ff", "#65619a", "MarkdownDocument"),
         new Group("Primitives · Diagram annotations", "annotation", "#ffffff", "#5c6f8d", ANNOTATIONS)
     );
 
@@ -79,7 +81,6 @@ final class Notation {
     }
 
     static boolean supports(String version, String family, String kind) {
-        if ("free".equals(family) && "Note".equals(kind)) return true; // Projects saved before diagram annotations.
         return PROFILES.get(version).stream().anyMatch(group -> group.key().equals(family) && group.types().contains(kind));
     }
 

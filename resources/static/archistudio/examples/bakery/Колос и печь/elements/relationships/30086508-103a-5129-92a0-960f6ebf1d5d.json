@@ -1,0 +1,10 @@
+{
+  "id": "relationship/30086508-103a-5129-92a0-960f6ebf1d5d",
+  "kind": "Association",
+  "name": "заказы через адаптер",
+  "documentation": "",
+  "externalId": "30086508-103a-5129-92a0-960f6ebf1d5d",
+  "details": {},
+  "sourceObject": "element/a67b7b52-24e1-57d7-a1e7-acaf1213c8d2",
+  "targetObject": "element/94367096-efab-5bc4-bea1-0f9a95136b58"
+}

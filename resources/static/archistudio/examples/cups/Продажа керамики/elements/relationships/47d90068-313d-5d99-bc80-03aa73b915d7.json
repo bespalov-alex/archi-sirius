@@ -1,0 +1,10 @@
+{
+  "id": "relationship/47d90068-313d-5d99-bc80-03aa73b915d7",
+  "kind": "AsynchronousMessage",
+  "name": "Предложить замену",
+  "documentation": "",
+  "externalId": "47d90068-313d-5d99-bc80-03aa73b915d7",
+  "details": {},
+  "sourceObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69",
+  "targetObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+}

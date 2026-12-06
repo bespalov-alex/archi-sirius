@@ -1,0 +1,10 @@
+{
+  "id": "relationship/8dbb5652-8c8c-569f-affc-3de342a07d67",
+  "kind": "Association",
+  "name": "формирует предложение",
+  "documentation": "",
+  "externalId": "8dbb5652-8c8c-569f-affc-3de342a07d67",
+  "details": {},
+  "sourceObject": "element/d2c9fb1b-edd5-5dab-91b0-ed0120248bc3",
+  "targetObject": "element/ff740557-d81a-520a-b8a7-26f2a24a6d5c"
+}

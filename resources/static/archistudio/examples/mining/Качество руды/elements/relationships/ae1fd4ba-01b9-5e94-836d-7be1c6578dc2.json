@@ -1,0 +1,10 @@
+{
+  "id": "relationship/ae1fd4ba-01b9-5e94-836d-7be1c6578dc2",
+  "kind": "Access",
+  "name": "Чтение",
+  "documentation": "",
+  "externalId": "ae1fd4ba-01b9-5e94-836d-7be1c6578dc2",
+  "details": {},
+  "sourceObject": "element/7d3459d2-2d75-5f48-ab49-1cb71b253f14",
+  "targetObject": "element/7e12fc48-3541-5834-b52c-85fc6a945159"
+}

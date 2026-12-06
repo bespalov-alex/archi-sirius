@@ -1,0 +1,10 @@
+{
+  "id": "relationship/052cfbf6-adc2-55a5-a666-b8b87e1ff626",
+  "kind": "Serving",
+  "name": "",
+  "documentation": "",
+  "externalId": "052cfbf6-adc2-55a5-a666-b8b87e1ff626",
+  "details": {},
+  "sourceObject": "element/cbc249a1-2656-52cf-94a4-adb3db9e1461",
+  "targetObject": "element/6ab57607-e010-5d5d-bb8f-5bc4517dd6cc"
+}

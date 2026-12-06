@@ -1,0 +1,9 @@
+{
+  "id": "element/57443899-a833-555e-8183-904e155d2ada",
+  "kind": "Function",
+  "family": "common",
+  "name": "Передавать журнал WAL",
+  "documentation": "",
+  "externalId": "walout",
+  "details": {}
+}

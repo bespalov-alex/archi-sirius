@@ -1,0 +1,458 @@
+{
+  "id": "5fe7f7e5-5cfa-517d-b424-26556c5a9c3c",
+  "name": "03 Пшеница, мука и партия пирожков",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "8c1773db-5ae2-5e08-a716-e1563b498cae",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "da6781ff-7e8a-5093-a4bb-7e53d384e1cd",
+      "details": {},
+      "object": "element/da6781ff-7e8a-5093-a4bb-7e53d384e1cd"
+    },
+    {
+      "id": "0aacb10d-dd1a-5f1a-8702-0361f8b20033",
+      "parent": null,
+      "x": 408,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "c9b1afa9-5a17-5695-a938-66b42a378a92",
+      "details": {},
+      "object": "element/c9b1afa9-5a17-5695-a938-66b42a378a92"
+    },
+    {
+      "id": "89becb8b-5fa9-552e-ae56-540ef61a9086",
+      "parent": null,
+      "x": 768,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "313a4114-d778-54ac-83fe-8d683075db0f",
+      "details": {},
+      "object": "element/313a4114-d778-54ac-83fe-8d683075db0f"
+    },
+    {
+      "id": "3e399af9-7fad-5e20-a69c-ea0227cde77c",
+      "parent": null,
+      "x": 48,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "17bcb7b2-759c-5bf4-9746-23d7eb4a7f02",
+      "details": {},
+      "object": "element/17bcb7b2-759c-5bf4-9746-23d7eb4a7f02"
+    },
+    {
+      "id": "241ce0ae-fb2e-5917-9c0c-3738df2f46c2",
+      "parent": null,
+      "x": 408,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "b8109079-c182-5641-b149-19ebfb68c210",
+      "details": {},
+      "object": "element/b8109079-c182-5641-b149-19ebfb68c210"
+    },
+    {
+      "id": "9aef6042-2d97-5082-9ea5-817124984afd",
+      "parent": null,
+      "x": 768,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "8bd4fa91-695a-5272-9582-654375f51594",
+      "details": {},
+      "object": "element/8bd4fa91-695a-5272-9582-654375f51594"
+    },
+    {
+      "id": "7762ff37-99a3-527f-87e6-ffc2e8ed7516",
+      "parent": null,
+      "x": 48,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "fe042779-1210-5b55-920e-d2fefa078bb8",
+      "details": {},
+      "object": "element/fe042779-1210-5b55-920e-d2fefa078bb8"
+    },
+    {
+      "id": "9f2108c4-6b3c-5295-b147-7e78a7a4cf47",
+      "parent": null,
+      "x": 408,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "0b4cfd75-6bc1-5ba4-b916-773b26d7bba0",
+      "details": {},
+      "object": "element/0b4cfd75-6bc1-5ba4-b916-773b26d7bba0"
+    },
+    {
+      "id": "24e9f23a-a51f-55dc-bdad-6cedac651859",
+      "parent": null,
+      "x": 768,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "bc95c4eb-ecd7-559d-a0b7-faab577d7d10",
+      "details": {},
+      "object": "element/bc95c4eb-ecd7-559d-a0b7-faab577d7d10"
+    },
+    {
+      "id": "f697d142-fcb2-51bd-854d-1e45f2707ccd",
+      "parent": null,
+      "x": 408,
+      "y": 588,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "e3bc442f-16cc-5676-bcd2-0d8a95dd927f",
+      "details": {},
+      "object": "element/e3bc442f-16cc-5676-bcd2-0d8a95dd927f"
+    },
+    {
+      "id": "0724dd2f-8595-546f-ae61-d2812b8d3a81",
+      "name": "03 · Пшеница, мука и партия пирожков",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": -32,
+      "width": 1050,
+      "height": 65,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "0724dd2f-8595-546f-ae61-d2812b8d3a81",
+      "details": {}
+    },
+    {
+      "id": "379849af-80a3-5bb7-acc9-e1842a8d3e6d",
+      "name": "Урожай G-17 поступает на мельницу. Из муки F-42 пекарня выпускает B-09. Чтение и Запись здесь обозначают использование и получение физического материала. Для краткости показан основной ингредиент. Остальные партии муки в замесе учитываются тем же способом.",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": 684,
+      "width": 900,
+      "height": 96,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "379849af-80a3-5bb7-acc9-e1842a8d3e6d",
+      "details": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "5e77e4d4-e931-5c0d-b1f7-7a4a69b378c9",
+      "source": "8c1773db-5ae2-5e08-a716-e1563b498cae",
+      "target": "0aacb10d-dd1a-5f1a-8702-0361f8b20033",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/b74f06dd-0c0b-5fcf-b25a-1d61bb7e1d70"
+    },
+    {
+      "id": "59a7839e-644f-5c40-9f3a-0f9359ffb365",
+      "source": "3e399af9-7fad-5e20-a69c-ea0227cde77c",
+      "target": "8c1773db-5ae2-5e08-a716-e1563b498cae",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/5cc9536a-c4ed-5f6b-9388-76cf6e2f661b"
+    },
+    {
+      "id": "8d602c75-1d79-5f84-be3c-a02fa477bedb",
+      "source": "241ce0ae-fb2e-5917-9c0c-3738df2f46c2",
+      "target": "0aacb10d-dd1a-5f1a-8702-0361f8b20033",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/04a716ed-cb26-597b-8c93-4fe19f8ab797"
+    },
+    {
+      "id": "b9c7d555-e351-5239-8fa6-fe4ce1d4729f",
+      "source": "0aacb10d-dd1a-5f1a-8702-0361f8b20033",
+      "target": "89becb8b-5fa9-552e-ae56-540ef61a9086",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/d5023507-e086-56e9-8066-103a4d192276"
+    },
+    {
+      "id": "a5ae8414-5ac0-5409-abb9-c48d0fa96048",
+      "source": "9aef6042-2d97-5082-9ea5-817124984afd",
+      "target": "89becb8b-5fa9-552e-ae56-540ef61a9086",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/a24a7723-c484-5bb5-b184-85dbcb957c3b"
+    },
+    {
+      "id": "0a2afbe7-41e9-5fb0-bdef-f75907c7c4ba",
+      "source": "9aef6042-2d97-5082-9ea5-817124984afd",
+      "target": "24e9f23a-a51f-55dc-bdad-6cedac651859",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/ff7dcdec-0f05-5122-8d34-4863b12e832f"
+    },
+    {
+      "id": "8805fadb-2f17-51b1-bcd1-ee839ab35791",
+      "source": "9f2108c4-6b3c-5295-b147-7e78a7a4cf47",
+      "target": "24e9f23a-a51f-55dc-bdad-6cedac651859",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/9cf93ea7-ab78-57ff-ab19-5184af83a925"
+    },
+    {
+      "id": "048fa6c8-6243-58fc-bb53-39bf268e92cb",
+      "source": "7762ff37-99a3-527f-87e6-ffc2e8ed7516",
+      "target": "9f2108c4-6b3c-5295-b147-7e78a7a4cf47",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/181d68f9-7cb3-526d-a977-18c8b35d6769"
+    },
+    {
+      "id": "b02fb884-06bd-5fca-a331-06d312e0561c",
+      "source": "9f2108c4-6b3c-5295-b147-7e78a7a4cf47",
+      "target": "f697d142-fcb2-51bd-854d-1e45f2707ccd",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/69c76012-f11b-56b0-9be2-5846e6a848df"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/a3b66cf8-4a01-5a5c-a48f-8743ce0bcfd4",
+  "kind": "Association",
+  "name": "подтверждает комплектацию",
+  "documentation": "",
+  "externalId": "a3b66cf8-4a01-5a5c-a48f-8743ce0bcfd4",
+  "details": {},
+  "sourceObject": "element/ca3a7b40-6a1a-521e-993b-1fc970342f2f",
+  "targetObject": "element/add96d6a-c8a8-5464-81d9-fb05f6eba9f1"
+}

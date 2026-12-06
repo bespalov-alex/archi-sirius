@@ -97,7 +97,7 @@ for(let i=0;i<2;i++){
   await cmd('examples');await page.locator('#dialog-confirm').click();await page.locator('#dialog').waitFor({state:'hidden'});
   copies.push(await page.evaluate(async folder=>{
     const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle(folder);
-    const file=await (await dir.getFileHandle('Project.archiproject')).getFile();
+    const file=await (await dir.getFileHandle('space.json')).getFile();
     return JSON.parse(await file.text()).project;
   },folder));
 }

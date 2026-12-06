@@ -1,0 +1,10 @@
+{
+  "id": "relationship/b119a963-d31f-50b6-8647-5cc1af302a35",
+  "kind": "Association",
+  "name": "погрузка выпечки",
+  "documentation": "",
+  "externalId": "b119a963-d31f-50b6-8647-5cc1af302a35",
+  "details": {},
+  "sourceObject": "element/8408bef4-95ac-5150-a54f-7f5d79f4ee92",
+  "targetObject": "element/df79841d-b6b2-58c7-8929-1d30d7721f81"
+}

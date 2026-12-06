@@ -1,0 +1,10 @@
+{
+  "id": "relationship/a350821c-f172-5eef-a61d-d121427f389d",
+  "kind": "SynchronousMessage",
+  "name": "Оформить покупку",
+  "documentation": "",
+  "externalId": "a350821c-f172-5eef-a61d-d121427f389d",
+  "details": {},
+  "sourceObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+  "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+}

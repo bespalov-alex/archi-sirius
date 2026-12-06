@@ -1,0 +1,135 @@
+{
+  "id": "4d2d72a5-5c80-55a9-87d3-f4e37420b8c2",
+  "name": "03 · Повторный анализ пробы",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "cf2c2a20-7665-5e84-adbb-65c07a9671cf",
+      "parent": null,
+      "x": 32,
+      "y": 40,
+      "width": 160,
+      "height": 388,
+      "presentation": "",
+      "style": null,
+      "concept": "276f496f-9c46-5d99-81f6-4fd1487e2e18",
+      "details": {},
+      "object": "element/276f496f-9c46-5d99-81f6-4fd1487e2e18"
+    },
+    {
+      "id": "cd05f201-6e14-5a0a-869e-454ba3b68930",
+      "parent": null,
+      "x": 280,
+      "y": 40,
+      "width": 160,
+      "height": 388,
+      "presentation": "",
+      "style": null,
+      "concept": "94e37905-284a-5a49-8b8f-f1ef6ade021e",
+      "details": {},
+      "object": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e"
+    },
+    {
+      "id": "5bbba01d-787c-5b22-8cb1-e69bfe8f497f",
+      "parent": null,
+      "x": 528,
+      "y": 40,
+      "width": 160,
+      "height": 388,
+      "presentation": "",
+      "style": null,
+      "concept": "f81a8735-b7c6-5f90-93e2-252c1e634684",
+      "details": {},
+      "object": "element/f81a8735-b7c6-5f90-93e2-252c1e634684"
+    }
+  ],
+  "links": [
+    {
+      "id": "6e90e114-804a-54da-b507-6491e83bb35a",
+      "source": "cf2c2a20-7665-5e84-adbb-65c07a9671cf",
+      "target": "cd05f201-6e14-5a0a-869e-454ba3b68930",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 24
+      },
+      "details": {},
+      "object": "relationship/dbfab569-699a-50c9-9e52-7d69849a4428"
+    },
+    {
+      "id": "9307737a-80e2-54bb-9c35-dd248124f272",
+      "source": "cd05f201-6e14-5a0a-869e-454ba3b68930",
+      "target": "cd05f201-6e14-5a0a-869e-454ba3b68930",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 72
+      },
+      "details": {},
+      "object": "relationship/6bdbca17-f106-56e8-9b56-df7e68c3585d"
+    },
+    {
+      "id": "cf7ac22d-cf57-538a-86bb-4e6c0048a371",
+      "source": "cd05f201-6e14-5a0a-869e-454ba3b68930",
+      "target": "5bbba01d-787c-5b22-8cb1-e69bfe8f497f",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 120
+      },
+      "details": {},
+      "object": "relationship/22e9543a-e6a1-5f42-a8a6-69fdfce0ece8"
+    },
+    {
+      "id": "cf444204-d1eb-5d0e-85e0-b356511a081c",
+      "source": "5bbba01d-787c-5b22-8cb1-e69bfe8f497f",
+      "target": "cf2c2a20-7665-5e84-adbb-65c07a9671cf",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 168
+      },
+      "details": {},
+      "object": "relationship/d21d97ad-0862-5ac6-8201-6a3bccefd21f"
+    },
+    {
+      "id": "145c3a83-42c7-5752-9a6c-b46bc3d59e5d",
+      "source": "cf2c2a20-7665-5e84-adbb-65c07a9671cf",
+      "target": "cd05f201-6e14-5a0a-869e-454ba3b68930",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 216
+      },
+      "details": {},
+      "object": "relationship/98dfd886-ad6f-5ee8-9f68-0eea0ec509a5"
+    },
+    {
+      "id": "8b5be1a1-6f04-574f-9f42-a194957fa666",
+      "source": "cd05f201-6e14-5a0a-869e-454ba3b68930",
+      "target": "5bbba01d-787c-5b22-8cb1-e69bfe8f497f",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 264
+      },
+      "details": {},
+      "object": "relationship/94b4b54f-a30a-53ee-b908-ea6d7bcf095b"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

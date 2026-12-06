@@ -1,0 +1,768 @@
+{
+  "format": "archi-sirius-space",
+  "version": 1,
+  "project": "bff0537d-2fde-57f1-b36b-7b4c9b0c4ec3",
+  "name": "Школа йоги (BPMN)",
+  "description": "Шесть процессов BPMN от регистрации обращений до сертификации и учёта инструкторов.",
+  "revision": 0,
+  "library": {},
+  "libraryKeys": [],
+  "files": [
+    {
+      "role": "space",
+      "id": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "name": "Школа йоги",
+      "space": null,
+      "path": "Школа йоги/space.json"
+    },
+    {
+      "role": "element",
+      "id": "element/55386352-7b45-588d-97ca-2755349daa47",
+      "name": "01 · Привлечение учеников",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/55386352-7b45-588d-97ca-2755349daa47.json"
+    },
+    {
+      "role": "element",
+      "id": "element/035a7514-4d15-5810-a208-0813ff7a3d80",
+      "name": "Координатор рекламы",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/035a7514-4d15-5810-a208-0813ff7a3d80.json"
+    },
+    {
+      "role": "element",
+      "id": "element/5040dfc4-93d6-559f-ae35-54258833617c",
+      "name": "Система маркетинга",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/5040dfc4-93d6-559f-ae35-54258833617c.json"
+    },
+    {
+      "role": "element",
+      "id": "element/de5bc21e-0b16-5d27-a8a2-796f8ef17f3f",
+      "name": "Получено обращение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/de5bc21e-0b16-5d27-a8a2-796f8ef17f3f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0549f1ae-7a95-52b7-b0e1-72df0a66007f",
+      "name": "Уточнить интерес",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/0549f1ae-7a95-52b7-b0e1-72df0a66007f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0de856c6-14cb-5dd6-85cf-37340b9e9aa6",
+      "name": "Проверить согласие",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/0de856c6-14cb-5dd6-85cf-37340b9e9aa6.json"
+    },
+    {
+      "role": "element",
+      "id": "element/7c9fe300-89b1-5ef5-ad90-8b8cc6323541",
+      "name": "Создать карточку обращения",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/gateway/7c9fe300-89b1-5ef5-ad90-8b8cc6323541.json"
+    },
+    {
+      "role": "element",
+      "id": "element/fb84ae73-2d8b-5f1a-aa67-91d52efd76bd",
+      "name": "Ученик зарегистрирован",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/fb84ae73-2d8b-5f1a-aa67-91d52efd76bd.json"
+    },
+    {
+      "role": "element",
+      "id": "element/bce5595c-0bec-5fde-8917-6b1a26d447b2",
+      "name": "Есть согласие?",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/bce5595c-0bec-5fde-8917-6b1a26d447b2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/08d24261-6ab3-50c5-8c78-6b14fae53b73",
+      "name": "Запросить согласие",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/08d24261-6ab3-50c5-8c78-6b14fae53b73.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e6e6d0e9-217e-5b3e-8dfa-aa7877fec3ad",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/e6e6d0e9-217e-5b3e-8dfa-aa7877fec3ad.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/721b2530-3f28-5835-90a6-ab0d7440d7bf",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/721b2530-3f28-5835-90a6-ab0d7440d7bf.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/73fe637e-3e2f-5524-8730-2c6c4ccdcfde",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/73fe637e-3e2f-5524-8730-2c6c4ccdcfde.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c876f788-0f53-5732-b946-26f0ef2faf81",
+      "name": "Да",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/c876f788-0f53-5732-b946-26f0ef2faf81.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/242c07c7-7166-5bad-9ea2-edc1b9fa0e03",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/242c07c7-7166-5bad-9ea2-edc1b9fa0e03.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/99e956ae-300e-51c7-807f-f2a560db8518",
+      "name": "Нет",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/99e956ae-300e-51c7-807f-f2a560db8518.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ea83ae6c-0ddf-5573-967d-cfe59564cc84",
+      "name": "Уточнение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/ea83ae6c-0ddf-5573-967d-cfe59564cc84.json"
+    },
+    {
+      "role": "element",
+      "id": "element/420aa2ce-ccf8-5a33-aa02-213bf42582e9",
+      "name": "02 · Запись на курс",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/420aa2ce-ccf8-5a33-aa02-213bf42582e9.json"
+    },
+    {
+      "role": "element",
+      "id": "element/86e49ba0-c75f-5810-bd1b-e62d36334637",
+      "name": "Администратор",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/86e49ba0-c75f-5810-bd1b-e62d36334637.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6c9e04a8-53f4-5625-b34c-1bb080df87e2",
+      "name": "Система записи",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/6c9e04a8-53f4-5625-b34c-1bb080df87e2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/75fd09e6-652a-5c10-9bb6-f9edeb851918",
+      "name": "Пробное занятие завершено",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/75fd09e6-652a-5c10-9bb6-f9edeb851918.json"
+    },
+    {
+      "role": "element",
+      "id": "element/81612ea0-5620-5067-8ca2-fbf8854b49b4",
+      "name": "Выбрать курс",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/81612ea0-5620-5067-8ca2-fbf8854b49b4.json"
+    },
+    {
+      "role": "element",
+      "id": "element/001e9807-522a-51a0-9044-6d834db83306",
+      "name": "Проверить вместимость",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/001e9807-522a-51a0-9044-6d834db83306.json"
+    },
+    {
+      "role": "element",
+      "id": "element/28d65eb6-9670-5d6c-9f2a-e3f9aff57528",
+      "name": "Забронировать место",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/gateway/28d65eb6-9670-5d6c-9f2a-e3f9aff57528.json"
+    },
+    {
+      "role": "element",
+      "id": "element/48125d8a-5de7-58a5-a0c6-5ab6efc0decf",
+      "name": "Ученик зачислен",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/48125d8a-5de7-58a5-a0c6-5ab6efc0decf.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0bfee90a-91ce-5e97-ab8c-a5601c7724cf",
+      "name": "Есть место?",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/0bfee90a-91ce-5e97-ab8c-a5601c7724cf.json"
+    },
+    {
+      "role": "element",
+      "id": "element/67b9f0d7-2161-55fe-9f1f-4e41e27ac7e3",
+      "name": "Предложить другую группу",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/67b9f0d7-2161-55fe-9f1f-4e41e27ac7e3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0cdf3b08-1bd6-538d-81a7-7de63538739a",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/0cdf3b08-1bd6-538d-81a7-7de63538739a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/75b80948-4da1-5ff8-b9e0-6ce21d7345f0",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/75b80948-4da1-5ff8-b9e0-6ce21d7345f0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/054f1a06-afe8-5aff-b01a-f494d4f4a1c5",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/054f1a06-afe8-5aff-b01a-f494d4f4a1c5.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/11bdc6fb-6894-575c-9bac-68d79336f745",
+      "name": "Да",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/11bdc6fb-6894-575c-9bac-68d79336f745.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3e7d9712-d9c3-55fd-bcd7-7efb9f0c75c0",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/3e7d9712-d9c3-55fd-bcd7-7efb9f0c75c0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0d3ab6ff-7257-505a-99dc-7c283751dadd",
+      "name": "Нет",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/0d3ab6ff-7257-505a-99dc-7c283751dadd.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/540c86be-e447-575a-9599-c9592ee36a65",
+      "name": "Уточнение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/540c86be-e447-575a-9599-c9592ee36a65.json"
+    },
+    {
+      "role": "element",
+      "id": "element/7f2aaddb-f83e-5c4f-b380-2cfd50f41861",
+      "name": "03 · Обучение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/7f2aaddb-f83e-5c4f-b380-2cfd50f41861.json"
+    },
+    {
+      "role": "element",
+      "id": "element/3ed8ac77-8edb-566a-a4d1-cf0253914ff9",
+      "name": "Инструктор",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/3ed8ac77-8edb-566a-a4d1-cf0253914ff9.json"
+    },
+    {
+      "role": "element",
+      "id": "element/13d44142-9ad0-55fc-bc36-2dd1886d1eda",
+      "name": "Учебная платформа",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/13d44142-9ad0-55fc-bc36-2dd1886d1eda.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f7a5fa3d-65ea-5101-9ea0-37683097deb1",
+      "name": "Занятие началось",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/f7a5fa3d-65ea-5101-9ea0-37683097deb1.json"
+    },
+    {
+      "role": "element",
+      "id": "element/e49d9d5d-b3f1-58df-a0f1-d7e3d68b786a",
+      "name": "Отметить посещение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/e49d9d5d-b3f1-58df-a0f1-d7e3d68b786a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a984aa04-a136-570a-80f9-5fad34873234",
+      "name": "Оценить прогресс",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/a984aa04-a136-570a-80f9-5fad34873234.json"
+    },
+    {
+      "role": "element",
+      "id": "element/de70d797-71ed-5e09-b2c6-b5ca2fcd5db4",
+      "name": "Опубликовать рекомендации",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/gateway/de70d797-71ed-5e09-b2c6-b5ca2fcd5db4.json"
+    },
+    {
+      "role": "element",
+      "id": "element/73d93ae4-973a-579e-80c2-bd1d33b595c3",
+      "name": "Занятие учтено",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/73d93ae4-973a-579e-80c2-bd1d33b595c3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b080f00b-d149-5994-b628-6936872cf360",
+      "name": "Оценка завершена?",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/b080f00b-d149-5994-b628-6936872cf360.json"
+    },
+    {
+      "role": "element",
+      "id": "element/2b4a533e-7f53-5f49-8f90-11f8f4c0f2a7",
+      "name": "Назначить отработку",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/2b4a533e-7f53-5f49-8f90-11f8f4c0f2a7.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8317ae96-00d6-5d1d-9032-1c90f474306a",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/8317ae96-00d6-5d1d-9032-1c90f474306a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/2c40198e-16d9-5a20-88aa-3f867d700e21",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/2c40198e-16d9-5a20-88aa-3f867d700e21.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/51ddfdd4-d6f0-59ce-866f-4286f1f60886",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/51ddfdd4-d6f0-59ce-866f-4286f1f60886.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5ba6e2d1-f2d7-5c47-8e10-859d6e16d2d5",
+      "name": "Да",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/5ba6e2d1-f2d7-5c47-8e10-859d6e16d2d5.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4b29b435-088a-5148-b7a1-830f80f2be6f",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/4b29b435-088a-5148-b7a1-830f80f2be6f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5e913531-6439-53ab-883c-8b42c171805a",
+      "name": "Нет",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/5e913531-6439-53ab-883c-8b42c171805a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3aae25b1-0873-5c85-98e9-505982ff1402",
+      "name": "Уточнение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/3aae25b1-0873-5c85-98e9-505982ff1402.json"
+    },
+    {
+      "role": "element",
+      "id": "element/04b038be-2cbd-59e1-990f-e63149b90e20",
+      "name": "04 · Сертификация",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/04b038be-2cbd-59e1-990f-e63149b90e20.json"
+    },
+    {
+      "role": "element",
+      "id": "element/d2443e7e-744d-513e-a5b3-a3328531978a",
+      "name": "Экзаменатор",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/d2443e7e-744d-513e-a5b3-a3328531978a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c1665cfc-a323-58c8-98f6-9524fec88bf1",
+      "name": "Реестр сертификатов",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/c1665cfc-a323-58c8-98f6-9524fec88bf1.json"
+    },
+    {
+      "role": "element",
+      "id": "element/2ff0ad40-5543-5eee-9a3f-5eea74faf31d",
+      "name": "Получена работа",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/2ff0ad40-5543-5eee-9a3f-5eea74faf31d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b36231e5-1a58-5b6b-a73f-77a2d699dbe1",
+      "name": "Оценить технику",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/b36231e5-1a58-5b6b-a73f-77a2d699dbe1.json"
+    },
+    {
+      "role": "element",
+      "id": "element/550a2a5b-4d01-5f42-926e-9999d163aebe",
+      "name": "Проверить зачёты",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/550a2a5b-4d01-5f42-926e-9999d163aebe.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1eeb9653-bb81-57f5-aaba-c805d866383c",
+      "name": "Выдать сертификат",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/gateway/1eeb9653-bb81-57f5-aaba-c805d866383c.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6bd60c1b-fede-55fd-b15e-8cbc671b6345",
+      "name": "Сертификат отправлен",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/6bd60c1b-fede-55fd-b15e-8cbc671b6345.json"
+    },
+    {
+      "role": "element",
+      "id": "element/3aa7c5d7-8843-56de-b1bc-700c7cc42994",
+      "name": "Зачёты получены?",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/3aa7c5d7-8843-56de-b1bc-700c7cc42994.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8a49897f-5591-5001-8b92-691762877f93",
+      "name": "Назначить практику",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/8a49897f-5591-5001-8b92-691762877f93.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0adb52f9-f5f6-562d-8c54-0274cf20b73b",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/0adb52f9-f5f6-562d-8c54-0274cf20b73b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/49c1dd3b-780d-52fb-9848-14036a882c18",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/49c1dd3b-780d-52fb-9848-14036a882c18.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/54514213-3ee8-5d09-a600-bb7e147a599e",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/54514213-3ee8-5d09-a600-bb7e147a599e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/7f6262aa-3218-5c6a-8326-7d04999c903a",
+      "name": "Да",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/7f6262aa-3218-5c6a-8326-7d04999c903a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c3d26726-5e69-53d1-9cb6-36cb9bad7d60",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/c3d26726-5e69-53d1-9cb6-36cb9bad7d60.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/58c16f69-ad46-5128-93d6-4184650ec7fa",
+      "name": "Нет",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/58c16f69-ad46-5128-93d6-4184650ec7fa.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ccf8fe69-93df-5155-ab72-fb838f025127",
+      "name": "Уточнение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/ccf8fe69-93df-5155-ab72-fb838f025127.json"
+    },
+    {
+      "role": "element",
+      "id": "element/373ff4e5-fb46-5d3d-9857-5e74b75c6d21",
+      "name": "05 · Повторное приглашение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/373ff4e5-fb46-5d3d-9857-5e74b75c6d21.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c1c6c60e-3c84-5d01-a0f5-1f2f639d68d8",
+      "name": "Куратор выпускников",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/c1c6c60e-3c84-5d01-a0f5-1f2f639d68d8.json"
+    },
+    {
+      "role": "element",
+      "id": "element/17095305-5817-5ab9-b6f9-795bf7796f97",
+      "name": "Наступил срок приглашения",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/17095305-5817-5ab9-b6f9-795bf7796f97.json"
+    },
+    {
+      "role": "element",
+      "id": "element/849cd677-374c-5a1c-bc15-46b73bf8a9e1",
+      "name": "Подобрать семинар",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/849cd677-374c-5a1c-bc15-46b73bf8a9e1.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a84c9600-2c01-50d1-a8ce-786fa62ed4c2",
+      "name": "Проверить предпочтения",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/a84c9600-2c01-50d1-a8ce-786fa62ed4c2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/56695503-386d-56ef-9af7-34908cd92faf",
+      "name": "Отправить приглашение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/gateway/56695503-386d-56ef-9af7-34908cd92faf.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f945ee37-1c09-5299-8507-1a36081dc0b1",
+      "name": "Приглашение доставлено",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/f945ee37-1c09-5299-8507-1a36081dc0b1.json"
+    },
+    {
+      "role": "element",
+      "id": "element/5c131208-894d-5f7f-a73a-5136863ca9fb",
+      "name": "Связь разрешена?",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/5c131208-894d-5f7f-a73a-5136863ca9fb.json"
+    },
+    {
+      "role": "element",
+      "id": "element/3d254c1e-a7f4-57c2-a9d3-7cf4cfde5b7d",
+      "name": "Уточнить предпочтения",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/3d254c1e-a7f4-57c2-a9d3-7cf4cfde5b7d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8da12eb1-af5a-5daf-81f7-3350a8ec6b65",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/8da12eb1-af5a-5daf-81f7-3350a8ec6b65.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/26735ed6-fa11-5a21-a2f8-b304c794cb5f",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/26735ed6-fa11-5a21-a2f8-b304c794cb5f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/422e51a7-9d9c-5435-a7f7-6147d93ed428",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/422e51a7-9d9c-5435-a7f7-6147d93ed428.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/25b7c41c-f2de-54fd-8eb0-e0b72f83ac5b",
+      "name": "Да",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/25b7c41c-f2de-54fd-8eb0-e0b72f83ac5b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4fc3c2da-1a87-5446-b70c-862d749f3add",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/4fc3c2da-1a87-5446-b70c-862d749f3add.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ca52c8b8-87bb-51ae-b681-2fae7aea8352",
+      "name": "Нет",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/ca52c8b8-87bb-51ae-b681-2fae7aea8352.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a738fe42-73f6-5a2b-ac5a-7e8b3fab06fd",
+      "name": "Уточнение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/a738fe42-73f6-5a2b-ac5a-7e8b3fab06fd.json"
+    },
+    {
+      "role": "element",
+      "id": "element/3ff28e8f-640d-5aa1-bfa2-ee29ae246d59",
+      "name": "06 · Учёт инструкторов",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/3ff28e8f-640d-5aa1-bfa2-ee29ae246d59.json"
+    },
+    {
+      "role": "element",
+      "id": "element/5ce52bbd-d397-5798-8a08-737167e659fc",
+      "name": "Администратор",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/5ce52bbd-d397-5798-8a08-737167e659fc.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0a0555b1-7934-5413-babd-98c1e48175ad",
+      "name": "Реестр инструкторов",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/participant/0a0555b1-7934-5413-babd-98c1e48175ad.json"
+    },
+    {
+      "role": "element",
+      "id": "element/53230a2e-bbfc-532f-8560-9950adccd63f",
+      "name": "Наступил срок проверки",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/53230a2e-bbfc-532f-8560-9950adccd63f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/38fd4c01-9106-5e5c-990a-3aae8c9a8a65",
+      "name": "Проверить квалификацию",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/38fd4c01-9106-5e5c-990a-3aae8c9a8a65.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a7fbead0-b509-5f96-8174-6b1e9a096a7c",
+      "name": "Проверить сроки",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/a7fbead0-b509-5f96-8174-6b1e9a096a7c.json"
+    },
+    {
+      "role": "element",
+      "id": "element/24223576-1d61-54bf-97ef-6aeb8da65216",
+      "name": "Подтвердить запись",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/gateway/24223576-1d61-54bf-97ef-6aeb8da65216.json"
+    },
+    {
+      "role": "element",
+      "id": "element/00d4f019-9199-51bd-a2f5-241b341f8c4c",
+      "name": "Реестр обновлён",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/00d4f019-9199-51bd-a2f5-241b341f8c4c.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0cb27558-9254-5142-9744-c7941246606f",
+      "name": "Допуск действителен?",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/event/0cb27558-9254-5142-9744-c7941246606f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/64ec3d52-3db9-5a8e-a0ca-4c075d5f0411",
+      "name": "Запросить продление",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/activity/64ec3d52-3db9-5a8e-a0ca-4c075d5f0411.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c6fc8fd2-8ecd-5ec1-a1ea-22f87c428212",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/c6fc8fd2-8ecd-5ec1-a1ea-22f87c428212.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/72a9f79f-f0b0-57ce-adf6-b5cfba919c5b",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/72a9f79f-f0b0-57ce-adf6-b5cfba919c5b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/aeee0ccf-7e8b-5fb5-bc32-08ca350a287b",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/aeee0ccf-7e8b-5fb5-bc32-08ca350a287b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4fa26a36-a280-5523-bd56-247a2843f6c7",
+      "name": "Да",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/4fa26a36-a280-5523-bd56-247a2843f6c7.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1733ce76-3d15-5612-a09c-3d049129a6aa",
+      "name": "",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/1733ce76-3d15-5612-a09c-3d049129a6aa.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/bc133eae-28fb-5ae3-b2c9-6ce493298b8e",
+      "name": "Нет",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/bc133eae-28fb-5ae3-b2c9-6ce493298b8e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a6fc68a4-4f61-5668-959d-16e8d094f319",
+      "name": "Уточнение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/elements/relationships/a6fc68a4-4f61-5668-959d-16e8d094f319.json"
+    },
+    {
+      "role": "canvas",
+      "id": "1ff1a111-fe3c-5fbb-9131-bb5d42619987",
+      "name": "01 · Привлечение учеников",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/01 · Привлечение учеников.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "2fdb8f62-e825-52df-93cb-393865b6b170",
+      "name": "02 · Запись на курс",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/02 · Запись на курс.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "fe1bbe69-931e-5897-af4a-37aba65e9d36",
+      "name": "03 · Обучение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/03 · Обучение.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "2bf2c2dc-6d8c-5250-a83a-bcde402bde28",
+      "name": "04 · Сертификация",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/04 · Сертификация.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "726a51b5-8410-51f7-8883-a6c4b22060ec",
+      "name": "05 · Повторное приглашение",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/05 · Повторное приглашение.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "365fdfb9-1728-5067-8fa9-e0dd060497ba",
+      "name": "06 · Учёт инструкторов",
+      "space": "beaf7c0a-da28-5990-8145-8ae1f37d6898",
+      "path": "Школа йоги/06 · Учёт инструкторов.canvas.json"
+    }
+  ]
+}

@@ -178,7 +178,7 @@ export function readSequence(source,fallback='Sequence diagram'){
     const style=lifelines.get(meta(p).alias)??lifelines.get('');if(style)meta(p).lifelineStyle=style;
   }
   for(const f of nodes.filter(n=>['SequenceBranch','SequenceDivider','InteractionFrame'].includes(n.kind)))f.width=Math.max(232,people.size*gap);
-  return {format:'archi-sirius',version:1,sheets:[{id:uid(),modelId:uid(),name,modelName:name,nodes,links,folders:[],documentation:'',externalId:'',readOnly:false,
+  return {format:'archi-sirius',version:1,sheets:[{id:uid(),modelId:uid(),archimateVersion:"3.2",name,modelName:name,nodes,links,folders:[],documentation:'',externalId:'',readOnly:false,
     appearance:{mode:'classic',captions:true,grid:true,orthogonal:true,spacing:44,routing:'smooth'},
     details:{sequence:{source,baseName:name,titleLine:String(titleLine),owned:[...owned].join(',')}}}]};
 }

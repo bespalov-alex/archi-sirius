@@ -49,7 +49,7 @@ try {
     const {publicationScene,canNest,png}=await import('/archistudio/diagram.js');
     const {projectLabel,midpoint}=await import('/archistudio/geometry.js');
     const {packModels,unpackModels}=await import('/archistudio/model-archive.js');
-    const {projectDirectory}=await import('/archistudio/project-directory.js');
+    const {projectDirectory,readDirectory}=await import('/archistudio/project-directory.js');
     const combinations=[['3.2','application','ApplicationComponent','Association'],['4','business','BusinessActor','Association'],
       ['4','activity','UserTask','SequenceFlow'],['4','sequence','Lifeline','SynchronousMessage'],['4','free','Rectangle','Association'],
       ['4','application','ApplicationComponent','CrossNotationLink']];
@@ -63,8 +63,8 @@ try {
       const original=JSON.stringify(link.route);link.details.text.placement={dx:400,dy:-260,width:48};
       const second=structuredClone(view);second.id=crypto.randomUUID();second.links[0].details.text.placement.dy=78;
       const models=packModels([view,second]);
-      const {files}=projectDirectory({project:crypto.randomUUID(),name:'Views',models,documents:{revision:0,data:{}}});
-      const restored=unpackModels(JSON.parse([...files.values()][0]).models,{[version]:[]});
+      const {files,manifest}=projectDirectory({project:crypto.randomUUID(),name:'Views',models,documents:{revision:0,data:{}}});
+      const restored=unpackModels((await readDirectory(manifest,path=>files.get(path))).models,{[version]:[]});
       const {frame,scene}=publicationScene(restored[0]);
       out.push([frame.y< -100,scene.querySelector('[data-label-link] tspan')!=null,original===JSON.stringify(restored[0].links[0].route),
         restored[1].links[0].details.text.placement.dy,restored[0].links[0].details.text.placement.dy]);

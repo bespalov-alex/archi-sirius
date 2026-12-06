@@ -1,0 +1,9 @@
+{
+  "id": "element/cd63fd16-7f3d-55b3-bde3-2535cc547f46",
+  "kind": "Service",
+  "family": "common",
+  "name": "Покупка через маркетплейс",
+  "documentation": "",
+  "externalId": "marketsvc",
+  "details": {}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/5c1951ec-9061-5d0d-b76f-2b5c86dbe0d0",
+  "kind": "Association",
+  "name": "",
+  "documentation": "",
+  "externalId": "5c1951ec-9061-5d0d-b76f-2b5c86dbe0d0",
+  "details": {},
+  "sourceObject": "element/ee4b3306-3053-5eca-8428-8160e1c3d6a3",
+  "targetObject": "element/fe333aa8-9aa0-5a3c-a40d-5f883db22c54"
+}

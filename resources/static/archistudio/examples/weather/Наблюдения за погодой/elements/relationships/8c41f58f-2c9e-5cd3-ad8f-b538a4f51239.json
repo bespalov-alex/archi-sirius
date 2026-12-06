@@ -1,0 +1,10 @@
+{
+  "id": "relationship/8c41f58f-2c9e-5cd3-ad8f-b538a4f51239",
+  "kind": "Flow",
+  "name": "Нужно уточнение",
+  "documentation": "",
+  "externalId": "8c41f58f-2c9e-5cd3-ad8f-b538a4f51239",
+  "details": {},
+  "sourceObject": "element/08a298d1-cf07-5215-8787-a37ad27ec6f0",
+  "targetObject": "element/71c7ec89-3d16-5252-8abf-353efb14b0ce"
+}

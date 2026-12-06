@@ -1,0 +1,10 @@
+{
+  "id": "relationship/952c279d-bc85-5ad9-b21b-5c8365579e78",
+  "kind": "SynchronousMessage",
+  "name": "Запросить снятие с продажи",
+  "documentation": "",
+  "externalId": "952c279d-bc85-5ad9-b21b-5c8365579e78",
+  "details": {},
+  "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+  "targetObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/45712802-f55c-57f4-bd3b-02a1018186d9",
+  "kind": "Association",
+  "name": "совместное исполнение",
+  "documentation": "",
+  "externalId": "45712802-f55c-57f4-bd3b-02a1018186d9",
+  "details": {},
+  "sourceObject": "element/db5008ee-cdf4-51ee-b8f5-9737ae2fd672",
+  "targetObject": "element/6545aafd-3f22-5136-bf8d-0581fa425de3"
+}

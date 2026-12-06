@@ -1,0 +1,10 @@
+{
+  "id": "relationship/5a46605a-3a72-52ff-9f4e-2a71581c1f27",
+  "kind": "Association",
+  "name": "запись после переключения",
+  "documentation": "",
+  "externalId": "5a46605a-3a72-52ff-9f4e-2a71581c1f27",
+  "details": {},
+  "sourceObject": "element/18276995-1b11-5035-bccb-05ae5ab1395f",
+  "targetObject": "element/ee4b3306-3053-5eca-8428-8160e1c3d6a3"
+}

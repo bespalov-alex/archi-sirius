@@ -1,0 +1,10 @@
+{
+  "id": "relationship/602ec471-971e-582f-bccb-6a79c84d5c5f",
+  "kind": "Realization",
+  "name": "",
+  "documentation": "",
+  "externalId": "602ec471-971e-582f-bccb-6a79c84d5c5f",
+  "details": {},
+  "sourceObject": "element/31aa93d3-78c3-5c42-b93c-5dc829a59c7d",
+  "targetObject": "element/bade24f6-572a-5536-9722-622bbb2b973d"
+}

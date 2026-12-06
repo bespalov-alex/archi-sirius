@@ -1,0 +1,10 @@
+{
+  "id": "relationship/5cc9536a-c4ed-5f6b-9388-76cf6e2f661b",
+  "kind": "Association",
+  "name": "сеет",
+  "documentation": "",
+  "externalId": "5cc9536a-c4ed-5f6b-9388-76cf6e2f661b",
+  "details": {},
+  "sourceObject": "element/17bcb7b2-759c-5bf4-9746-23d7eb4a7f02",
+  "targetObject": "element/da6781ff-7e8a-5093-a4bb-7e53d384e1cd"
+}

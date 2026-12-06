@@ -1,0 +1,10 @@
+{
+  "id": "relationship/80e60bfa-c398-5307-a33f-74b4747527b4",
+  "kind": "SynchronousMessage",
+  "name": "Проверить повторную доставку события",
+  "documentation": "",
+  "externalId": "80e60bfa-c398-5307-a33f-74b4747527b4",
+  "details": {},
+  "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+  "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+}

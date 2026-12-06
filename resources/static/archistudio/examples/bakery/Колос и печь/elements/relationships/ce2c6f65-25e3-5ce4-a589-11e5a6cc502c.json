@@ -1,0 +1,10 @@
+{
+  "id": "relationship/ce2c6f65-25e3-5ce4-a589-11e5a6cc502c",
+  "kind": "Aggregation",
+  "name": "",
+  "documentation": "",
+  "externalId": "ce2c6f65-25e3-5ce4-a589-11e5a6cc502c",
+  "details": {},
+  "sourceObject": "element/1f8f4a02-c7d7-5c9e-9ea2-11916c04a402",
+  "targetObject": "element/ca3a7b40-6a1a-521e-993b-1fc970342f2f"
+}

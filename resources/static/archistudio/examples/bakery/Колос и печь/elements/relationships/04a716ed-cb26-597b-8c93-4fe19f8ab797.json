@@ -1,0 +1,10 @@
+{
+  "id": "relationship/04a716ed-cb26-597b-8c93-4fe19f8ab797",
+  "kind": "Association",
+  "name": "собирает урожай",
+  "documentation": "",
+  "externalId": "04a716ed-cb26-597b-8c93-4fe19f8ab797",
+  "details": {},
+  "sourceObject": "element/b8109079-c182-5641-b149-19ebfb68c210",
+  "targetObject": "element/c9b1afa9-5a17-5695-a938-66b42a378a92"
+}

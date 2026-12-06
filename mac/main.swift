@@ -126,7 +126,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     item.target = self
                 }
             }
-            for title in ["Project", "Edit", "Library", "View", "Window"] {
+            for title in ["Project", "Edit", "Library", "Analytics", "View", "Window"] {
                 let root = NSMenuItem()
                 let submenu = NSMenu(title: L(title == "View" ? "menu.view" : title.lowercased()))
                 menu.addItem(root)
@@ -329,13 +329,13 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         }
         func object(_ text: String) throws -> [String:Any] {
             guard let value = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String:Any],
-                  value["format"] as? String == "archi-sirius-project" else { throw invalid(L("invalid.project.manifest")) }
+                  value["format"] as? String == "archi-sirius-space", value["version"] as? Int == 1 else { throw invalid(L("invalid.project.manifest")) }
             return value
         }
         func file(_ path: String, in root: URL) throws -> URL {
             let parts = path.components(separatedBy: "/")
-            guard parts.count >= 3, parts.first == "models" || parts.first == "documents",
-                  path.hasSuffix(".archisirius") || path.hasSuffix(".json"),
+            guard path != "space.json",
+                  path.hasSuffix(".md") || path.hasSuffix(".json"),
                   parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("\\") && !$0.contains(":") }) else {
                 throw invalid(L("invalid.project.path") + path)
             }
@@ -356,9 +356,9 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                 guard result == .OK, let folder = panel.url else { reply(false,nil); return }
                 do {
                     let names = try fm.contentsOfDirectory(atPath: folder.path)
-                    guard !names.contains(where: { $0.hasSuffix(".archiproject") }) else { throw invalid(L("this.folder.already.contains.a.project")) }
+                    guard !names.contains(where: { $0 == "space.json" }) else { throw invalid(L("this.folder.already.contains.a.project")) }
                     let token = UUID().uuidString
-                    self.projectLocations[token] = folder.appendingPathComponent("Project.archiproject")
+                    self.projectLocations[token] = folder.appendingPathComponent("space.json")
                     reply(["token":token],nil)
                 } catch { reply(nil,error.localizedDescription) }
             }
@@ -367,12 +367,12 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         if payload["action"] == "open" {
             let panel = NSOpenPanel()
             panel.canChooseDirectories = true
-            panel.allowedFileTypes = ["archiproject"]
+            panel.allowedFileTypes = ["json"]
             panel.beginSheetModal(for: window) { result in
                 guard result == .OK, var url = panel.url else { reply(false,nil); return }
                 do {
                     if url.hasDirectoryPath {
-                        let manifests = try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil).filter { $0.pathExtension == "archiproject" }
+                        let manifests = try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil).filter { $0.lastPathComponent == "space.json" }
                         guard manifests.count == 1 else { throw invalid(L("choose.a.folder.with.one.project.manifest")) }
                         url = manifests[0]
                     }
@@ -397,10 +397,10 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
             return
         }
         guard payload["action"] == "save", let name = payload["name"], name == (name as NSString).lastPathComponent,
-              name.hasSuffix(".archiproject"), let manifest = payload["manifest"], let encoded = payload["files"],
+              name == "space.json", let manifest = payload["manifest"], let encoded = payload["files"],
               let entries = try? JSONDecoder().decode([String:String].self, from: Data(encoded.utf8)) else { reply(nil,L("invalid.project.data")); return }
         let panel = NSSavePanel()
-        panel.allowedFileTypes = ["archiproject"]
+        panel.allowedFileTypes = ["json"]
         panel.nameFieldStringValue = name
         panel.message = L("choose.a.project.folder.models.and.documents.are.saved.beside")
         func save(to url: URL) {

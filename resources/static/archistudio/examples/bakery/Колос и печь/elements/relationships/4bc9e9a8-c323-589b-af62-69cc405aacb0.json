@@ -1,0 +1,10 @@
+{
+  "id": "relationship/4bc9e9a8-c323-589b-af62-69cc405aacb0",
+  "kind": "Association",
+  "name": "учётная операция",
+  "documentation": "",
+  "externalId": "4bc9e9a8-c323-589b-af62-69cc405aacb0",
+  "details": {},
+  "sourceObject": "element/b7ecc89a-43f1-5cfc-b7dc-5cbe1c40c069",
+  "targetObject": "element/51e2f57a-1226-5aff-aaaf-fa866742a3ae"
+}

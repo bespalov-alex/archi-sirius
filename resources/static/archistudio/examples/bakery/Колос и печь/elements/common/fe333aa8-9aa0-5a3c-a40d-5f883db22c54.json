@@ -1,0 +1,9 @@
+{
+  "id": "element/fe333aa8-9aa0-5a3c-a40d-5f883db22c54",
+  "kind": "Function",
+  "family": "common",
+  "name": "Принимать журнал WAL",
+  "documentation": "",
+  "externalId": "walin",
+  "details": {}
+}

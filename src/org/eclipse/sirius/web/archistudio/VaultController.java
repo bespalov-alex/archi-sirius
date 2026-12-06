@@ -41,9 +41,8 @@ public class VaultController {
             (SELECT count(*) FROM document d JOIN project_semantic_data s ON s.semantic_data_id=d.semantic_data_id
                 WHERE s.project_id=p.id AND s.name='main' AND (d.content::jsonb @> '{"content":[{"eClass":"archistudio:Sheet"}]}'
                 OR d.content::jsonb @> '{"content":[{"eClass":"archistudio:ModelCatalog"}]}')) models,
-            coalesce(jsonb_array_length(l.body::jsonb->'documents'),0) documents
+            (SELECT count(*) FROM studio_space_document doc WHERE doc.root_id::text=p.id) documents
         FROM project p LEFT JOIN studio_project_metadata m ON m.project_id=p.id
-        LEFT JOIN studio_project_documents l ON l.id::text=p.id
         """;
 
     public VaultController(JdbcTemplate db,Workbench workbench,LibraryController library,IEditingContextSearchService contexts,
@@ -217,7 +216,7 @@ public class VaultController {
     @DeleteMapping("/{id}") @Transactional
     public Map<String,Boolean> delete(@PathVariable("id") UUID id,@RequestParam("expected") Instant expected) {
         lock(id,expected);
-        db.update("DELETE FROM studio_project_documents WHERE id=?",id);
+        db.update("DELETE FROM studio_space_library WHERE id=?",id);
         var result=deletion.deleteProject(new DeleteProjectInput(UUID.randomUUID(),id.toString()));
         if(result instanceof ErrorPayload)throw new IllegalArgumentException(Messages.get("could.not.delete.the.project"));
         return Map.of("deleted",true);

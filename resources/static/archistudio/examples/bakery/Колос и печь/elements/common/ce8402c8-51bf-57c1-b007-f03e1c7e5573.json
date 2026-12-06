@@ -1,0 +1,9 @@
+{
+  "id": "element/ce8402c8-51bf-57c1-b007-f03e1c7e5573",
+  "kind": "Process",
+  "family": "common",
+  "name": "Развезти выпечку по магазинам",
+  "documentation": "",
+  "externalId": "movepies",
+  "details": {}
+}

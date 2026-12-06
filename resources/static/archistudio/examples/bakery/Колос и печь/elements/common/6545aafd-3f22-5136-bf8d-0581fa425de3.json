@@ -1,0 +1,9 @@
+{
+  "id": "element/6545aafd-3f22-5136-bf8d-0581fa425de3",
+  "kind": "Process",
+  "family": "common",
+  "name": "Отозвать отгруженную партию",
+  "documentation": "",
+  "externalId": "recall",
+  "details": {}
+}

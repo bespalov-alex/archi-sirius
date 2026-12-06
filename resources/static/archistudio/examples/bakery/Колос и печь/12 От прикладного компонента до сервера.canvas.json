@@ -1,0 +1,448 @@
+{
+  "id": "4304b543-ef81-5e27-9c11-2c9a07cc40d5",
+  "name": "12 От прикладного компонента до сервера",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "1dbfdd6c-6b9f-575e-9225-660cbd92ef41",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "2256f82f-d1b1-5618-a97c-355fb2847467",
+      "details": {},
+      "object": "element/2256f82f-d1b1-5618-a97c-355fb2847467"
+    },
+    {
+      "id": "b8a55011-d1a7-56c6-a2f8-78e5e63d6f9a",
+      "parent": null,
+      "x": 408,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "1dc97fc2-aaa1-5413-b10e-5ecd6ba30089",
+      "details": {},
+      "object": "element/1dc97fc2-aaa1-5413-b10e-5ecd6ba30089"
+    },
+    {
+      "id": "73be3440-0c79-5446-b37f-f216cec51a84",
+      "parent": null,
+      "x": 768,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "ee602795-2dc4-5c4d-b066-a0c98eae9db3",
+      "details": {},
+      "object": "element/ee602795-2dc4-5c4d-b066-a0c98eae9db3"
+    },
+    {
+      "id": "825d6668-5ed2-5db0-a742-7a03b874ee20",
+      "parent": null,
+      "x": 768,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "8c843064-ab0a-57ca-aa26-d532626b4dc7",
+      "details": {},
+      "object": "element/8c843064-ab0a-57ca-aa26-d532626b4dc7"
+    },
+    {
+      "id": "7273a82b-55bc-5334-9008-c73774fe1639",
+      "parent": null,
+      "x": 408,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "c53ee3d4-a713-5599-98e1-720fd01ce553",
+      "details": {},
+      "object": "element/c53ee3d4-a713-5599-98e1-720fd01ce553"
+    },
+    {
+      "id": "d578fca0-2f0f-5e66-84fb-c7d1d6861379",
+      "parent": null,
+      "x": 48,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "6624b974-5ff9-5499-9533-cdfaa5ada9fe",
+      "details": {},
+      "object": "element/6624b974-5ff9-5499-9533-cdfaa5ada9fe"
+    },
+    {
+      "id": "14445dc5-cdce-5dd3-928e-e37f309dc4e8",
+      "parent": null,
+      "x": 48,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "1c402db4-1ec7-50ff-8112-e648d0e317d2",
+      "details": {},
+      "object": "element/1c402db4-1ec7-50ff-8112-e648d0e317d2"
+    },
+    {
+      "id": "93f2f5ea-5247-5078-bca6-58d4e147c031",
+      "parent": null,
+      "x": 408,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "87884009-961e-56b4-b1d1-f897f080a074",
+      "details": {},
+      "object": "element/87884009-961e-56b4-b1d1-f897f080a074"
+    },
+    {
+      "id": "ba170b8f-210b-5190-bf9b-c3a835913d1e",
+      "parent": null,
+      "x": 768,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#d6edf7",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "0cb9d57d-fe94-5606-8637-1b098d642494",
+      "details": {},
+      "object": "element/0cb9d57d-fe94-5606-8637-1b098d642494"
+    },
+    {
+      "id": "1905f812-88b2-54b0-9168-5131585489fd",
+      "name": "12 · От прикладного компонента до сервера",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": -32,
+      "width": 1050,
+      "height": 65,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "1905f812-88b2-54b0-9168-5131585489fd",
+      "details": {}
+    },
+    {
+      "id": "a10dc6dd-3cc9-544a-ae1e-8eb1fda51475",
+      "name": "На схеме 10 Интерфейс заказов — логическая часть OMS. Здесь тот же элемент реализуется версионированным OCI-образом. Один образ разворачивается многократно. У физического сервера, виртуальной машины и запущенного контейнера собственные идентификаторы и жизненные циклы.",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": 504,
+      "width": 900,
+      "height": 96,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "a10dc6dd-3cc9-544a-ae1e-8eb1fda51475",
+      "details": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "b2cbffa8-8aa6-50c4-a062-1ca9971354a1",
+      "source": "1dbfdd6c-6b9f-575e-9225-660cbd92ef41",
+      "target": "b8a55011-d1a7-56c6-a2f8-78e5e63d6f9a",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/57f6670e-b589-5555-9293-d06b7c5102cd"
+    },
+    {
+      "id": "60b06bde-5c3c-54c7-8d42-4bd5f2c75cfe",
+      "source": "b8a55011-d1a7-56c6-a2f8-78e5e63d6f9a",
+      "target": "73be3440-0c79-5446-b37f-f216cec51a84",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/09214a7f-025b-51d6-b533-7cf4246be1dc"
+    },
+    {
+      "id": "b8c51291-81f4-5700-9657-88c05de95a71",
+      "source": "73be3440-0c79-5446-b37f-f216cec51a84",
+      "target": "825d6668-5ed2-5db0-a742-7a03b874ee20",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/80d6a19d-35b9-5cbf-aca3-9b1496d51328"
+    },
+    {
+      "id": "5826fc5b-c1a8-5118-82cf-477d3f025eea",
+      "source": "825d6668-5ed2-5db0-a742-7a03b874ee20",
+      "target": "7273a82b-55bc-5334-9008-c73774fe1639",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/5d52e453-7eb9-541f-a5a4-a0b89a5e7f14"
+    },
+    {
+      "id": "5c501c51-aa23-5c81-94f0-ed2f98f5ff57",
+      "source": "7273a82b-55bc-5334-9008-c73774fe1639",
+      "target": "d578fca0-2f0f-5e66-84fb-c7d1d6861379",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/24522755-746a-5b14-b1f8-7558194d75d2"
+    },
+    {
+      "id": "a74a1fdf-7235-5970-bfdc-12ed763627fa",
+      "source": "d578fca0-2f0f-5e66-84fb-c7d1d6861379",
+      "target": "14445dc5-cdce-5dd3-928e-e37f309dc4e8",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/0c235667-d331-58a4-8963-225680b05680"
+    },
+    {
+      "id": "4c288374-2936-5110-a89c-ba15206c104c",
+      "source": "d578fca0-2f0f-5e66-84fb-c7d1d6861379",
+      "target": "93f2f5ea-5247-5078-bca6-58d4e147c031",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 276,
+            "y": 264
+          },
+          {
+            "x": 276,
+            "y": 444
+          }
+        ],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/f768450f-3a31-5a44-a395-d3111282d06b"
+    },
+    {
+      "id": "6d376ed7-8faf-55a3-b9e0-2c39bf3a3feb",
+      "source": "14445dc5-cdce-5dd3-928e-e37f309dc4e8",
+      "target": "93f2f5ea-5247-5078-bca6-58d4e147c031",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/58cf3d77-9362-5ad0-a0d7-96969ff5d000"
+    },
+    {
+      "id": "e2625d3b-32b5-5468-8823-cadfc633a5eb",
+      "source": "93f2f5ea-5247-5078-bca6-58d4e147c031",
+      "target": "ba170b8f-210b-5190-bf9b-c3a835913d1e",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/6d4ba430-7534-56ad-bcf3-31d6c7f7ed4f"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

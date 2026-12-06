@@ -1,0 +1,10 @@
+{
+  "id": "relationship/b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43",
+  "kind": "ReturnMessage",
+  "name": "Карточка одобрена",
+  "documentation": "",
+  "externalId": "b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43",
+  "details": {},
+  "sourceObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a",
+  "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+}

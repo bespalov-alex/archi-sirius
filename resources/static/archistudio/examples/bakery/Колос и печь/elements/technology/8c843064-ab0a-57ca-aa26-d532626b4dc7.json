@@ -1,0 +1,9 @@
+{
+  "id": "element/8c843064-ab0a-57ca-aa26-d532626b4dc7",
+  "kind": "SystemSoftware",
+  "family": "technology",
+  "name": "Гипервизор KVM",
+  "documentation": "",
+  "externalId": "hyper",
+  "details": {}
+}

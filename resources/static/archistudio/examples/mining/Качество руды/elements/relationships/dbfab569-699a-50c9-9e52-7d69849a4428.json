@@ -1,0 +1,10 @@
+{
+  "id": "relationship/dbfab569-699a-50c9-9e52-7d69849a4428",
+  "kind": "AsynchronousMessage",
+  "name": "Передать концентрацию металла",
+  "documentation": "",
+  "externalId": "dbfab569-699a-50c9-9e52-7d69849a4428",
+  "details": {},
+  "sourceObject": "element/276f496f-9c46-5d99-81f6-4fd1487e2e18",
+  "targetObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e"
+}

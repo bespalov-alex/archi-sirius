@@ -1,0 +1,10 @@
+{
+  "id": "relationship/8a24f653-37c6-5d27-a3c5-52f0f195bbbb",
+  "kind": "Association",
+  "name": "резервный адрес",
+  "documentation": "",
+  "externalId": "8a24f653-37c6-5d27-a3c5-52f0f195bbbb",
+  "details": {},
+  "sourceObject": "element/c44ae1ba-baae-580e-acd3-42c8283d6817",
+  "targetObject": "element/3d1d96b5-e445-55eb-91eb-b348e9982086"
+}

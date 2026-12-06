@@ -1,0 +1,480 @@
+{
+  "id": "8f5209fb-757b-5a18-b00d-bab69cd2ad9f",
+  "name": "07 Партнёрская партия и условия оплаты",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "9dadf5a6-60a5-5783-a9c4-7c9afe422ca8",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "09a39fa6-2666-5292-b088-953e00d27195",
+      "details": {},
+      "object": "element/09a39fa6-2666-5292-b088-953e00d27195"
+    },
+    {
+      "id": "30b95240-7656-520f-9fd3-6b39a0aaf69b",
+      "parent": null,
+      "x": 48,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "cb182745-a35a-57de-9286-a4832dd4022a",
+      "details": {},
+      "object": "element/cb182745-a35a-57de-9286-a4832dd4022a"
+    },
+    {
+      "id": "ecbe7160-f989-5ee3-8b1f-201d93a1de7b",
+      "parent": null,
+      "x": 48,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "54018adc-2b28-5fc5-b6f9-78d5880d16ac",
+      "details": {},
+      "object": "element/54018adc-2b28-5fc5-b6f9-78d5880d16ac"
+    },
+    {
+      "id": "dec080f8-72f1-58c9-9aef-abcdc8daa2aa",
+      "parent": null,
+      "x": 504,
+      "y": 252,
+      "width": 24,
+      "height": 24,
+      "presentation": "",
+      "style": {
+        "fill": "#263c46",
+        "ink": "#fff",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "c01cfd56-aa46-5da9-a9de-88c6c3b0bbf5",
+      "details": {},
+      "object": "element/c01cfd56-aa46-5da9-a9de-88c6c3b0bbf5"
+    },
+    {
+      "id": "9216e380-4568-5811-a658-c74d42b86f14",
+      "parent": null,
+      "x": 504,
+      "y": 72,
+      "width": 24,
+      "height": 24,
+      "presentation": "",
+      "style": {
+        "fill": "#fff",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "36e8158d-19ec-5c2e-a251-a6395b9d4ffe",
+      "details": {},
+      "object": "element/36e8158d-19ec-5c2e-a251-a6395b9d4ffe"
+    },
+    {
+      "id": "7c311332-8532-5fd8-b57e-bdb53d7c2cf8",
+      "parent": null,
+      "x": 768,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "a94b2a8d-7ad9-5a73-b7e5-a898d4633c1b",
+      "details": {},
+      "object": "element/a94b2a8d-7ad9-5a73-b7e5-a898d4633c1b"
+    },
+    {
+      "id": "e1ae2e86-a410-58b8-b7ac-706a9419fe97",
+      "parent": null,
+      "x": 768,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "add96d6a-c8a8-5464-81d9-fb05f6eba9f1",
+      "details": {},
+      "object": "element/add96d6a-c8a8-5464-81d9-fb05f6eba9f1"
+    },
+    {
+      "id": "0b73e465-9483-5d37-85a2-b45dc1b9c1b2",
+      "parent": null,
+      "x": 768,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "0bce88e4-48fb-566b-a493-89924683b2c5",
+      "details": {},
+      "object": "element/0bce88e4-48fb-566b-a493-89924683b2c5"
+    },
+    {
+      "id": "e10f67de-d68b-5732-93cf-80c5389f5140",
+      "parent": null,
+      "x": 408,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#faf0bb",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "7c67fabc-3c09-5781-a04a-e5cd12cc6f5b",
+      "details": {},
+      "object": "element/7c67fabc-3c09-5781-a04a-e5cd12cc6f5b"
+    },
+    {
+      "id": "7aeee500-c572-5cb6-9cd0-bf044a213e9d",
+      "parent": null,
+      "x": 1128,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#faf0bb",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "af60b89c-405d-530b-868e-6e35e910b0eb",
+      "details": {},
+      "object": "element/af60b89c-405d-530b-868e-6e35e910b0eb"
+    },
+    {
+      "id": "0a2e8526-dc7e-58ee-824a-9bb7e09ca19e",
+      "name": "07 · Партнёрская партия и условия оплаты",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": -32,
+      "width": 1050,
+      "height": 65,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "0a2e8526-dc7e-58ee-824a-9bb7e09ca19e",
+      "details": {}
+    },
+    {
+      "id": "a8cf62e4-666f-5b8d-bfe8-9f43123e44ef",
+      "name": "Партия стоимостью 1 000 000 ₽ поставляется целиком. Без рассрочки поступает 1 000 000 ₽ до отгрузки. С рассрочкой дилер вносит 300 000 ₽, остаток 700 000 ₽ погашает двумя платежами по 350 000 ₽ через 30 и 60 дней от отгрузки. Инструмент И требует аванс и согласованный график по одному заказу. ИЛИ допускает любой из двух способов допуска к отгрузке. Вариант оплаты фиксируется в договоре.",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": 504,
+      "width": 900,
+      "height": 96,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "a8cf62e4-666f-5b8d-bfe8-9f43123e44ef",
+      "details": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "e9138eae-3af0-5889-92e3-7efedb2c3637",
+      "source": "30b95240-7656-520f-9fd3-6b39a0aaf69b",
+      "target": "dec080f8-72f1-58c9-9aef-abcdc8daa2aa",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/9767ce4c-0e3b-526d-86b7-822bc0ae2756"
+    },
+    {
+      "id": "4b5cb4d5-bcd5-5c50-89f0-cd64365402b9",
+      "source": "ecbe7160-f989-5ee3-8b1f-201d93a1de7b",
+      "target": "dec080f8-72f1-58c9-9aef-abcdc8daa2aa",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 396,
+            "y": 444
+          },
+          {
+            "x": 396,
+            "y": 300
+          },
+          {
+            "x": 516,
+            "y": 300
+          }
+        ],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/92f6e2ce-b2f8-5a9c-a21e-fb6eda6eaa70"
+    },
+    {
+      "id": "087e2205-4a97-5f3a-a9d8-782ea98b5040",
+      "source": "dec080f8-72f1-58c9-9aef-abcdc8daa2aa",
+      "target": "9216e380-4568-5811-a658-c74d42b86f14",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/00d7c558-f3a2-5cc7-bd74-67391313cf39"
+    },
+    {
+      "id": "ed99ac6d-4119-5e02-aad3-cf163f2ba264",
+      "source": "9dadf5a6-60a5-5783-a9c4-7c9afe422ca8",
+      "target": "9216e380-4568-5811-a658-c74d42b86f14",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/65017344-968a-5b3a-83bd-8d2635b81737"
+    },
+    {
+      "id": "3ee06053-a3d7-5f49-80a1-e5b81eb2dda5",
+      "source": "9216e380-4568-5811-a658-c74d42b86f14",
+      "target": "7c311332-8532-5fd8-b57e-bdb53d7c2cf8",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/7bb640fd-37a5-54dc-b6db-b5a46e540423"
+    },
+    {
+      "id": "5570eac3-2d10-58b9-a1a9-76a0923bc06b",
+      "source": "7c311332-8532-5fd8-b57e-bdb53d7c2cf8",
+      "target": "e1ae2e86-a410-58b8-b7ac-706a9419fe97",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/1ff4bb3d-865e-54a6-9568-69e851e474f9"
+    },
+    {
+      "id": "f2c3f732-1586-5012-964e-f5871cfd9966",
+      "source": "e1ae2e86-a410-58b8-b7ac-706a9419fe97",
+      "target": "7aeee500-c572-5cb6-9cd0-bf044a213e9d",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 1104,
+            "y": 264
+          },
+          {
+            "x": 1104,
+            "y": 444
+          }
+        ],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/86243e9a-286b-56b8-b22c-fe445291dcb3"
+    },
+    {
+      "id": "bed59963-73b3-580b-817d-cce479697072",
+      "source": "0b73e465-9483-5d37-85a2-b45dc1b9c1b2",
+      "target": "e10f67de-d68b-5732-93cf-80c5389f5140",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/0406f817-7b89-5cf9-b7ea-d0a116fd252d"
+    },
+    {
+      "id": "5eb05c0f-e058-549a-9d97-9adcaf745542",
+      "source": "0b73e465-9483-5d37-85a2-b45dc1b9c1b2",
+      "target": "7aeee500-c572-5cb6-9cd0-bf044a213e9d",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/b85282af-8e33-5cf9-849e-5188760e747c"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

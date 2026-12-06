@@ -1,0 +1,10 @@
+{
+  "id": "relationship/d21d97ad-0862-5ac6-8201-6a3bccefd21f",
+  "kind": "SynchronousMessage",
+  "name": "Назначить измерение дубля",
+  "documentation": "",
+  "externalId": "d21d97ad-0862-5ac6-8201-6a3bccefd21f",
+  "details": {},
+  "sourceObject": "element/f81a8735-b7c6-5f90-93e2-252c1e634684",
+  "targetObject": "element/276f496f-9c46-5d99-81f6-4fd1487e2e18"
+}

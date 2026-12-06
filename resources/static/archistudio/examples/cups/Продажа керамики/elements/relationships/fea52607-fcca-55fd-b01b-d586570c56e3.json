@@ -1,0 +1,10 @@
+{
+  "id": "relationship/fea52607-fcca-55fd-b01b-d586570c56e3",
+  "kind": "SynchronousMessage",
+  "name": "Подтвердить платёж",
+  "documentation": "",
+  "externalId": "fea52607-fcca-55fd-b01b-d586570c56e3",
+  "details": {},
+  "sourceObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+  "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+}

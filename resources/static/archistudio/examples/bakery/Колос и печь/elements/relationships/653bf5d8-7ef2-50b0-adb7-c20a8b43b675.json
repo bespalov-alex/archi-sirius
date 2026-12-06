@@ -1,0 +1,17 @@
+{
+  "id": "relationship/653bf5d8-7ef2-50b0-adb7-c20a8b43b675",
+  "kind": "Access",
+  "name": "запись",
+  "documentation": "",
+  "externalId": "653bf5d8-7ef2-50b0-adb7-c20a8b43b675",
+  "details": {
+    "properties": [
+      {
+        "key": "accessType",
+        "value": "write"
+      }
+    ]
+  },
+  "sourceObject": "element/0bce88e4-48fb-566b-a493-89924683b2c5",
+  "targetObject": "element/fadede68-1f1c-559d-be69-9816690bb27d"
+}

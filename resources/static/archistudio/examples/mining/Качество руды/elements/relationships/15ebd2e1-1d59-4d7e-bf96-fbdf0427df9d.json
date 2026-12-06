@@ -1,0 +1,10 @@
+{
+  "id": "relationship/15ebd2e1-1d59-4d7e-bf96-fbdf0427df9d",
+  "kind": "EntityRelationship",
+  "name": "",
+  "documentation": "",
+  "externalId": "",
+  "details": {},
+  "sourceObject": "element/1e259818-6949-4340-8739-fb7383e3c992",
+  "targetObject": "element/96cec983-4df2-4e70-94ad-f6cc48591075"
+}

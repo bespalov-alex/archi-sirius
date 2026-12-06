@@ -1,0 +1,10 @@
+{
+  "id": "relationship/24522755-746a-5b14-b1f8-7558194d75d2",
+  "kind": "Composition",
+  "name": "",
+  "documentation": "",
+  "externalId": "24522755-746a-5b14-b1f8-7558194d75d2",
+  "details": {},
+  "sourceObject": "element/c53ee3d4-a713-5599-98e1-720fd01ce553",
+  "targetObject": "element/6624b974-5ff9-5499-9533-cdfaa5ada9fe"
+}

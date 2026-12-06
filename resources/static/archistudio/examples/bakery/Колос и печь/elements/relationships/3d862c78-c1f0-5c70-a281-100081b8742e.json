@@ -1,0 +1,10 @@
+{
+  "id": "relationship/3d862c78-c1f0-5c70-a281-100081b8742e",
+  "kind": "Triggering",
+  "name": "",
+  "documentation": "",
+  "externalId": "3d862c78-c1f0-5c70-a281-100081b8742e",
+  "details": {},
+  "sourceObject": "element/4b117225-0ca4-5678-9225-90171f75ba16",
+  "targetObject": "element/31aa93d3-78c3-5c42-b93c-5dc829a59c7d"
+}

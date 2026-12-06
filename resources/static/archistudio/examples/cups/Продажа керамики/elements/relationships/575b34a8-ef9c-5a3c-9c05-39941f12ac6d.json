@@ -1,0 +1,10 @@
+{
+  "id": "relationship/575b34a8-ef9c-5a3c-9c05-39941f12ac6d",
+  "kind": "ReturnMessage",
+  "name": "Остаток исчерпан",
+  "documentation": "",
+  "externalId": "575b34a8-ef9c-5a3c-9c05-39941f12ac6d",
+  "details": {},
+  "sourceObject": "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be",
+  "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+}

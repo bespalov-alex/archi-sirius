@@ -1,0 +1,10 @@
+{
+  "id": "relationship/a86e39ec-f6a5-5470-be42-4c33eb28b825",
+  "kind": "SynchronousMessage",
+  "name": "Загрузить фото и описание глазури",
+  "documentation": "",
+  "externalId": "a86e39ec-f6a5-5470-be42-4c33eb28b825",
+  "details": {},
+  "sourceObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69",
+  "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+}

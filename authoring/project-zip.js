@@ -37,7 +37,7 @@ export function openProjectZip(bytes, translate=key=>en[key]){
     if(total.size>maximum)throw new Error(translate('project.folder.exceeds.128.mb'));
     return true;
   }});
-  const root=decode(name=>/^(?:[^./\\][^/\\]*\/)?[^./\\][^/\\]*\.archiproject$/i.test(name) && !name.startsWith('__MACOSX/'),{size:0});
+  const root=decode(name=>name==='space.json',{size:0});
   const names=Object.keys(root);
   if(names.length!==1)throw new Error(translate('the.zip.must.contain.one.project.manifest.either.at.the'));
   const manifest=JSON.parse(strFromU8(root[names[0]]));

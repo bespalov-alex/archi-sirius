@@ -27,12 +27,13 @@ final class Model {
             attribute(type, "details");
         }
         for (EClass owner : List.of(SHEET, CATALOG)) {
+            attribute(owner, "archimateVersion");
             attribute(owner, "appearance");
             attribute(owner, "folders");
             reference(owner, "elements", NODE, true, true);
             reference(owner, "relationships", LINK, true, true);
         }
-        attribute(PROFILE, "archimateVersion");
+
         for (var field : List.of("x", "y", "width", "height", "presentation", "style", "concept")) {
             attribute(NODE, field);
         }

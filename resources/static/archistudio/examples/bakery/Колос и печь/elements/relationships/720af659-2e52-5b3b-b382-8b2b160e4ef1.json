@@ -1,0 +1,10 @@
+{
+  "id": "relationship/720af659-2e52-5b3b-b382-8b2b160e4ef1",
+  "kind": "Association",
+  "name": "посевная техника",
+  "documentation": "",
+  "externalId": "720af659-2e52-5b3b-b382-8b2b160e4ef1",
+  "details": {},
+  "sourceObject": "element/21bf0316-ce96-5284-8bb5-c55ffc75ad98",
+  "targetObject": "element/987deeaf-ec94-59e4-bc60-4d6c30c3db90"
+}

@@ -1,0 +1,2168 @@
+{
+  "format": "archi-sirius-space",
+  "version": 1,
+  "project": "652eaa1c-5467-5037-919f-b9351bfbbf23",
+  "name": "Колос и печь (ArchiMate 4)",
+  "description": "Путь партии зерна от поля до прилавка, производство, участники, системы и переход к прослеживаемой отгрузке.",
+  "revision": 0,
+  "library": {},
+  "libraryKeys": [],
+  "files": [
+    {
+      "role": "space",
+      "id": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "name": "Колос и печь",
+      "space": null,
+      "path": "Колос и печь/space.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6212096b-a584-560b-9844-fc6e66e6a9ba",
+      "name": "Директор по качеству",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/6212096b-a584-560b-9844-fc6e66e6a9ba.json"
+    },
+    {
+      "role": "element",
+      "id": "element/282aeddd-a8ea-5384-aaf8-193d86f9850a",
+      "name": "Один замес объединяет несколько партий сырья",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/282aeddd-a8ea-5384-aaf8-193d86f9850a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/91b14cfc-4057-546b-8a7c-794332e80d97",
+      "name": "Без истории смешения отзыв охватит лишние магазины",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/91b14cfc-4057-546b-8a7c-794332e80d97.json"
+    },
+    {
+      "role": "element",
+      "id": "element/84023f3a-d4f1-5f94-bc59-5dd7676401e2",
+      "name": "Локализовать отзыв продукции",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/84023f3a-d4f1-5f94-bc59-5dd7676401e2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1c1e01bb-8e91-5151-9157-f2f15991b0d7",
+      "name": "На учениях адресаты найдены за 18 минут",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/1c1e01bb-8e91-5151-9157-f2f15991b0d7.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c332753a-7c15-5806-9a18-f5458e578373",
+      "name": "Сокращение списаний пригодной продукции",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/c332753a-7c15-5806-9a18-f5458e578373.json"
+    },
+    {
+      "role": "element",
+      "id": "element/5a88f17e-e90f-5207-b30b-9d46b9fc50ac",
+      "name": "Найти все отгрузки партии за 30 минут",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/5a88f17e-e90f-5207-b30b-9d46b9fc50ac.json"
+    },
+    {
+      "role": "element",
+      "id": "element/825a68f7-a7ec-5457-bf3d-3836433c4f33",
+      "name": "Каждое преобразование сохраняет происхождение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/825a68f7-a7ec-5457-bf3d-3836433c4f33.json"
+    },
+    {
+      "role": "element",
+      "id": "element/89b35a9c-55d7-5ffe-9b03-ed63f95fe614",
+      "name": "Адресат отзыва — получатель затронутой отгрузки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/89b35a9c-55d7-5ffe-9b03-ed63f95fe614.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/cc4e031f-9d6f-5d15-b50f-6ec6eef6b52c",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/cc4e031f-9d6f-5d15-b50f-6ec6eef6b52c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e1634afc-497b-5a78-abed-ac3d7106f064",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/e1634afc-497b-5a78-abed-ac3d7106f064.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/347f081c-e5e8-5348-b92f-97c4d21ed004",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/347f081c-e5e8-5348-b92f-97c4d21ed004.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a15378e7-49a8-51fa-be3b-337fd750d6c5",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/a15378e7-49a8-51fa-be3b-337fd750d6c5.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/de182001-0b4b-54e6-a38e-7c973f077100",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/de182001-0b4b-54e6-a38e-7c973f077100.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b470cdbd-f48a-5281-a056-0f0a64c85e29",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/b470cdbd-f48a-5281-a056-0f0a64c85e29.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/00301d1e-9505-5dff-9a4f-420e2da8635d",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/00301d1e-9505-5dff-9a4f-420e2da8635d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c2ff49ec-51da-53a5-91f1-a0947d682b04",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/c2ff49ec-51da-53a5-91f1-a0947d682b04.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c8248016-ee73-5de5-9b06-ad5bb1b91c44",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/c8248016-ee73-5de5-9b06-ad5bb1b91c44.json"
+    },
+    {
+      "role": "element",
+      "id": "element/4ae9d0da-075e-53d8-af46-c34b290ff831",
+      "name": "Земля и производственные мощности",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/4ae9d0da-075e-53d8-af46-c34b290ff831.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a42672d5-8cdc-5dab-ba46-02ed2ba22f25",
+      "name": "Производство выпечки из своей пшеницы",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/a42672d5-8cdc-5dab-ba46-02ed2ba22f25.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6ab57607-e010-5d5d-bb8f-5bc4517dd6cc",
+      "name": "От посева до продажи пирожков",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/6ab57607-e010-5d5d-bb8f-5bc4517dd6cc.json"
+    },
+    {
+      "role": "element",
+      "id": "element/25f0e294-8462-5f96-b0eb-cfb5e2be8074",
+      "name": "Связать партии сырья, выпуска и отгрузки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/25f0e294-8462-5f96-b0eb-cfb5e2be8074.json"
+    },
+    {
+      "role": "element",
+      "id": "element/cbc249a1-2656-52cf-94a4-adb3db9e1461",
+      "name": "Прослеживаемость партий",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/cbc249a1-2656-52cf-94a4-adb3db9e1461.json"
+    },
+    {
+      "role": "element",
+      "id": "element/d2c9fb1b-edd5-5dab-91b0-ed0120248bc3",
+      "name": "От закупки техники до поставки покупателю",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/d2c9fb1b-edd5-5dab-91b0-ed0120248bc3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c335d512-6758-595b-90b5-e8d0bd8a3be0",
+      "name": "Сеть поставщиков техники",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/c335d512-6758-595b-90b5-e8d0bd8a3be0.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c02088af-f368-54dc-8314-63fed455a901",
+      "name": "Снабжение и торговля техникой",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/strategy/c02088af-f368-54dc-8314-63fed455a901.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ff740557-d81a-520a-b8a7-26f2a24a6d5c",
+      "name": "Поставка техники с доставкой и обслуживанием",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/ff740557-d81a-520a-b8a7-26f2a24a6d5c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/34689a98-59ab-562c-ba6b-adfb45261c19",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/34689a98-59ab-562c-ba6b-adfb45261c19.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/43bc5ee7-d1e0-577a-8505-1778d184bf40",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/43bc5ee7-d1e0-577a-8505-1778d184bf40.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/052cfbf6-adc2-55a5-a666-b8b87e1ff626",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/052cfbf6-adc2-55a5-a666-b8b87e1ff626.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a18c12cb-2e80-5e31-b9ae-7685a491b192",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/a18c12cb-2e80-5e31-b9ae-7685a491b192.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1cba793f-a644-52ec-9753-dd993e7ceaf7",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/1cba793f-a644-52ec-9753-dd993e7ceaf7.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3479ba88-0dff-5892-a548-b0f18420ddf0",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/3479ba88-0dff-5892-a548-b0f18420ddf0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8dbb5652-8c8c-569f-affc-3de342a07d67",
+      "name": "формирует предложение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/8dbb5652-8c8c-569f-affc-3de342a07d67.json"
+    },
+    {
+      "role": "element",
+      "id": "element/da6781ff-7e8a-5093-a4bb-7e53d384e1cd",
+      "name": "Посеять и вырастить пшеницу",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/da6781ff-7e8a-5093-a4bb-7e53d384e1cd.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c9b1afa9-5a17-5695-a938-66b42a378a92",
+      "name": "Убрать урожай",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/c9b1afa9-5a17-5695-a938-66b42a378a92.json"
+    },
+    {
+      "role": "element",
+      "id": "element/313a4114-d778-54ac-83fe-8d683075db0f",
+      "name": "Зерно G-17",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/313a4114-d778-54ac-83fe-8d683075db0f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/17bcb7b2-759c-5bf4-9746-23d7eb4a7f02",
+      "name": "Сеялка хозяйства С-04",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/17bcb7b2-759c-5bf4-9746-23d7eb4a7f02.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b8109079-c182-5641-b149-19ebfb68c210",
+      "name": "Комбайн хозяйства К-02",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/b8109079-c182-5641-b149-19ebfb68c210.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8bd4fa91-695a-5272-9582-654375f51594",
+      "name": "Смолоть зерно",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/8bd4fa91-695a-5272-9582-654375f51594.json"
+    },
+    {
+      "role": "element",
+      "id": "element/fe042779-1210-5b55-920e-d2fefa078bb8",
+      "name": "Печь пекарни П-03",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/fe042779-1210-5b55-920e-d2fefa078bb8.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0b4cfd75-6bc1-5ba4-b916-773b26d7bba0",
+      "name": "Испечь пирожки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/0b4cfd75-6bc1-5ba4-b916-773b26d7bba0.json"
+    },
+    {
+      "role": "element",
+      "id": "element/bc95c4eb-ecd7-559d-a0b7-faab577d7d10",
+      "name": "Мука F-42",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/bc95c4eb-ecd7-559d-a0b7-faab577d7d10.json"
+    },
+    {
+      "role": "element",
+      "id": "element/e3bc442f-16cc-5676-bcd2-0d8a95dd927f",
+      "name": "Пирожки, партия B-09",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/e3bc442f-16cc-5676-bcd2-0d8a95dd927f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b74f06dd-0c0b-5fcf-b25a-1d61bb7e1d70",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/b74f06dd-0c0b-5fcf-b25a-1d61bb7e1d70.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5cc9536a-c4ed-5f6b-9388-76cf6e2f661b",
+      "name": "сеет",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5cc9536a-c4ed-5f6b-9388-76cf6e2f661b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/04a716ed-cb26-597b-8c93-4fe19f8ab797",
+      "name": "собирает урожай",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/04a716ed-cb26-597b-8c93-4fe19f8ab797.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d5023507-e086-56e9-8066-103a4d192276",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/d5023507-e086-56e9-8066-103a4d192276.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a24a7723-c484-5bb5-b184-85dbcb957c3b",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/a24a7723-c484-5bb5-b184-85dbcb957c3b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ff7dcdec-0f05-5122-8d34-4863b12e832f",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/ff7dcdec-0f05-5122-8d34-4863b12e832f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9cf93ea7-ab78-57ff-ab19-5184af83a925",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/9cf93ea7-ab78-57ff-ab19-5184af83a925.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/181d68f9-7cb3-526d-a977-18c8b35d6769",
+      "name": "выпекает",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/181d68f9-7cb3-526d-a977-18c8b35d6769.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/69c76012-f11b-56b0-9be2-5846e6a848df",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/69c76012-f11b-56b0-9be2-5846e6a848df.json"
+    },
+    {
+      "role": "element",
+      "id": "element/06d697e4-0479-58b3-bdd3-5045ebf7af5f",
+      "name": "Элеватор хозяйства",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/06d697e4-0479-58b3-bdd3-5045ebf7af5f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/4f685b51-cd66-5296-a0bc-955f403a4b3d",
+      "name": "Мельница",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/4f685b51-cd66-5296-a0bc-955f403a4b3d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8408bef4-95ac-5150-a54f-7f5d79f4ee92",
+      "name": "Пекарня",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/8408bef4-95ac-5150-a54f-7f5d79f4ee92.json"
+    },
+    {
+      "role": "element",
+      "id": "element/cdcede97-0fbb-542b-9c56-e0f0317665df",
+      "name": "Автомобильная сеть поставок",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/cdcede97-0fbb-542b-9c56-e0f0317665df.json"
+    },
+    {
+      "role": "element",
+      "id": "element/5470e98a-6d65-5e46-b848-517cac82983d",
+      "name": "Зерновоз З-12",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/5470e98a-6d65-5e46-b848-517cac82983d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/df79841d-b6b2-58c7-8929-1d30d7721f81",
+      "name": "Развозной фургон Ф-07",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/df79841d-b6b2-58c7-8929-1d30d7721f81.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c80e2c2b-6b30-57db-8151-099cd5f5c12e",
+      "name": "Фирменный магазин № 3",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/c80e2c2b-6b30-57db-8151-099cd5f5c12e.json"
+    },
+    {
+      "role": "element",
+      "id": "element/69636901-6719-562a-8277-e29756491ba4",
+      "name": "Доставить зерно на мельницу",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/69636901-6719-562a-8277-e29756491ba4.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ce8402c8-51bf-57c1-b007-f03e1c7e5573",
+      "name": "Развезти выпечку по магазинам",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/ce8402c8-51bf-57c1-b007-f03e1c7e5573.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5ca7f89f-85c6-5089-8eff-b05f3f79cb5b",
+      "name": "точка погрузки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5ca7f89f-85c6-5089-8eff-b05f3f79cb5b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/f20c29ab-be75-5f29-b3d4-522c2f09a374",
+      "name": "приём зерна",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/f20c29ab-be75-5f29-b3d4-522c2f09a374.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b119a963-d31f-50b6-8647-5cc1af302a35",
+      "name": "погрузка выпечки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/b119a963-d31f-50b6-8647-5cc1af302a35.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4bdce601-be31-5528-af14-1882e156baa2",
+      "name": "точка доставки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/4bdce601-be31-5528-af14-1882e156baa2.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/2fb65941-1ff9-5f76-b509-7bacbcb06318",
+      "name": "перевозит",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/2fb65941-1ff9-5f76-b509-7bacbcb06318.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d044d4ea-263c-5cfb-8e40-fc579817d38a",
+      "name": "перевозит",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/d044d4ea-263c-5cfb-8e40-fc579817d38a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/caa28e0c-ab0a-5682-aa27-bb150dfba1d4",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/caa28e0c-ab0a-5682-aa27-bb150dfba1d4.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/34a09296-1d0d-56fb-925b-8dc566ca99ff",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/34a09296-1d0d-56fb-925b-8dc566ca99ff.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a160a501-13b6-5f1f-9c98-993c70fd0833",
+      "name": "доставка",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/a160a501-13b6-5f1f-9c98-993c70fd0833.json"
+    },
+    {
+      "role": "element",
+      "id": "element/7153e88c-5dc2-5a9b-80fb-210cfcb51664",
+      "name": "Поставщик техники",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/7153e88c-5dc2-5a9b-80fb-210cfcb51664.json"
+    },
+    {
+      "role": "element",
+      "id": "element/dfa4731e-c3ab-5e80-a62c-f6b7d4685e34",
+      "name": "Закупить партию техники",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/dfa4731e-c3ab-5e80-a62c-f6b7d4685e34.json"
+    },
+    {
+      "role": "element",
+      "id": "element/93918cbb-d616-59ee-b713-0e21ac936d7f",
+      "name": "Принять и оприходовать технику",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/93918cbb-d616-59ee-b713-0e21ac936d7f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b048fc82-7e5f-5015-b3ed-7d80fd441cd0",
+      "name": "Карточка SKU сеялки S-4",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/b048fc82-7e5f-5015-b3ed-7d80fd441cd0.json"
+    },
+    {
+      "role": "element",
+      "id": "element/987deeaf-ec94-59e4-bc60-4d6c30c3db90",
+      "name": "Партия из 10 сеялок S-4",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/987deeaf-ec94-59e4-bc60-4d6c30c3db90.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1bc6ee6e-d855-50c9-9d85-d9f75c7a2ed4",
+      "name": "Серийные номера единиц",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/1bc6ee6e-d855-50c9-9d85-d9f75c7a2ed4.json"
+    },
+    {
+      "role": "element",
+      "id": "element/dc081f94-c803-5c12-83e0-9e89a52efcd9",
+      "name": "Кухонные тестомесы на продажу",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/dc081f94-c803-5c12-83e0-9e89a52efcd9.json"
+    },
+    {
+      "role": "element",
+      "id": "element/21bf0316-ce96-5284-8bb5-c55ffc75ad98",
+      "name": "Ассортимент покупной техники",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/21bf0316-ce96-5284-8bb5-c55ffc75ad98.json"
+    },
+    {
+      "role": "element",
+      "id": "element/74536dd3-d261-583e-9b0f-d4c6f6be9f1a",
+      "name": "Зерноуборочные комбайны на продажу",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/74536dd3-d261-583e-9b0f-d4c6f6be9f1a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/03eec624-33b9-56ca-a84e-bb82271d0732",
+      "name": "поставляет",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/03eec624-33b9-56ca-a84e-bb82271d0732.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/736dc6a1-5a1b-5e36-95b2-4a0db629b2b3",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/736dc6a1-5a1b-5e36-95b2-4a0db629b2b3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1c1c814e-a898-58d6-af11-89d238036509",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/1c1c814e-a898-58d6-af11-89d238036509.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3a306749-3955-5f97-88d6-ce9e7b2baeda",
+      "name": "принимает",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/3a306749-3955-5f97-88d6-ce9e7b2baeda.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3c010d11-03e1-5471-b6bc-2b178d8e216b",
+      "name": "описывает модель",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/3c010d11-03e1-5471-b6bc-2b178d8e216b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/f2ae6baa-a17b-56fb-86c3-69cba0b9d1c4",
+      "name": "кухонная техника",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/f2ae6baa-a17b-56fb-86c3-69cba0b9d1c4.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/720af659-2e52-5b3b-b382-8b2b160e4ef1",
+      "name": "посевная техника",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/720af659-2e52-5b3b-b382-8b2b160e4ef1.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/bd5bd97f-20cd-5818-8087-f85ac0b630af",
+      "name": "уборочная техника",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/bd5bd97f-20cd-5818-8087-f85ac0b630af.json"
+    },
+    {
+      "role": "element",
+      "id": "element/da26782f-047c-594d-b2bc-512903dceffc",
+      "name": "Касса фирменного магазина",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/da26782f-047c-594d-b2bc-512903dceffc.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6b72e6fd-b747-5c72-8d68-adb028143b6b",
+      "name": "Собственный интернет-магазин",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/6b72e6fd-b747-5c72-8d68-adb028143b6b.json"
+    },
+    {
+      "role": "element",
+      "id": "element/94e02c4b-8ff7-55c3-9b72-03816a8550cb",
+      "name": "Витрина на маркетплейсе",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/94e02c4b-8ff7-55c3-9b72-03816a8550cb.json"
+    },
+    {
+      "role": "element",
+      "id": "element/91247839-e23e-5981-a69f-7c3809ef4150",
+      "name": "Отдел партнёрских продаж",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/91247839-e23e-5981-a69f-7c3809ef4150.json"
+    },
+    {
+      "role": "element",
+      "id": "element/28c657f4-630b-5286-ba89-2438e0b6824d",
+      "name": "Продажа в магазине",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/28c657f4-630b-5286-ba89-2438e0b6824d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/61ea045d-d8a4-5566-9561-f182345430c3",
+      "name": "Розничный онлайн-заказ",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/61ea045d-d8a4-5566-9561-f182345430c3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/cd63fd16-7f3d-55b3-bde3-2535cc547f46",
+      "name": "Покупка через маркетплейс",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/cd63fd16-7f3d-55b3-bde3-2535cc547f46.json"
+    },
+    {
+      "role": "element",
+      "id": "element/bd8b4202-6773-5217-b467-f9c93a3a02fa",
+      "name": "Оптовая поставка партнёру",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/bd8b4202-6773-5217-b467-f9c93a3a02fa.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9217ec3c-2e80-57b9-a26d-5c32979beb5f",
+      "name": "Розничный покупатель",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/9217ec3c-2e80-57b9-a26d-5c32979beb5f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9d92759c-8c92-5122-9b7e-c897846d03b6",
+      "name": "Принять заказ покупателя",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/9d92759c-8c92-5122-9b7e-c897846d03b6.json"
+    },
+    {
+      "role": "element",
+      "id": "element/882af235-2ddc-5ddf-8f70-7a9f463c5ae1",
+      "name": "Региональный дилер",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/882af235-2ddc-5ddf-8f70-7a9f463c5ae1.json"
+    },
+    {
+      "role": "element",
+      "id": "element/66a076df-e86a-5848-aa8e-baf62ff30107",
+      "name": "Точка продаж дилера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/66a076df-e86a-5848-aa8e-baf62ff30107.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/37852513-0e72-53b9-a34f-e368f5a1813a",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/37852513-0e72-53b9-a34f-e368f5a1813a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/384235af-98c9-52cb-9364-9d4469af09b5",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/384235af-98c9-52cb-9364-9d4469af09b5.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/cb4b225c-9f29-53e7-89fc-c760ee387bbf",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/cb4b225c-9f29-53e7-89fc-c760ee387bbf.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b7ddc10a-dbfa-5229-b87d-c2aa0be03bd9",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/b7ddc10a-dbfa-5229-b87d-c2aa0be03bd9.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d7d1adf6-dfa5-5cf9-b709-fd91a847d4d9",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/d7d1adf6-dfa5-5cf9-b709-fd91a847d4d9.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/338f1b43-a7cf-5728-a91f-5ecc61329126",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/338f1b43-a7cf-5728-a91f-5ecc61329126.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8f0084c9-2762-5835-abe2-464cea5d6ed8",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/8f0084c9-2762-5835-abe2-464cea5d6ed8.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d8cfd8ae-1ca5-5010-a50b-500a8c97761b",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/d8cfd8ae-1ca5-5010-a50b-500a8c97761b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/269f2b90-5159-5c0e-9ae0-a1cbd2a0a00b",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/269f2b90-5159-5c0e-9ae0-a1cbd2a0a00b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/424d083b-86fe-58f6-99f3-8f446ade7419",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/424d083b-86fe-58f6-99f3-8f446ade7419.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/993fcf72-9661-5f97-8380-14300336d92d",
+      "name": "перепродажа техники",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/993fcf72-9661-5f97-8380-14300336d92d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/09a39fa6-2666-5292-b088-953e00d27195",
+      "name": "Полная предоплата получена",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/09a39fa6-2666-5292-b088-953e00d27195.json"
+    },
+    {
+      "role": "element",
+      "id": "element/cb182745-a35a-57de-9286-a4832dd4022a",
+      "name": "Аванс 30 % получен",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/cb182745-a35a-57de-9286-a4832dd4022a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/54018adc-2b28-5fc5-b6f9-78d5880d16ac",
+      "name": "Утверждён график рассрочки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/54018adc-2b28-5fc5-b6f9-78d5880d16ac.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c01cfd56-aa46-5da9-a9de-88c6c3b0bbf5",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/c01cfd56-aa46-5da9-a9de-88c6c3b0bbf5.json"
+    },
+    {
+      "role": "element",
+      "id": "element/36e8158d-19ec-5c2e-a251-a6395b9d4ffe",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/36e8158d-19ec-5c2e-a251-a6395b9d4ffe.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a94b2a8d-7ad9-5a73-b7e5-a898d4633c1b",
+      "name": "Разрешить отгрузку партии",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/a94b2a8d-7ad9-5a73-b7e5-a898d4633c1b.json"
+    },
+    {
+      "role": "element",
+      "id": "element/add96d6a-c8a8-5464-81d9-fb05f6eba9f1",
+      "name": "Отгрузить партию дилеру",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/add96d6a-c8a8-5464-81d9-fb05f6eba9f1.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0bce88e4-48fb-566b-a493-89924683b2c5",
+      "name": "Разнести платёж по обязательствам",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/0bce88e4-48fb-566b-a493-89924683b2c5.json"
+    },
+    {
+      "role": "element",
+      "id": "element/7c67fabc-3c09-5781-a04a-e5cd12cc6f5b",
+      "name": "График платежей дилера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/7c67fabc-3c09-5781-a04a-e5cd12cc6f5b.json"
+    },
+    {
+      "role": "element",
+      "id": "element/af60b89c-405d-530b-868e-6e35e910b0eb",
+      "name": "Дебиторская задолженность дилера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/af60b89c-405d-530b-868e-6e35e910b0eb.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9767ce4c-0e3b-526d-86b7-822bc0ae2756",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/9767ce4c-0e3b-526d-86b7-822bc0ae2756.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/92f6e2ce-b2f8-5a9c-a21e-fb6eda6eaa70",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/92f6e2ce-b2f8-5a9c-a21e-fb6eda6eaa70.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/00d7c558-f3a2-5cc7-bd74-67391313cf39",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/00d7c558-f3a2-5cc7-bd74-67391313cf39.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/65017344-968a-5b3a-83bd-8d2635b81737",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/65017344-968a-5b3a-83bd-8d2635b81737.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/7bb640fd-37a5-54dc-b6db-b5a46e540423",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/7bb640fd-37a5-54dc-b6db-b5a46e540423.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1ff4bb3d-865e-54a6-9568-69e851e474f9",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/1ff4bb3d-865e-54a6-9568-69e851e474f9.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/86243e9a-286b-56b8-b22c-fe445291dcb3",
+      "name": "учесть остаток после отгрузки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/86243e9a-286b-56b8-b22c-fe445291dcb3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0406f817-7b89-5cf9-b7ea-d0a116fd252d",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0406f817-7b89-5cf9-b7ea-d0a116fd252d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b85282af-8e33-5cf9-849e-5188760e747c",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/b85282af-8e33-5cf9-849e-5188760e747c.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f8f93d29-6e09-5ed6-afae-f1158491f1c0",
+      "name": "Департамент качества",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/f8f93d29-6e09-5ed6-afae-f1158491f1c0.json"
+    },
+    {
+      "role": "element",
+      "id": "element/edca94fe-f7bd-5a3a-9fee-24d9eac98986",
+      "name": "Марина Левина",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/edca94fe-f7bd-5a3a-9fee-24d9eac98986.json"
+    },
+    {
+      "role": "element",
+      "id": "element/4f8ffe80-f8a3-5e9e-81b7-b77b1f967137",
+      "name": "Инспектор качества",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/4f8ffe80-f8a3-5e9e-81b7-b77b1f967137.json"
+    },
+    {
+      "role": "element",
+      "id": "element/d9b9aa9b-7c71-5df6-bff6-3e99797f7fc9",
+      "name": "Старший инспектор качества",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/d9b9aa9b-7c71-5df6-bff6-3e99797f7fc9.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f820c251-29cb-5f46-901e-97d70c5b377a",
+      "name": "Заблокировать партию",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/f820c251-29cb-5f46-901e-97d70c5b377a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b6e1ccd4-b12b-5458-bd1b-263d27ca1fd9",
+      "name": "Продажа заблокированной партии запрещена",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/b6e1ccd4-b12b-5458-bd1b-263d27ca1fd9.json"
+    },
+    {
+      "role": "element",
+      "id": "element/db5008ee-cdf4-51ee-b8f5-9737ae2fd672",
+      "name": "Группа отзыва продукции",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/db5008ee-cdf4-51ee-b8f5-9737ae2fd672.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6545aafd-3f22-5136-bf8d-0581fa425de3",
+      "name": "Отозвать отгруженную партию",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/6545aafd-3f22-5136-bf8d-0581fa425de3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0b58e5ce-e4df-563e-b3b8-abf488d15540",
+      "name": "Координатор склада",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/0b58e5ce-e4df-563e-b3b8-abf488d15540.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6681cc2e-e9fd-5c1b-a3a2-00773177b8e7",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/6681cc2e-e9fd-5c1b-a3a2-00773177b8e7.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/baf7b867-cee9-54fc-8892-77f796264838",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/baf7b867-cee9-54fc-8892-77f796264838.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0ebd78d9-fb10-522e-9111-45695b87044e",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0ebd78d9-fb10-522e-9111-45695b87044e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/db7799dd-5ee4-5da7-82b5-5a69241316f5",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/db7799dd-5ee4-5da7-82b5-5a69241316f5.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b0c3dfa1-db4e-5169-8cc9-35f1f172e5c4",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/b0c3dfa1-db4e-5169-8cc9-35f1f172e5c4.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3f153813-ef2e-5202-b952-b87fc1846f1a",
+      "name": "если были отгрузки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/3f153813-ef2e-5202-b952-b87fc1846f1a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0a1eeb57-ab18-5dd7-856c-d8558fc84493",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0a1eeb57-ab18-5dd7-856c-d8558fc84493.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/2ac1c1d2-6405-503c-8e13-f01132282096",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/2ac1c1d2-6405-503c-8e13-f01132282096.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/45712802-f55c-57f4-bd3b-02a1018186d9",
+      "name": "совместное исполнение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/45712802-f55c-57f4-bd3b-02a1018186d9.json"
+    },
+    {
+      "role": "element",
+      "id": "element/96afc785-7c09-537c-b508-c286bbb70bfe",
+      "name": "Запись партии G-17",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/96afc785-7c09-537c-b508-c286bbb70bfe.json"
+    },
+    {
+      "role": "element",
+      "id": "element/adc302e8-3706-5e1f-83cb-8ba0b3a3d404",
+      "name": "Запись партии F-42",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/adc302e8-3706-5e1f-83cb-8ba0b3a3d404.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1a3b8c54-198f-5465-b75d-be0b29576ecc",
+      "name": "Запись партии B-09",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/1a3b8c54-198f-5465-b75d-be0b29576ecc.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9ea0b28e-44a1-58a2-bf3e-275cf428e649",
+      "name": "MES · производственные партии",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/9ea0b28e-44a1-58a2-bf3e-275cf428e649.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9518446f-8a80-5c01-904a-f591ee220fdf",
+      "name": "Связи входных и выходных партий",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/9518446f-8a80-5c01-904a-f591ee220fdf.json"
+    },
+    {
+      "role": "element",
+      "id": "element/eb97d847-2d4c-5845-b9b2-62bf329d5a9a",
+      "name": "Строки отгрузок партии B-09",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/eb97d847-2d4c-5845-b9b2-62bf329d5a9a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ca3a7b40-6a1a-521e-993b-1fc970342f2f",
+      "name": "WMS · склад и отгрузки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/ca3a7b40-6a1a-521e-993b-1fc970342f2f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/e3fef509-4b6f-51a5-8a15-1e6e467a6635",
+      "name": "Восстановить цепочку партии",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/e3fef509-4b6f-51a5-8a15-1e6e467a6635.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9f935e1e-f666-5dcf-a22d-78fdcffd235d",
+      "name": "идентифицирует",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/9f935e1e-f666-5dcf-a22d-78fdcffd235d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/abe0cd49-e4b1-5688-8f43-1c8d2a04baac",
+      "name": "идентифицирует",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/abe0cd49-e4b1-5688-8f43-1c8d2a04baac.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e908cb57-2d84-55a7-8daa-c50a4de5a80e",
+      "name": "идентифицирует",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/e908cb57-2d84-55a7-8daa-c50a4de5a80e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5a52af5a-49e0-5ebc-84c5-8cefa8a3c499",
+      "name": "ведёт историю преобразований",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5a52af5a-49e0-5ebc-84c5-8cefa8a3c499.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/f9205d6c-7fb7-58d7-be93-c596d78a36f7",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/f9205d6c-7fb7-58d7-be93-c596d78a36f7.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/63d7a47a-51dc-52cb-b1ab-31cbf4f6fa01",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/63d7a47a-51dc-52cb-b1ab-31cbf4f6fa01.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0458d3d1-c580-5888-9a0a-c29e96b28dbe",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0458d3d1-c580-5888-9a0a-c29e96b28dbe.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8a09db22-c99c-570e-8a0d-ced2f821cc36",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/8a09db22-c99c-570e-8a0d-ced2f821cc36.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e021905b-d28b-5423-b9b7-6e841cde86e3",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/e021905b-d28b-5423-b9b7-6e841cde86e3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3387ced9-388b-513e-838a-97109353f30f",
+      "name": "учитывает отгрузку",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/3387ced9-388b-513e-838a-97109353f30f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/f41314cc-cb65-52e5-90d1-317632bcdbc3",
+      "name": "определяет адресатов",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/f41314cc-cb65-52e5-90d1-317632bcdbc3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8f9f5128-24d0-5e97-88dd-c4c0ec0d15a8",
+      "name": "POS · кассы магазинов",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/8f9f5128-24d0-5e97-88dd-c4c0ec0d15a8.json"
+    },
+    {
+      "role": "element",
+      "id": "element/572d24c8-7380-5e57-8d1f-b43e4347b6b8",
+      "name": "Веб-витрина компании",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/572d24c8-7380-5e57-8d1f-b43e4347b6b8.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a67b7b52-24e1-57d7-a1e7-acaf1213c8d2",
+      "name": "Внешний маркетплейс",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/a67b7b52-24e1-57d7-a1e7-acaf1213c8d2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/68951f32-a637-5917-94e0-834c94e82f18",
+      "name": "Кабинет дилера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/68951f32-a637-5917-94e0-834c94e82f18.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f3527268-3b56-500c-a8b0-98819a357a00",
+      "name": "PIM · каталог товаров",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/f3527268-3b56-500c-a8b0-98819a357a00.json"
+    },
+    {
+      "role": "element",
+      "id": "element/94367096-efab-5bc4-bea1-0f9a95136b58",
+      "name": "Интерфейс заказов по HTTPS",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/94367096-efab-5bc4-bea1-0f9a95136b58.json"
+    },
+    {
+      "role": "element",
+      "id": "element/33f84218-f8ce-52cf-a6a7-e05d0de6329a",
+      "name": "OMS · управление заказами",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/33f84218-f8ce-52cf-a6a7-e05d0de6329a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0cb9d57d-fe94-5606-8637-1b098d642494",
+      "name": "Компонент Интерфейс заказов",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/0cb9d57d-fe94-5606-8637-1b098d642494.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9bfc796c-ba7e-5db9-a149-0a2c17fc1434",
+      "name": "Регистрация заказа",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/9bfc796c-ba7e-5db9-a149-0a2c17fc1434.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b7ecc89a-43f1-5cfc-b7dc-5cbe1c40c069",
+      "name": "ERP · закупки, финансы и учёт",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/b7ecc89a-43f1-5cfc-b7dc-5cbe1c40c069.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a9bfea5b-0e7b-575d-8cfd-a53e9dcd630e",
+      "name": "Публикация каталога",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/a9bfea5b-0e7b-575d-8cfd-a53e9dcd630e.json"
+    },
+    {
+      "role": "element",
+      "id": "element/79953e1e-a7fc-5f7d-800f-18132d74e3f7",
+      "name": "Внешний банк",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/79953e1e-a7fc-5f7d-800f-18132d74e3f7.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9671e2e4-4032-5fb5-a6bc-e6c4039ab583",
+      "name": "Регистратор заказов",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/9671e2e4-4032-5fb5-a6bc-e6c4039ab583.json"
+    },
+    {
+      "role": "element",
+      "id": "element/60d68552-21fe-5c56-9291-f37a701620a6",
+      "name": "Зарегистрировать новый заказ",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/60d68552-21fe-5c56-9291-f37a701620a6.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d739f5b2-dd8d-556e-a1b0-41ba426d8e02",
+      "name": "мастер карточки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/d739f5b2-dd8d-556e-a1b0-41ba426d8e02.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/fa83e149-b01f-5e27-969f-c1c5d5c1e1a0",
+      "name": "публикует характеристики",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/fa83e149-b01f-5e27-969f-c1c5d5c1e1a0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b10b9351-a8f4-5978-a032-b5e96483d81c",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/b10b9351-a8f4-5978-a032-b5e96483d81c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/f3f6c7bc-ffba-5f4f-ad11-321d22cb6cde",
+      "name": "передаёт продажи",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/f3f6c7bc-ffba-5f4f-ad11-321d22cb6cde.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1732d278-d9fa-5863-af5d-6eaf976514fb",
+      "name": "передаёт заказы",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/1732d278-d9fa-5863-af5d-6eaf976514fb.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/30086508-103a-5129-92a0-960f6ebf1d5d",
+      "name": "заказы через адаптер",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/30086508-103a-5129-92a0-960f6ebf1d5d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/7dbd7cc6-a312-5199-9f84-557842789fa8",
+      "name": "заказы дилеров",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/7dbd7cc6-a312-5199-9f84-557842789fa8.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/590304d2-16dc-51a1-8ef3-707b936f8a61",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/590304d2-16dc-51a1-8ef3-707b936f8a61.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/2ac7636d-7bc7-5513-b77d-3afdd3f990a2",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/2ac7636d-7bc7-5513-b77d-3afdd3f990a2.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/40c32bfb-5ad3-5ca3-8da3-54af2bc9170b",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/40c32bfb-5ad3-5ca3-8da3-54af2bc9170b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/00246fa2-72df-5262-90f2-4728d46e7bd8",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/00246fa2-72df-5262-90f2-4728d46e7bd8.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/99d70b7f-f025-5b92-ab55-2aca68a470b2",
+      "name": "резерв и статус отгрузки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/99d70b7f-f025-5b92-ab55-2aca68a470b2.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a3b66cf8-4a01-5a5c-a48f-8743ce0bcfd4",
+      "name": "подтверждает комплектацию",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/a3b66cf8-4a01-5a5c-a48f-8743ce0bcfd4.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/43252b90-e2a6-5166-ae3d-b8907bea7d08",
+      "name": "учитывает реализацию",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/43252b90-e2a6-5166-ae3d-b8907bea7d08.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/787a98b0-70d7-5c1a-9092-0dcb10b9015f",
+      "name": "банковская выписка",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/787a98b0-70d7-5c1a-9092-0dcb10b9015f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/10075ec1-6585-5211-9411-9440dacaef6f",
+      "name": "исполняет роль",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/10075ec1-6585-5211-9411-9440dacaef6f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/33d93f32-1364-5bc3-8df5-806c0de86bce",
+      "name": "выполняет функцию",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/33d93f32-1364-5bc3-8df5-806c0de86bce.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/651c900e-70db-55c5-b55e-353fd814dfce",
+      "name": "реализует",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/651c900e-70db-55c5-b55e-353fd814dfce.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9b776051-c286-5ace-a629-57e299d94508",
+      "name": "Финансовая дирекция",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/business/9b776051-c286-5ace-a629-57e299d94508.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ad6b4dd3-dc2f-5da6-9239-19fe3142c2eb",
+      "name": "Кредитный контролёр",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/ad6b4dd3-dc2f-5da6-9239-19fe3142c2eb.json"
+    },
+    {
+      "role": "element",
+      "id": "element/2906befb-34ef-5965-a2c9-eb1fd2cca627",
+      "name": "Утвердить лимит дилера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/2906befb-34ef-5965-a2c9-eb1fd2cca627.json"
+    },
+    {
+      "role": "element",
+      "id": "element/757a8e65-2cb1-5d3d-885a-fe7388990d4f",
+      "name": "Менеджер дилерских продаж",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/757a8e65-2cb1-5d3d-885a-fe7388990d4f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/48d19676-9a49-5fa7-bab8-0daba8967586",
+      "name": "Запросить лимит дилера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/48d19676-9a49-5fa7-bab8-0daba8967586.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0e90ee01-39fe-5598-855a-43367dfdb2c6",
+      "name": "Инициатор и согласующий — разные сотрудники",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/0e90ee01-39fe-5598-855a-43367dfdb2c6.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9c41028e-025d-5171-ad98-68aca9888066",
+      "name": "IAM · учётные записи и роли",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/9c41028e-025d-5171-ad98-68aca9888066.json"
+    },
+    {
+      "role": "element",
+      "id": "element/5e2b94d7-a6c3-509c-b352-fdbbc941291e",
+      "name": "SIEM · мониторинг событий ИБ",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/5e2b94d7-a6c3-509c-b352-fdbbc941291e.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8a738eee-afdb-50e5-be57-6cf174f4ff39",
+      "name": "Журнал решений и отказов доступа",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/8a738eee-afdb-50e5-be57-6cf174f4ff39.json"
+    },
+    {
+      "role": "element",
+      "id": "element/2589d6dc-6eb9-58b9-a348-e0760079ad2d",
+      "name": "Дилеру доступны только его заказы",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/motivation/2589d6dc-6eb9-58b9-a348-e0760079ad2d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/7651d83e-cc5d-57c3-890a-4f7aab406286",
+      "name": "владелец полномочия",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/7651d83e-cc5d-57c3-890a-4f7aab406286.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/220c0b83-a30b-5df8-8381-a31834a61618",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/220c0b83-a30b-5df8-8381-a31834a61618.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c2a3e699-db01-59f2-bf50-60a124fcfef3",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/c2a3e699-db01-59f2-bf50-60a124fcfef3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8539c478-9f37-5520-9a02-db732839aa03",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/8539c478-9f37-5520-9a02-db732839aa03.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5d6151b0-be60-5023-8be8-e8d99eec3577",
+      "name": "проверка разных сотрудников",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5d6151b0-be60-5023-8be8-e8d99eec3577.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/7b7f8fcc-521e-5bca-a3ef-02ea0c3f2f70",
+      "name": "аутентификация",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/7b7f8fcc-521e-5bca-a3ef-02ea0c3f2f70.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5b3d2cf5-ffcd-536b-a72c-22faaef14752",
+      "name": "контекст дилера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5b3d2cf5-ffcd-536b-a72c-22faaef14752.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a56b7373-55a5-5b25-8277-0b4a32b4b6b1",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/a56b7373-55a5-5b25-8277-0b4a32b4b6b1.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/cfd17b22-3f74-53df-bcc0-7db96718d395",
+      "name": "фиксирует отказ доступа",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/cfd17b22-3f74-53df-bcc0-7db96718d395.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ff9f61c3-b29d-5725-8148-e0231148c41c",
+      "name": "анализирует события",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/ff9f61c3-b29d-5725-8148-e0231148c41c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/12f8b0fa-e763-5527-91f9-6f9a0096cd83",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/12f8b0fa-e763-5527-91f9-6f9a0096cd83.json"
+    },
+    {
+      "role": "element",
+      "id": "element/2256f82f-d1b1-5618-a97c-355fb2847467",
+      "name": "Казань · площадка A",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/2256f82f-d1b1-5618-a97c-355fb2847467.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1dc97fc2-aaa1-5413-b10e-5ecd6ba30089",
+      "name": "ЦОД A · машинный зал",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/1dc97fc2-aaa1-5413-b10e-5ecd6ba30089.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ee602795-2dc4-5c4d-b066-a0c98eae9db3",
+      "name": "Физический сервер А-17",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/ee602795-2dc4-5c4d-b066-a0c98eae9db3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8c843064-ab0a-57ca-aa26-d532626b4dc7",
+      "name": "Гипервизор KVM",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/8c843064-ab0a-57ca-aa26-d532626b4dc7.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c53ee3d4-a713-5599-98e1-720fd01ce553",
+      "name": "Виртуальная машина orders-a",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/c53ee3d4-a713-5599-98e1-720fd01ce553.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6624b974-5ff9-5499-9533-cdfaa5ada9fe",
+      "name": "Docker Engine на orders-a",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/6624b974-5ff9-5499-9533-cdfaa5ada9fe.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1c402db4-1ec7-50ff-8112-e648d0e317d2",
+      "name": "Контейнер orders-a-01",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/1c402db4-1ec7-50ff-8112-e648d0e317d2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/87884009-961e-56b4-b1d1-f897f080a074",
+      "name": "OCI-образ orders:2.4",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/87884009-961e-56b4-b1d1-f897f080a074.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/57f6670e-b589-5555-9293-d06b7c5102cd",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/57f6670e-b589-5555-9293-d06b7c5102cd.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/09214a7f-025b-51d6-b533-7cf4246be1dc",
+      "name": "размещает",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/09214a7f-025b-51d6-b533-7cf4246be1dc.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/80d6a19d-35b9-5cbf-aca3-9b1496d51328",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/80d6a19d-35b9-5cbf-aca3-9b1496d51328.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5d52e453-7eb9-541f-a5a4-a0b89a5e7f14",
+      "name": "исполняет",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5d52e453-7eb9-541f-a5a4-a0b89a5e7f14.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/24522755-746a-5b14-b1f8-7558194d75d2",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/24522755-746a-5b14-b1f8-7558194d75d2.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0c235667-d331-58a4-8963-225680b05680",
+      "name": "запускает",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0c235667-d331-58a4-8963-225680b05680.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/f768450f-3a31-5a44-a395-d3111282d06b",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/f768450f-3a31-5a44-a395-d3111282d06b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/58cf3d77-9362-5ad0-a0d7-96969ff5d000",
+      "name": "создан из образа",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/58cf3d77-9362-5ad0-a0d7-96969ff5d000.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6d4ba430-7534-56ad-bcf3-31d6c7f7ed4f",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/6d4ba430-7534-56ad-bcf3-31d6c7f7ed4f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/03ef0ace-e8ed-5347-9a40-3b72f3e87b46",
+      "name": "NGINX A · Казань",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/03ef0ace-e8ed-5347-9a40-3b72f3e87b46.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c44ae1ba-baae-580e-acd3-42c8283d6817",
+      "name": "GSLB · имя orders.example",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/c44ae1ba-baae-580e-acd3-42c8283d6817.json"
+    },
+    {
+      "role": "element",
+      "id": "element/3d1d96b5-e445-55eb-91eb-b348e9982086",
+      "name": "NGINX B · Самара",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/3d1d96b5-e445-55eb-91eb-b348e9982086.json"
+    },
+    {
+      "role": "element",
+      "id": "element/cbe379a5-0d26-5ac7-8ff4-88d9030d56ab",
+      "name": "HTTPS :443 · вход заказов",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/cbe379a5-0d26-5ac7-8ff4-88d9030d56ab.json"
+    },
+    {
+      "role": "element",
+      "id": "element/18276995-1b11-5035-bccb-05ae5ab1395f",
+      "name": "Контейнер orders-b-01",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/18276995-1b11-5035-bccb-05ae5ab1395f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9797a8cd-313f-558d-b58d-4866317d4ff3",
+      "name": "PostgreSQL A · основной",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/9797a8cd-313f-558d-b58d-4866317d4ff3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a7481a54-c26a-5708-b94b-fc28f297b397",
+      "name": "Межплощадочная IP-сеть",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/a7481a54-c26a-5708-b94b-fc28f297b397.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ee4b3306-3053-5eca-8428-8160e1c3d6a3",
+      "name": "PostgreSQL B · резервный",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/ee4b3306-3053-5eca-8428-8160e1c3d6a3.json"
+    },
+    {
+      "role": "element",
+      "id": "element/57443899-a833-555e-8183-904e155d2ada",
+      "name": "Передавать журнал WAL",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/57443899-a833-555e-8183-904e155d2ada.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f8f5df9a-d598-5513-aaa4-fcd659d1176a",
+      "name": "Логический канал репликации",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/f8f5df9a-d598-5513-aaa4-fcd659d1176a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/fe333aa8-9aa0-5a3c-a40d-5f883db22c54",
+      "name": "Принимать журнал WAL",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/fe333aa8-9aa0-5a3c-a40d-5f883db22c54.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0818b130-f123-5891-83a7-39d2df68be4e",
+      "name": "Redis A · локальный кеш",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/0818b130-f123-5891-83a7-39d2df68be4e.json"
+    },
+    {
+      "role": "element",
+      "id": "element/e1f6a24f-ec61-59d4-877b-98c145d7ba32",
+      "name": "Redis B · локальный кеш",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/technology/e1f6a24f-ec61-59d4-877b-98c145d7ba32.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/78511750-fef8-59b3-ba64-ce5cd425810a",
+      "name": "основной адрес",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/78511750-fef8-59b3-ba64-ce5cd425810a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8a24f653-37c6-5d27-a3c5-52f0f195bbbb",
+      "name": "резервный адрес",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/8a24f653-37c6-5d27-a3c5-52f0f195bbbb.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6762fb61-d1c6-54e2-bb23-ec4878cadaeb",
+      "name": "принимает HTTPS",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/6762fb61-d1c6-54e2-bb23-ec4878cadaeb.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/078dc61a-3430-57f9-a801-5601955ee7a6",
+      "name": "принимает HTTPS",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/078dc61a-3430-57f9-a801-5601955ee7a6.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/30aefc63-20e4-5218-9bc6-49b87c39e2dc",
+      "name": "проксирует запрос",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/30aefc63-20e4-5218-9bc6-49b87c39e2dc.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8a37bc8b-4954-5398-8bf9-a8c53ba9431e",
+      "name": "проксирует запрос",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/8a37bc8b-4954-5398-8bf9-a8c53ba9431e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/88def39b-c7b3-5cee-a5ef-4a49c1731b8d",
+      "name": "SQL",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/88def39b-c7b3-5cee-a5ef-4a49c1731b8d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5a46605a-3a72-52ff-9f4e-2a71581c1f27",
+      "name": "запись после переключения",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5a46605a-3a72-52ff-9f4e-2a71581c1f27.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c8836a82-2e3a-54c0-87ea-eeb1b8da06cf",
+      "name": "читает и наполняет",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/c8836a82-2e3a-54c0-87ea-eeb1b8da06cf.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0ad663dd-cdc9-535a-b121-9efad6fc653b",
+      "name": "читает и наполняет",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0ad663dd-cdc9-535a-b121-9efad6fc653b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3d0d53b1-6439-57a1-b348-b35799723ef8",
+      "name": "создан из образа",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/3d0d53b1-6439-57a1-b348-b35799723ef8.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6ea367da-bb4f-5e87-b667-22311ec9ae1c",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/6ea367da-bb4f-5e87-b667-22311ec9ae1c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5c1951ec-9061-5d0d-b76f-2b5c86dbe0d0",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5c1951ec-9061-5d0d-b76f-2b5c86dbe0d0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/7ab896a9-56ae-53ad-8cc1-1f9103f8343f",
+      "name": "WAL, асинхронно",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/7ab896a9-56ae-53ad-8cc1-1f9103f8343f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d1536695-454a-5fe7-9893-280658b22970",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/d1536695-454a-5fe7-9893-280658b22970.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0b1839c8-3982-561f-bc2d-201822d63742",
+      "name": "маршрут передачи",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0b1839c8-3982-561f-bc2d-201822d63742.json"
+    },
+    {
+      "role": "element",
+      "id": "element/51e2f57a-1226-5aff-aaaf-fa866742a3ae",
+      "name": "Отразить реализацию и зачесть аванс",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/51e2f57a-1226-5aff-aaaf-fa866742a3ae.json"
+    },
+    {
+      "role": "element",
+      "id": "element/fadede68-1f1c-559d-be69-9816690bb27d",
+      "name": "Открытые взносы по отгрузке",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/fadede68-1f1c-559d-be69-9816690bb27d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/baa108db-ff9c-5628-837c-32be821976dd",
+      "name": "Бухгалтер по расчётам с дилерами",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/baa108db-ff9c-5628-837c-32be821976dd.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6c6bcc7a-0809-5e82-87fb-32ea106dabe1",
+      "name": "Строка банковской выписки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/application/6c6bcc7a-0809-5e82-87fb-32ea106dabe1.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/49f3f1c4-35f4-52a7-9f37-6a7e479ab020",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/49f3f1c4-35f4-52a7-9f37-6a7e479ab020.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/0b1dc3a5-00f6-55ee-babe-aa27cdd621b4",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/0b1dc3a5-00f6-55ee-babe-aa27cdd621b4.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4bc9e9a8-c323-589b-af62-69cc405aacb0",
+      "name": "учётная операция",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/4bc9e9a8-c323-589b-af62-69cc405aacb0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5c103e4b-a5b7-5ce0-9833-8e3160d8e8d0",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/5c103e4b-a5b7-5ce0-9833-8e3160d8e8d0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/25b25a7b-387d-5f2b-9081-2cfae87e6e4e",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/25b25a7b-387d-5f2b-9081-2cfae87e6e4e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/51190154-8990-5cb7-b446-513b98486399",
+      "name": "передаёт выписку",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/51190154-8990-5cb7-b446-513b98486399.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4b599dab-d7fc-5b13-942d-7ea19d917967",
+      "name": "чтение",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/4b599dab-d7fc-5b13-942d-7ea19d917967.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/653bf5d8-7ef2-50b0-adb7-c20a8b43b675",
+      "name": "запись",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/653bf5d8-7ef2-50b0-adb7-c20a8b43b675.json"
+    },
+    {
+      "role": "element",
+      "id": "element/cfbf54ad-5f27-5332-b6cd-51bb7237ee34",
+      "name": "Исходно · раздельные журналы цехов",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/migration/cfbf54ad-5f27-5332-b6cd-51bb7237ee34.json"
+    },
+    {
+      "role": "element",
+      "id": "element/31aa93d3-78c3-5c42-b93c-5dc829a59c7d",
+      "name": "Связать выпуск, отгрузку и отзыв",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/migration/31aa93d3-78c3-5c42-b93c-5dc829a59c7d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/bade24f6-572a-5536-9722-622bbb2b973d",
+      "name": "Принятый реестр происхождения партий",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/migration/bade24f6-572a-5536-9722-622bbb2b973d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/4b117225-0ca4-5678-9225-90171f75ba16",
+      "name": "Утверждён пилот на одной пекарне",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/4b117225-0ca4-5678-9225-90171f75ba16.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1f8f4a02-c7d7-5c9e-9ea2-11916c04a402",
+      "name": "Контур прослеживаемости",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/common/1f8f4a02-c7d7-5c9e-9ea2-11916c04a402.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ab710bc8-3e57-5816-bb88-ac085b7aaf54",
+      "name": "Цель · адресный отзыв по партии",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/migration/ab710bc8-3e57-5816-bb88-ac085b7aaf54.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3d862c78-c1f0-5c70-a281-100081b8742e",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/3d862c78-c1f0-5c70-a281-100081b8742e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/fbec48ee-c72a-5f29-aa0f-5b0d8a87292b",
+      "name": "исходные условия",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/fbec48ee-c72a-5f29-aa0f-5b0d8a87292b.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/602ec471-971e-582f-bccb-6a79c84d5c5f",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/602ec471-971e-582f-bccb-6a79c84d5c5f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/dcab6ef2-169d-51f4-9e8d-17eaf0f5ffcf",
+      "name": "состав поставки",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/dcab6ef2-169d-51f4-9e8d-17eaf0f5ffcf.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6471c79d-5007-5187-9c56-c40864dffb9d",
+      "name": "включает",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/6471c79d-5007-5187-9c56-c40864dffb9d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1e445f36-b267-53dd-968d-bb8a786e338a",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/1e445f36-b267-53dd-968d-bb8a786e338a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ce2c6f65-25e3-5ce4-a589-11e5a6cc502c",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/ce2c6f65-25e3-5ce4-a589-11e5a6cc502c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9991aa23-143d-5475-b442-bedcca6b7e8d",
+      "name": "",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/elements/relationships/9991aa23-143d-5475-b442-bedcca6b7e8d.json"
+    },
+    {
+      "role": "canvas",
+      "id": "ca6d2e14-a540-5602-a54d-90b570c553d7",
+      "name": "01 От поля до прилавка",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/01 От поля до прилавка.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "2a7a519c-b417-5793-9bf7-925a63c90633",
+      "name": "02 Две цепочки создания ценности",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/02 Две цепочки создания ценности.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "5fe7f7e5-5cfa-517d-b424-26556c5a9c3c",
+      "name": "03 Пшеница, мука и партия пирожков",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/03 Пшеница, мука и партия пирожков.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "e8584238-125a-551f-9faf-d4c42eccd4ff",
+      "name": "04 Площадки и физическая перевозка",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/04 Площадки и физическая перевозка.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "902ad4ce-977d-52f9-8a36-cab257948145",
+      "name": "05 Закупка и продажа техники",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/05 Закупка и продажа техники.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "5e0f3f59-37f0-50ca-8723-8533a855c462",
+      "name": "06 Четыре канала продаж",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/06 Четыре канала продаж.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "8f5209fb-757b-5a18-b00d-bab69cd2ad9f",
+      "name": "07 Партнёрская партия и условия оплаты",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/07 Партнёрская партия и условия оплаты.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "1e2a53bb-a458-5240-8c03-6bde2eb43bd5",
+      "name": "08 Сотрудник, департамент и контроль качества",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/08 Сотрудник, департамент и контроль качества.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "29a11579-f847-5615-8dd9-02d43fdffc17",
+      "name": "09 История партии и адресный отзыв",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/09 История партии и адресный отзыв.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "34e1d385-fb7b-5070-b3ce-7fe00793839d",
+      "name": "10 Прикладные системы и их границы",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/10 Прикладные системы и их границы.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "45e88909-8b2e-544d-99fe-c655b30f46a8",
+      "name": "11 Комплаенс и информационная безопасность",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/11 Комплаенс и информационная безопасность.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "4304b543-ef81-5e27-9c11-2c9a07cc40d5",
+      "name": "12 От прикладного компонента до сервера",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/12 От прикладного компонента до сервера.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "ca07d7ee-0265-52e7-a28c-4f0896bcb0f1",
+      "name": "13 Два ЦОД и восстановление при отказе",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/13 Два ЦОД и восстановление при отказе.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "191cbfdc-23bf-5765-b912-83ebb241313d",
+      "name": "14 Расчёты с дилером в ERP",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/14 Расчёты с дилером в ERP.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "4fdbdbad-ce9e-55c1-b46c-675887e2dfc5",
+      "name": "15 Переход к прослеживаемой отгрузке",
+      "space": "2c7b0503-2d38-5829-a2c0-807080e485a8",
+      "path": "Колос и печь/15 Переход к прослеживаемой отгрузке.canvas.json"
+    }
+  ]
+}

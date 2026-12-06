@@ -1,0 +1,10 @@
+{
+  "id": "relationship/5b3d2cf5-ffcd-536b-a72c-22faaef14752",
+  "kind": "Association",
+  "name": "контекст дилера",
+  "documentation": "",
+  "externalId": "5b3d2cf5-ffcd-536b-a72c-22faaef14752",
+  "details": {},
+  "sourceObject": "element/68951f32-a637-5917-94e0-834c94e82f18",
+  "targetObject": "element/0cb9d57d-fe94-5606-8637-1b098d642494"
+}

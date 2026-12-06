@@ -1,0 +1,10 @@
+{
+  "id": "relationship/4acda98b-0ec9-56e3-a49c-e61855638c9f",
+  "kind": "ReturnMessage",
+  "name": "Подтвердить приём",
+  "documentation": "",
+  "externalId": "4acda98b-0ec9-56e3-a49c-e61855638c9f",
+  "details": {},
+  "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+  "targetObject": "element/18299f68-2552-5b2f-9278-57abb760c316"
+}

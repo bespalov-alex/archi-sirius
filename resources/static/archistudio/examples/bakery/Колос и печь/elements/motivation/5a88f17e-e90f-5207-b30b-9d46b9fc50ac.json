@@ -1,0 +1,9 @@
+{
+  "id": "element/5a88f17e-e90f-5207-b30b-9d46b9fc50ac",
+  "kind": "Requirement",
+  "family": "motivation",
+  "name": "Найти все отгрузки партии за 30 минут",
+  "documentation": "",
+  "externalId": "req",
+  "details": {}
+}

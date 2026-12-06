@@ -1,0 +1,9 @@
+{
+  "id": "element/9d92759c-8c92-5122-9b7e-c897846d03b6",
+  "kind": "Process",
+  "family": "common",
+  "name": "Принять заказ покупателя",
+  "documentation": "",
+  "externalId": "onlineorder",
+  "details": {}
+}

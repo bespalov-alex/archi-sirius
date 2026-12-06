@@ -1,0 +1,10 @@
+{
+  "id": "relationship/6471c79d-5007-5187-9c56-c40864dffb9d",
+  "kind": "Association",
+  "name": "включает",
+  "documentation": "",
+  "externalId": "6471c79d-5007-5187-9c56-c40864dffb9d",
+  "details": {},
+  "sourceObject": "element/ab710bc8-3e57-5816-bb88-ac085b7aaf54",
+  "targetObject": "element/1f8f4a02-c7d7-5c9e-9ea2-11916c04a402"
+}

@@ -16,9 +16,8 @@ record ModelArchive(String id, String name, Map<String,String> notations, Map<St
         for (var sheet : sheets) {
             var model = models.computeIfAbsent(sheet.modelId(), id -> new ModelArchive(id, sheet.modelName(),
                 Map.of("archimate", sheet.archimateVersion()), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>()));
-            if (!model.notations.get("archimate").equals(sheet.archimateVersion())) throw new IllegalArgumentException(Messages.get("inconsistent.model.version"));
             ObjectNode view = json.valueToTree(sheet);
-            view.without(List.of("modelId", "modelName", "archimateVersion"));
+            view.without(List.of("modelId", "modelName"));
             var refs = new HashMap<String,String>();
             for (var n : sheet.nodes()) if (!Notation.annotation(n.kind())) {
                 refs.put(n.id(), "element/" + key(n.concept(), key(n.externalId(), n.id())));
@@ -72,7 +71,7 @@ record ModelArchive(String id, String name, Map<String,String> notations, Map<St
             if (model.inventories != null) graphs.addAll(model.inventories);
             for (var graph : graphs) {
                 var view = graph.deepCopy();
-                view.put("modelId", model.id).put("modelName", model.name).put("archimateVersion", model.notations.get("archimate"));
+                view.put("modelId", model.id).put("modelName", model.name);
                 var endpoints = new HashMap<String,String>();
                 for (var collection : List.of("nodes","links")) for (var entry : view.path(collection)) {
                     if (entry.hasNonNull("object")) endpoints.put(entry.path("id").asString(), entry.path("object").asString());

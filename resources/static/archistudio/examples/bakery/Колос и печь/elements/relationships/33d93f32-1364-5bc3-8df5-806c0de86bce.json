@@ -1,0 +1,10 @@
+{
+  "id": "relationship/33d93f32-1364-5bc3-8df5-806c0de86bce",
+  "kind": "Assignment",
+  "name": "выполняет функцию",
+  "documentation": "",
+  "externalId": "33d93f32-1364-5bc3-8df5-806c0de86bce",
+  "details": {},
+  "sourceObject": "element/9671e2e4-4032-5fb5-a6bc-e6c4039ab583",
+  "targetObject": "element/60d68552-21fe-5c56-9291-f37a701620a6"
+}

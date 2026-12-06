@@ -1,0 +1,9 @@
+{
+  "id": "element/2589d6dc-6eb9-58b9-a348-e0760079ad2d",
+  "kind": "Requirement",
+  "family": "motivation",
+  "name": "Дилеру доступны только его заказы",
+  "documentation": "",
+  "externalId": "isolation",
+  "details": {}
+}

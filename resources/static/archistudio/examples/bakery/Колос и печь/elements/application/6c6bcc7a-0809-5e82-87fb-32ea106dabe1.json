@@ -1,0 +1,9 @@
+{
+  "id": "element/6c6bcc7a-0809-5e82-87fb-32ea106dabe1",
+  "kind": "DataObject",
+  "family": "application",
+  "name": "Строка банковской выписки",
+  "documentation": "",
+  "externalId": "bankline",
+  "details": {}
+}

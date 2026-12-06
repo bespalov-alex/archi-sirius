@@ -1,0 +1,10 @@
+{
+  "id": "relationship/f20c29ab-be75-5f29-b3d4-522c2f09a374",
+  "kind": "Association",
+  "name": "приём зерна",
+  "documentation": "",
+  "externalId": "f20c29ab-be75-5f29-b3d4-522c2f09a374",
+  "details": {},
+  "sourceObject": "element/4f685b51-cd66-5296-a0bc-955f403a4b3d",
+  "targetObject": "element/cdcede97-0fbb-542b-9c56-e0f0317665df"
+}

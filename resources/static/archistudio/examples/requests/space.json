@@ -1,0 +1,61 @@
+{
+  "format": "archi-sirius-space",
+  "version": 1,
+  "project": "048a70df-95e7-4040-ab35-24249da95b24",
+  "name": "Приём заявок (ERD)",
+  "description": "",
+  "revision": 0,
+  "library": {},
+  "libraryKeys": [],
+  "files": [
+    {
+      "role": "space",
+      "id": "0c76fc70-f13a-42c4-851c-a64557e14a64",
+      "name": "Заявки",
+      "space": null,
+      "path": "Заявки/space.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8038c677-08a3-49b1-b041-c9656449ac34",
+      "name": "Заявитель",
+      "space": "0c76fc70-f13a-42c4-851c-a64557e14a64",
+      "path": "Заявки/elements/erd/8038c677-08a3-49b1-b041-c9656449ac34.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6d0c3306-a130-4bcc-8143-8dc81d5491bf",
+      "name": "Заявка",
+      "space": "0c76fc70-f13a-42c4-851c-a64557e14a64",
+      "path": "Заявки/elements/erd/6d0c3306-a130-4bcc-8143-8dc81d5491bf.json"
+    },
+    {
+      "role": "element",
+      "id": "element/9dbda98c-cbf1-489d-8c4c-7d5c855cd425",
+      "name": "Строка заявки",
+      "space": "0c76fc70-f13a-42c4-851c-a64557e14a64",
+      "path": "Заявки/elements/erd/9dbda98c-cbf1-489d-8c4c-7d5c855cd425.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/15cfc21f-efa8-49a6-835e-673a7e8aa358",
+      "name": "",
+      "space": "0c76fc70-f13a-42c4-851c-a64557e14a64",
+      "path": "Заявки/elements/relationships/15cfc21f-efa8-49a6-835e-673a7e8aa358.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/14fe7c28-a706-483c-a07d-4cb8758584c6",
+      "name": "",
+      "space": "0c76fc70-f13a-42c4-851c-a64557e14a64",
+      "path": "Заявки/elements/relationships/14fe7c28-a706-483c-a07d-4cb8758584c6.json"
+    },
+    {
+      "role": "canvas",
+      "id": "ac29c552-c4fb-48ac-9367-0a9f9a94263e",
+      "name": "Структура заявки",
+      "space": "0c76fc70-f13a-42c4-851c-a64557e14a64",
+      "path": "Заявки/Структура заявки.canvas.json"
+    }
+  ]
+}

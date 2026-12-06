@@ -1,0 +1,10 @@
+{
+  "id": "relationship/94b4b54f-a30a-53ee-b908-ea6d7bcf095b",
+  "kind": "ReturnMessage",
+  "name": "Подтвердить паспорт партии",
+  "documentation": "",
+  "externalId": "94b4b54f-a30a-53ee-b908-ea6d7bcf095b",
+  "details": {},
+  "sourceObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e",
+  "targetObject": "element/f81a8735-b7c6-5f90-93e2-252c1e634684"
+}

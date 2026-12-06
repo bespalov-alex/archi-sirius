@@ -1,0 +1,10 @@
+{
+  "id": "relationship/22e9543a-e6a1-5f42-a8a6-69fdfce0ece8",
+  "kind": "AsynchronousMessage",
+  "name": "Запросить повторный анализ",
+  "documentation": "",
+  "externalId": "22e9543a-e6a1-5f42-a8a6-69fdfce0ece8",
+  "details": {},
+  "sourceObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e",
+  "targetObject": "element/f81a8735-b7c6-5f90-93e2-252c1e634684"
+}

@@ -19,7 +19,7 @@ async function checkout(){
   await page.getByRole('row').filter({hasText:name}).getByRole('button',{name:'Open',exact:true}).click();
   await page.getByRole('table').waitFor({state:'hidden'});
   const manifest=()=>page.evaluate(async()=>{
-    const handle=await (await window.showDirectoryPicker()).getFileHandle('Project.archiproject');
+    const handle=await (await window.showDirectoryPicker()).getFileHandle('space.json');
     return JSON.parse(await (await handle.getFile()).text());
   });
   assert.equal((await manifest()).source.id,id);

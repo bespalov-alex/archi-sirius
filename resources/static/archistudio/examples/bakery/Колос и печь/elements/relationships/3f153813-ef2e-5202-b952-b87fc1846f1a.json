@@ -1,0 +1,10 @@
+{
+  "id": "relationship/3f153813-ef2e-5202-b952-b87fc1846f1a",
+  "kind": "Triggering",
+  "name": "если были отгрузки",
+  "documentation": "",
+  "externalId": "3f153813-ef2e-5202-b952-b87fc1846f1a",
+  "details": {},
+  "sourceObject": "element/f820c251-29cb-5f46-901e-97d70c5b377a",
+  "targetObject": "element/6545aafd-3f22-5136-bf8d-0581fa425de3"
+}

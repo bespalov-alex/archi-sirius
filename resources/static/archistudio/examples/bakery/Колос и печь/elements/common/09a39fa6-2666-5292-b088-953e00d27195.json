@@ -1,0 +1,9 @@
+{
+  "id": "element/09a39fa6-2666-5292-b088-953e00d27195",
+  "kind": "Event",
+  "family": "common",
+  "name": "Полная предоплата получена",
+  "documentation": "",
+  "externalId": "paid",
+  "details": {}
+}

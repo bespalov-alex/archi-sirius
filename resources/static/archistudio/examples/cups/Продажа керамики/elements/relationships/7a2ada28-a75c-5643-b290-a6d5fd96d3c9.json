@@ -1,0 +1,10 @@
+{
+  "id": "relationship/7a2ada28-a75c-5643-b290-a6d5fd96d3c9",
+  "kind": "ReturnMessage",
+  "name": "Перейти к оплате",
+  "documentation": "",
+  "externalId": "7a2ada28-a75c-5643-b290-a6d5fd96d3c9",
+  "details": {},
+  "sourceObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+  "targetObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+}

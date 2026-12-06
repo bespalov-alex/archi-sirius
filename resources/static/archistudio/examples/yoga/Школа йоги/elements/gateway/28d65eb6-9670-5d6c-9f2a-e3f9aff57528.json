@@ -1,0 +1,9 @@
+{
+  "id": "element/28d65eb6-9670-5d6c-9f2a-e3f9aff57528",
+  "kind": "ExclusiveGateway",
+  "family": "gateway",
+  "name": "Забронировать место",
+  "documentation": "",
+  "externalId": "",
+  "details": {}
+}

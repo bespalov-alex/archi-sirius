@@ -1,0 +1,10 @@
+{
+  "id": "relationship/5ca7f89f-85c6-5089-8eff-b05f3f79cb5b",
+  "kind": "Association",
+  "name": "точка погрузки",
+  "documentation": "",
+  "externalId": "5ca7f89f-85c6-5089-8eff-b05f3f79cb5b",
+  "details": {},
+  "sourceObject": "element/06d697e4-0479-58b3-bdd3-5045ebf7af5f",
+  "targetObject": "element/cdcede97-0fbb-542b-9c56-e0f0317665df"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/3387ced9-388b-513e-838a-97109353f30f",
+  "kind": "Association",
+  "name": "учитывает отгрузку",
+  "documentation": "",
+  "externalId": "3387ced9-388b-513e-838a-97109353f30f",
+  "details": {},
+  "sourceObject": "element/ca3a7b40-6a1a-521e-993b-1fc970342f2f",
+  "targetObject": "element/eb97d847-2d4c-5845-b9b2-62bf329d5a9a"
+}

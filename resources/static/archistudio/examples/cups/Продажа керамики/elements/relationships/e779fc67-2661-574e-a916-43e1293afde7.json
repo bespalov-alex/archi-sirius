@@ -1,0 +1,10 @@
+{
+  "id": "relationship/e779fc67-2661-574e-a916-43e1293afde7",
+  "kind": "ReturnMessage",
+  "name": "Согласовать новую чашку",
+  "documentation": "",
+  "externalId": "e779fc67-2661-574e-a916-43e1293afde7",
+  "details": {},
+  "sourceObject": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+  "targetObject": "element/c3718b65-5a21-585c-ad89-dce0a2102a69"
+}

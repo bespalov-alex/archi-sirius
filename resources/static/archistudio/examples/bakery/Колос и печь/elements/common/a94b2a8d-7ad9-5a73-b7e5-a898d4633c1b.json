@@ -1,0 +1,9 @@
+{
+  "id": "element/a94b2a8d-7ad9-5a73-b7e5-a898d4633c1b",
+  "kind": "Process",
+  "family": "common",
+  "name": "Разрешить отгрузку партии",
+  "documentation": "",
+  "externalId": "authorize",
+  "details": {}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/7b7f8fcc-521e-5bca-a3ef-02ea0c3f2f70",
+  "kind": "Association",
+  "name": "аутентификация",
+  "documentation": "",
+  "externalId": "7b7f8fcc-521e-5bca-a3ef-02ea0c3f2f70",
+  "details": {},
+  "sourceObject": "element/9c41028e-025d-5171-ad98-68aca9888066",
+  "targetObject": "element/68951f32-a637-5917-94e0-834c94e82f18"
+}

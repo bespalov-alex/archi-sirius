@@ -1,0 +1,10 @@
+{
+  "id": "relationship/a6fc68a4-4f61-5668-959d-16e8d094f319",
+  "kind": "SequenceFlow",
+  "name": "Уточнение",
+  "documentation": "",
+  "externalId": "a6fc68a4-4f61-5668-959d-16e8d094f319",
+  "details": {},
+  "sourceObject": "element/64ec3d52-3db9-5a8e-a0ca-4c075d5f0411",
+  "targetObject": "element/38fd4c01-9106-5e5c-990a-3aae8c9a8a65"
+}

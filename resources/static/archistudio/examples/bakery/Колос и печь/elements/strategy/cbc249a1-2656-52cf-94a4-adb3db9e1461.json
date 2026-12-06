@@ -1,0 +1,9 @@
+{
+  "id": "element/cbc249a1-2656-52cf-94a4-adb3db9e1461",
+  "kind": "Capability",
+  "family": "strategy",
+  "name": "Прослеживаемость партий",
+  "documentation": "",
+  "externalId": "tracecap",
+  "details": {}
+}

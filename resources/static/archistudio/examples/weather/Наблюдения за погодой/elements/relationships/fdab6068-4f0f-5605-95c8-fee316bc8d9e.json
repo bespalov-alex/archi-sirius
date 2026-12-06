@@ -1,0 +1,10 @@
+{
+  "id": "relationship/fdab6068-4f0f-5605-95c8-fee316bc8d9e",
+  "kind": "Flow",
+  "name": "Нет",
+  "documentation": "",
+  "externalId": "fdab6068-4f0f-5605-95c8-fee316bc8d9e",
+  "details": {},
+  "sourceObject": "element/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea",
+  "targetObject": "element/efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d"
+}

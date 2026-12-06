@@ -1,0 +1,136 @@
+{
+  "id": "51690968-2e8c-5218-a996-6d30efadc1cf",
+  "name": "02 · Продажа последней чашки",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "b35ea957-d259-54fc-af77-2601cc497946",
+      "parent": null,
+      "x": 32,
+      "y": 40,
+      "width": 160,
+      "height": 340,
+      "presentation": "",
+      "style": null,
+      "concept": "11b708b2-75a3-56bf-8697-0c3807e9570a",
+      "details": {},
+      "object": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+    },
+    {
+      "id": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+      "parent": null,
+      "x": 280,
+      "y": 40,
+      "width": 160,
+      "height": 340,
+      "presentation": "",
+      "style": null,
+      "concept": "43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+      "details": {},
+      "object": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+    },
+    {
+      "id": "ee6baf53-9afc-5897-ac26-22a5ead918b3",
+      "parent": null,
+      "x": 528,
+      "y": 40,
+      "width": 160,
+      "height": 340,
+      "presentation": "",
+      "style": null,
+      "concept": "f3fd5b9f-d6af-53ff-8460-556ddf10f9be",
+      "details": {},
+      "object": "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be"
+    },
+    {
+      "id": "3f17de04-a870-57ef-8495-c9661093a874",
+      "parent": null,
+      "x": 776,
+      "y": 40,
+      "width": 160,
+      "height": 340,
+      "presentation": "",
+      "style": null,
+      "concept": "25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+      "details": {},
+      "object": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+    }
+  ],
+  "links": [
+    {
+      "id": "0573b359-6c0f-54f7-bdea-cb9c242007c3",
+      "source": "b35ea957-d259-54fc-af77-2601cc497946",
+      "target": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 24
+      },
+      "details": {},
+      "object": "relationship/d98c95ff-4c5d-55a5-bcb4-95a1db8d6543"
+    },
+    {
+      "id": "b14cbfd5-aa9f-5897-ade6-3c7103980d79",
+      "source": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+      "target": "ee6baf53-9afc-5897-ac26-22a5ead918b3",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 72
+      },
+      "details": {},
+      "object": "relationship/8e7f23d7-cc2b-55dc-b770-0a25568910ea"
+    },
+    {
+      "id": "9dc4d237-2460-5199-ab03-3e9862de3c69",
+      "source": "ee6baf53-9afc-5897-ac26-22a5ead918b3",
+      "target": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 120
+      },
+      "details": {},
+      "object": "relationship/575b34a8-ef9c-5a3c-9c05-39941f12ac6d"
+    },
+    {
+      "id": "6595ceca-3fd7-59b4-8736-6155018c9066",
+      "source": "81421aa3-2205-51d3-953a-0cc6a4e1cf2e",
+      "target": "b35ea957-d259-54fc-af77-2601cc497946",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 168
+      },
+      "details": {},
+      "object": "relationship/952c279d-bc85-5ad9-b21b-5c8365579e78"
+    },
+    {
+      "id": "829b2a52-e624-53d5-a824-47b7ab0f7ebe",
+      "source": "b35ea957-d259-54fc-af77-2601cc497946",
+      "target": "3f17de04-a870-57ef-8495-c9661093a874",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 216
+      },
+      "details": {},
+      "object": "relationship/9dc85d64-9cce-5c75-8fd6-2496f567849c"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

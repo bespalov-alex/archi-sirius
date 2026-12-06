@@ -1,0 +1,9 @@
+{
+  "id": "element/9bfc796c-ba7e-5db9-a149-0a2c17fc1434",
+  "kind": "Service",
+  "family": "common",
+  "name": "Регистрация заказа",
+  "documentation": "",
+  "externalId": "ordersvc",
+  "details": {}
+}

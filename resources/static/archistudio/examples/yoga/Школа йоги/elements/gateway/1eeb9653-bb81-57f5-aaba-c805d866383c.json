@@ -1,0 +1,9 @@
+{
+  "id": "element/1eeb9653-bb81-57f5-aaba-c805d866383c",
+  "kind": "ExclusiveGateway",
+  "family": "gateway",
+  "name": "Выдать сертификат",
+  "documentation": "",
+  "externalId": "",
+  "details": {}
+}

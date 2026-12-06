@@ -13,5 +13,8 @@
   },
   {
     "id": "weather"
+  },
+  {
+    "id": "requests"
   }
 ]

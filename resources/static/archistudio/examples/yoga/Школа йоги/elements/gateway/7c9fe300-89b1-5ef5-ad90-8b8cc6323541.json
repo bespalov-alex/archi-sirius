@@ -1,0 +1,9 @@
+{
+  "id": "element/7c9fe300-89b1-5ef5-ad90-8b8cc6323541",
+  "kind": "ExclusiveGateway",
+  "family": "gateway",
+  "name": "Создать карточку обращения",
+  "documentation": "",
+  "externalId": "",
+  "details": {}
+}

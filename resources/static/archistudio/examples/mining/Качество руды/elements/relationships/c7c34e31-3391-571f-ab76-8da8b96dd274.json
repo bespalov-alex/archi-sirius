@@ -1,0 +1,10 @@
+{
+  "id": "relationship/c7c34e31-3391-571f-ab76-8da8b96dd274",
+  "kind": "Trace",
+  "name": "Основание для отгрузки",
+  "documentation": "",
+  "externalId": "c7c34e31-3391-571f-ab76-8da8b96dd274",
+  "details": {},
+  "sourceObject": "element/5e55fda2-7e33-53d1-8770-caf7456ca4e3",
+  "targetObject": "element/7d3459d2-2d75-5f48-ab49-1cb71b253f14"
+}

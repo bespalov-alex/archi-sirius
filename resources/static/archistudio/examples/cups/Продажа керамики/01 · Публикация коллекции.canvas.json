@@ -1,0 +1,99 @@
+{
+  "id": "dbf77c99-5f40-5f5b-aabe-186e6007e42a",
+  "name": "01 · Публикация коллекции",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "be9f7b32-ecd6-55d0-b1bf-dfc8e7789347",
+      "parent": null,
+      "x": 32,
+      "y": 40,
+      "width": 160,
+      "height": 244,
+      "presentation": "",
+      "style": null,
+      "concept": "c3718b65-5a21-585c-ad89-dce0a2102a69",
+      "details": {},
+      "object": "element/c3718b65-5a21-585c-ad89-dce0a2102a69"
+    },
+    {
+      "id": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+      "parent": null,
+      "x": 280,
+      "y": 40,
+      "width": 160,
+      "height": 244,
+      "presentation": "",
+      "style": null,
+      "concept": "b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+      "details": {},
+      "object": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+    },
+    {
+      "id": "fb464068-7f13-5113-acb8-0678d8f0b5cf",
+      "parent": null,
+      "x": 528,
+      "y": 40,
+      "width": 160,
+      "height": 244,
+      "presentation": "",
+      "style": null,
+      "concept": "11b708b2-75a3-56bf-8697-0c3807e9570a",
+      "details": {},
+      "object": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+    }
+  ],
+  "links": [
+    {
+      "id": "b548b003-4e87-53d5-9276-565b85289c4d",
+      "source": "be9f7b32-ecd6-55d0-b1bf-dfc8e7789347",
+      "target": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 24
+      },
+      "details": {},
+      "object": "relationship/a86e39ec-f6a5-5470-be42-4c33eb28b825"
+    },
+    {
+      "id": "6f19cfde-2d92-5e39-9497-368782eb5bff",
+      "source": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+      "target": "fb464068-7f13-5113-acb8-0678d8f0b5cf",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 72
+      },
+      "details": {},
+      "object": "relationship/852f3ce7-deaf-57f8-ab2a-f6bb56a46641"
+    },
+    {
+      "id": "8d7c4e55-3291-525d-9727-22adc42445e8",
+      "source": "fb464068-7f13-5113-acb8-0678d8f0b5cf",
+      "target": "fef4d0f3-c064-5be2-b986-246c07c81eed",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 120
+      },
+      "details": {},
+      "object": "relationship/b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

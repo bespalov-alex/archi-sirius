@@ -1,0 +1,10 @@
+{
+  "id": "relationship/0b1839c8-3982-561f-bc2d-201822d63742",
+  "kind": "Association",
+  "name": "маршрут передачи",
+  "documentation": "",
+  "externalId": "0b1839c8-3982-561f-bc2d-201822d63742",
+  "details": {},
+  "sourceObject": "element/57443899-a833-555e-8183-904e155d2ada",
+  "targetObject": "element/f8f5df9a-d598-5513-aaa4-fcd659d1176a"
+}

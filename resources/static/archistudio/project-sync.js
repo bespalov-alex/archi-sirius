@@ -11,8 +11,8 @@ const object=v=>v!=null&&typeof v==='object'&&!Array.isArray(v);
 const keys=(...objects)=>[...new Set(objects.flatMap(o=>Object.keys(o??{})))];
 export function frame(project,sheets,documents){
   const models={},views={};
-  for(const {revision,readOnly,modelName,archimateVersion,...sheet} of sheets){
-    models[sheet.modelId]={name:modelName,version:archimateVersion};
+  for(const {revision,readOnly,modelName,...sheet} of sheets){
+    models[sheet.modelId]={name:modelName};
     views[sheet.id]=sheet;
   }
   return structuredClone({properties:{name:project.name,description:project.description??''},models,views,documents});
@@ -21,7 +21,7 @@ export function sheetsOf(frame){
   return Object.values(frame.views).map(sheet=>{
     const model=frame.models[sheet.modelId];
     if(!model)throw new Error(t('the.selected.view.needs.its.model.keep.the.model.or'));
-    return {...sheet,modelName:model.name,archimateVersion:model.version,revision:'',readOnly:false};
+    return {...sheet,modelName:model.name,revision:'',readOnly:false};
   });
 }
 function geometry(sheet){

@@ -1,0 +1,9 @@
+{
+  "id": "element/0cb9d57d-fe94-5606-8637-1b098d642494",
+  "kind": "ApplicationComponent",
+  "family": "application",
+  "name": "Компонент Интерфейс заказов",
+  "documentation": "",
+  "externalId": "orderapi",
+  "details": {}
+}

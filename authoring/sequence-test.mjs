@@ -1,3 +1,4 @@
+import {openSpace} from './space-fixture.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
@@ -24,8 +25,7 @@ try {
   const native=await preview(xml.replace(/ studio(?:Sequence|Kind)="[^"]*"/g,''));
   assert(native.nodes.some(n=>n.kind==='SequenceDatabase'));
   assert(native.links.some(l=>l.kind==='ReturnMessage'&&l.route.messageOffset>0));
-  const project={format:'archi-sirius-project',version:1,project:crypto.randomUUID(),name:'Test',sheets:[graph],documents:{revision:0,data:{}}};
-  await page.locator('#project-file').setInputFiles({name:'Test.archiproject',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await openSpace(page,[graph]);
   const view=page.locator('[data-view="'+graph.id+'"]').first();
   await view.waitFor({state:'attached'});
   await view.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.click()});

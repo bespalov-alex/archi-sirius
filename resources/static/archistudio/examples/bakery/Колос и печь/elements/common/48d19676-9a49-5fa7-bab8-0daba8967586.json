@@ -1,0 +1,9 @@
+{
+  "id": "element/48d19676-9a49-5fa7-bab8-0daba8967586",
+  "kind": "Process",
+  "family": "common",
+  "name": "Запросить лимит дилера",
+  "documentation": "",
+  "externalId": "request",
+  "details": {}
+}

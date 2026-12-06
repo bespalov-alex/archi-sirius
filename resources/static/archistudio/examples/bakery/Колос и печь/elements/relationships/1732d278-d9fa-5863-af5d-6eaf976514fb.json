@@ -1,0 +1,10 @@
+{
+  "id": "relationship/1732d278-d9fa-5863-af5d-6eaf976514fb",
+  "kind": "Association",
+  "name": "передаёт заказы",
+  "documentation": "",
+  "externalId": "1732d278-d9fa-5863-af5d-6eaf976514fb",
+  "details": {},
+  "sourceObject": "element/572d24c8-7380-5e57-8d1f-b43e4347b6b8",
+  "targetObject": "element/94367096-efab-5bc4-bea1-0f9a95136b58"
+}

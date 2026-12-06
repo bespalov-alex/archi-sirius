@@ -30,7 +30,7 @@ export const title = value => {
   return label===key ? String(value).replace(/([a-z0-9])([A-Z])/g,'$1 $2') : label;
 };
 export const isBpmn = family => ['activity', 'event', 'gateway', 'participant'].includes(family);
-export const notation = family => family === 'annotation' ? 'free' : ['sequence', 'free'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
+export const notation = family => family === 'annotation' ? 'free' : ['sequence', 'free','erd','markdown'].includes(family) ? family : isBpmn(family) ? 'bpmn' : 'archimate';
 export const familyLabel = family => labels[family] ?? family;
 export const tone = (family, kind) => (kind==='Note'||kind==='VisualGroup')?['#ffffff','#000000']:['Pool','BlackBoxPool','Lane','Grouping'].includes(kind) ? ['#ffffff','#657588'] : colors[family] ?? colors.other;
 
@@ -118,6 +118,8 @@ export function glyph(kind, family) {
   const drawing = svg('g', { fill: 'none', stroke: '#192d48', 'stroke-width': 1.55, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   element.append(drawing);
   const path = data => drawing.append(svg('path', { d: data }));
+  if(family==='erd'){path('M2 3h20v18H2zM2 9h20M8 9v12M2 15h20');return element}
+  if(family==='markdown'){path('M3 3h13l5 5v13H3zM16 3v5h5M6 17v-6l3 4 3-4v6m4-6v6m-2-2 2 2 2-2');return element}
   const circle = (radius, fill = 'none', width = 1.55) =>
     drawing.append(svg('circle', { cx: 12, cy: 12, r: radius, fill, 'stroke-width': width }));
   if(family==='sequence' && kind.startsWith('Sequence') && kind!=='SequenceActor'){

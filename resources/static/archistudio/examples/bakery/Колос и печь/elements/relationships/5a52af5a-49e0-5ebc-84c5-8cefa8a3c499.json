@@ -1,0 +1,10 @@
+{
+  "id": "relationship/5a52af5a-49e0-5ebc-84c5-8cefa8a3c499",
+  "kind": "Association",
+  "name": "ведёт историю преобразований",
+  "documentation": "",
+  "externalId": "5a52af5a-49e0-5ebc-84c5-8cefa8a3c499",
+  "details": {},
+  "sourceObject": "element/9ea0b28e-44a1-58a2-bf3e-275cf428e649",
+  "targetObject": "element/9518446f-8a80-5c01-904a-f591ee220fdf"
+}

@@ -1,0 +1,128 @@
+{
+  "id": "ac29c552-c4fb-48ac-9367-0a9f9a94263e",
+  "name": "Структура заявки",
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "routing": "smooth",
+    "spacing": 44
+  },
+  "nodes": [
+    {
+      "id": "8038c677-08a3-49b1-b041-c9656449ac34",
+      "concept": "8038c677-08a3-49b1-b041-c9656449ac34",
+      "x": 35,
+      "y": 90,
+      "width": 190,
+      "height": 96,
+      "parent": null,
+      "details": {
+        "attributes": {
+          "columns": [
+            {
+              "id": "bf80f9e7-ade2-4ab8-a3aa-fc5bb9030dba",
+              "name": "Идентификатор",
+              "type": "UUID",
+              "key": "PK"
+            },
+            {
+              "id": "19dece87-06f6-4959-abfa-59d91996106b",
+              "name": "Имя",
+              "type": "text",
+              "key": ""
+            }
+          ]
+        }
+      },
+      "object": "element/8038c677-08a3-49b1-b041-c9656449ac34"
+    },
+    {
+      "id": "6d0c3306-a130-4bcc-8143-8dc81d5491bf",
+      "concept": "6d0c3306-a130-4bcc-8143-8dc81d5491bf",
+      "x": 295,
+      "y": 90,
+      "width": 190,
+      "height": 96,
+      "parent": null,
+      "details": {
+        "attributes": {
+          "columns": [
+            {
+              "id": "0fa50bcc-dfd8-43fb-9cc1-2259aa4bf641",
+              "name": "Идентификатор",
+              "type": "UUID",
+              "key": "PK"
+            },
+            {
+              "id": "c33167bc-ba9d-48e4-a433-35eba2b664a6",
+              "name": "Дата создания",
+              "type": "date",
+              "key": ""
+            }
+          ]
+        }
+      },
+      "object": "element/6d0c3306-a130-4bcc-8143-8dc81d5491bf"
+    },
+    {
+      "id": "9dbda98c-cbf1-489d-8c4c-7d5c855cd425",
+      "concept": "9dbda98c-cbf1-489d-8c4c-7d5c855cd425",
+      "x": 555,
+      "y": 90,
+      "width": 190,
+      "height": 96,
+      "parent": null,
+      "details": {
+        "attributes": {
+          "columns": [
+            {
+              "id": "367a19b0-70fe-47f4-a9b4-36e6f4c9e7a7",
+              "name": "Идентификатор",
+              "type": "UUID",
+              "key": "PK"
+            },
+            {
+              "id": "618a2021-e9c9-4211-8fab-849571ff60c7",
+              "name": "Дата создания",
+              "type": "date",
+              "key": ""
+            }
+          ]
+        }
+      },
+      "object": "element/9dbda98c-cbf1-489d-8c4c-7d5c855cd425"
+    }
+  ],
+  "links": [
+    {
+      "id": "15cfc21f-efa8-49a6-835e-673a7e8aa358",
+      "source": "8038c677-08a3-49b1-b041-c9656449ac34",
+      "target": "6d0c3306-a130-4bcc-8143-8dc81d5491bf",
+      "details": {
+        "attributes": {
+          "source": "1",
+          "target": "0..*"
+        }
+      },
+      "object": "relationship/15cfc21f-efa8-49a6-835e-673a7e8aa358"
+    },
+    {
+      "id": "14fe7c28-a706-483c-a07d-4cb8758584c6",
+      "source": "6d0c3306-a130-4bcc-8143-8dc81d5491bf",
+      "target": "9dbda98c-cbf1-489d-8c4c-7d5c855cd425",
+      "details": {
+        "attributes": {
+          "source": "1",
+          "target": "0..*"
+        }
+      },
+      "object": "relationship/14fe7c28-a706-483c-a07d-4cb8758584c6"
+    }
+  ],
+  "folders": [],
+  "documentation": "",
+  "externalId": "",
+  "revision": "",
+  "archimateVersion": "4"
+}

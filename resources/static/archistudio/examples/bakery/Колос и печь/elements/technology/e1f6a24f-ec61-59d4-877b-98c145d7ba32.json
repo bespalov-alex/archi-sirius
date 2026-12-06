@@ -1,0 +1,9 @@
+{
+  "id": "element/e1f6a24f-ec61-59d4-877b-98c145d7ba32",
+  "kind": "SystemSoftware",
+  "family": "technology",
+  "name": "Redis B · локальный кеш",
+  "documentation": "",
+  "externalId": "cacheb",
+  "details": {}
+}

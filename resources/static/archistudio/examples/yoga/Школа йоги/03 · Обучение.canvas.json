@@ -1,0 +1,217 @@
+{
+  "id": "fe1bbe69-931e-5897-af4a-37aba65e9d36",
+  "name": "03 · Обучение",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "fc634a54-c70c-56ce-8f8c-c3e2a56d535d",
+      "parent": null,
+      "x": 16,
+      "y": 16,
+      "width": 1216,
+      "height": 376,
+      "presentation": "",
+      "style": null,
+      "concept": "7f2aaddb-f83e-5c4f-b380-2cfd50f41861",
+      "details": {},
+      "object": "element/7f2aaddb-f83e-5c4f-b380-2cfd50f41861"
+    },
+    {
+      "id": "2b0ee108-c60c-5501-9944-1e7b762316e4",
+      "parent": "fc634a54-c70c-56ce-8f8c-c3e2a56d535d",
+      "x": 48,
+      "y": 24,
+      "width": 1176,
+      "height": 168,
+      "presentation": "",
+      "style": null,
+      "concept": "3ed8ac77-8edb-566a-a4d1-cf0253914ff9",
+      "details": {},
+      "object": "element/3ed8ac77-8edb-566a-a4d1-cf0253914ff9"
+    },
+    {
+      "id": "887c0ae0-1487-571b-bf62-adafa77faec7",
+      "parent": "fc634a54-c70c-56ce-8f8c-c3e2a56d535d",
+      "x": 48,
+      "y": 192,
+      "width": 1176,
+      "height": 192,
+      "presentation": "",
+      "style": null,
+      "concept": "13d44142-9ad0-55fc-bc36-2dd1886d1eda",
+      "details": {},
+      "object": "element/13d44142-9ad0-55fc-bc36-2dd1886d1eda"
+    },
+    {
+      "id": "24b40d4f-8645-5805-8afc-73b69c5380d9",
+      "parent": "2b0ee108-c60c-5501-9944-1e7b762316e4",
+      "x": 88,
+      "y": 80,
+      "width": 40,
+      "height": 40,
+      "presentation": "",
+      "style": null,
+      "concept": "f7a5fa3d-65ea-5101-9ea0-37683097deb1",
+      "details": {},
+      "object": "element/f7a5fa3d-65ea-5101-9ea0-37683097deb1"
+    },
+    {
+      "id": "d522831c-66f4-5e68-97fa-c27aec2b5382",
+      "parent": "2b0ee108-c60c-5501-9944-1e7b762316e4",
+      "x": 192,
+      "y": 72,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "e49d9d5d-b3f1-58df-a0f1-d7e3d68b786a",
+      "details": {},
+      "object": "element/e49d9d5d-b3f1-58df-a0f1-d7e3d68b786a"
+    },
+    {
+      "id": "21ec1af9-e02d-5e5a-a3e7-73a5574b376e",
+      "parent": "887c0ae0-1487-571b-bf62-adafa77faec7",
+      "x": 400,
+      "y": 224,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "a984aa04-a136-570a-80f9-5fad34873234",
+      "details": {},
+      "object": "element/a984aa04-a136-570a-80f9-5fad34873234"
+    },
+    {
+      "id": "e5e6f03e-5f01-515e-b89f-ae3128716034",
+      "parent": "2b0ee108-c60c-5501-9944-1e7b762316e4",
+      "x": 624,
+      "y": 80,
+      "width": 56,
+      "height": 56,
+      "presentation": "",
+      "style": null,
+      "concept": "de70d797-71ed-5e09-b2c6-b5ca2fcd5db4",
+      "details": {},
+      "object": "element/de70d797-71ed-5e09-b2c6-b5ca2fcd5db4"
+    },
+    {
+      "id": "ddabc10d-9811-5d47-91ee-b80b7b3b2931",
+      "parent": "887c0ae0-1487-571b-bf62-adafa77faec7",
+      "x": 808,
+      "y": 224,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "73d93ae4-973a-579e-80c2-bd1d33b595c3",
+      "details": {},
+      "object": "element/73d93ae4-973a-579e-80c2-bd1d33b595c3"
+    },
+    {
+      "id": "ac4cb89c-e271-561e-abe7-1e1c5fb80818",
+      "parent": "887c0ae0-1487-571b-bf62-adafa77faec7",
+      "x": 1104,
+      "y": 240,
+      "width": 40,
+      "height": 40,
+      "presentation": "",
+      "style": null,
+      "concept": "b080f00b-d149-5994-b628-6936872cf360",
+      "details": {},
+      "object": "element/b080f00b-d149-5994-b628-6936872cf360"
+    },
+    {
+      "id": "5ebb7f83-9f04-51c3-8532-1567b283f5b4",
+      "parent": "2b0ee108-c60c-5501-9944-1e7b762316e4",
+      "x": 808,
+      "y": 64,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "2b4a533e-7f53-5f49-8f90-11f8f4c0f2a7",
+      "details": {},
+      "object": "element/2b4a533e-7f53-5f49-8f90-11f8f4c0f2a7"
+    }
+  ],
+  "links": [
+    {
+      "id": "cb2a1e6b-7e08-5e88-8754-843c82446e40",
+      "source": "24b40d4f-8645-5805-8afc-73b69c5380d9",
+      "target": "d522831c-66f4-5e68-97fa-c27aec2b5382",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/8317ae96-00d6-5d1d-9032-1c90f474306a"
+    },
+    {
+      "id": "ed62eb41-4a52-529e-b594-0e91ad43ee48",
+      "source": "d522831c-66f4-5e68-97fa-c27aec2b5382",
+      "target": "21ec1af9-e02d-5e5a-a3e7-73a5574b376e",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/2c40198e-16d9-5a20-88aa-3f867d700e21"
+    },
+    {
+      "id": "32c8403f-73cf-5b3a-b494-ea488a27b66b",
+      "source": "21ec1af9-e02d-5e5a-a3e7-73a5574b376e",
+      "target": "e5e6f03e-5f01-515e-b89f-ae3128716034",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/51ddfdd4-d6f0-59ce-866f-4286f1f60886"
+    },
+    {
+      "id": "452069ac-9187-5004-b8bd-ec36bb33bc96",
+      "source": "e5e6f03e-5f01-515e-b89f-ae3128716034",
+      "target": "ddabc10d-9811-5d47-91ee-b80b7b3b2931",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/5ba6e2d1-f2d7-5c47-8e10-859d6e16d2d5"
+    },
+    {
+      "id": "625aa396-2138-5d0c-b12f-61d68199d483",
+      "source": "ddabc10d-9811-5d47-91ee-b80b7b3b2931",
+      "target": "ac4cb89c-e271-561e-abe7-1e1c5fb80818",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/4b29b435-088a-5148-b7a1-830f80f2be6f"
+    },
+    {
+      "id": "ef7dc4df-277f-5d7c-bf5e-56fa90ce0deb",
+      "source": "e5e6f03e-5f01-515e-b89f-ae3128716034",
+      "target": "5ebb7f83-9f04-51c3-8532-1567b283f5b4",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/5e913531-6439-53ab-883c-8b42c171805a"
+    },
+    {
+      "id": "5d36e3c9-dbae-5ea4-b4ab-71a331fb4683",
+      "source": "5ebb7f83-9f04-51c3-8532-1567b283f5b4",
+      "target": "d522831c-66f4-5e68-97fa-c27aec2b5382",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/3aae25b1-0873-5c85-98e9-505982ff1402"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

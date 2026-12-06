@@ -1,0 +1,9 @@
+{
+  "id": "element/94367096-efab-5bc4-bea1-0f9a95136b58",
+  "kind": "ApplicationInterface",
+  "family": "application",
+  "name": "Интерфейс заказов по HTTPS",
+  "documentation": "",
+  "externalId": "api",
+  "details": {}
+}

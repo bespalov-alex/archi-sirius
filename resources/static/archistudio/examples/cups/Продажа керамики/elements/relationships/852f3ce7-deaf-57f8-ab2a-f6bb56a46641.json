@@ -1,0 +1,10 @@
+{
+  "id": "relationship/852f3ce7-deaf-57f8-ab2a-f6bb56a46641",
+  "kind": "AsynchronousMessage",
+  "name": "Опубликовать карточку чашки",
+  "documentation": "",
+  "externalId": "852f3ce7-deaf-57f8-ab2a-f6bb56a46641",
+  "details": {},
+  "sourceObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+  "targetObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a"
+}

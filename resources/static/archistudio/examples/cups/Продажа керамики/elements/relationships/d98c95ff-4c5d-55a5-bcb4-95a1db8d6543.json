@@ -1,0 +1,10 @@
+{
+  "id": "relationship/d98c95ff-4c5d-55a5-bcb4-95a1db8d6543",
+  "kind": "AsynchronousMessage",
+  "name": "Передать заказ",
+  "documentation": "",
+  "externalId": "d98c95ff-4c5d-55a5-bcb4-95a1db8d6543",
+  "details": {},
+  "sourceObject": "element/11b708b2-75a3-56bf-8697-0c3807e9570a",
+  "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+}

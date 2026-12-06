@@ -1,0 +1,10 @@
+{
+  "id": "relationship/4e916e1c-4bec-585c-9661-141c7d3350ee",
+  "kind": "Trace",
+  "name": "Система регистрации",
+  "documentation": "",
+  "externalId": "4e916e1c-4bec-585c-9661-141c7d3350ee",
+  "details": {},
+  "sourceObject": "element/51da1b07-1030-5ea6-9a5f-8b13f0e0c574",
+  "targetObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e"
+}

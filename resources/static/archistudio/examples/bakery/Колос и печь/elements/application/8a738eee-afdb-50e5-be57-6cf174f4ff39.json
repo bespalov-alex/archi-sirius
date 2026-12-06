@@ -1,0 +1,9 @@
+{
+  "id": "element/8a738eee-afdb-50e5-be57-6cf174f4ff39",
+  "kind": "DataObject",
+  "family": "application",
+  "name": "Журнал решений и отказов доступа",
+  "documentation": "",
+  "externalId": "audit",
+  "details": {}
+}

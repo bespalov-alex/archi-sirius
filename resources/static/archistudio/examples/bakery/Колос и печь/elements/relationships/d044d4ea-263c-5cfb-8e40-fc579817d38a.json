@@ -1,0 +1,10 @@
+{
+  "id": "relationship/d044d4ea-263c-5cfb-8e40-fc579817d38a",
+  "kind": "Association",
+  "name": "перевозит",
+  "documentation": "",
+  "externalId": "d044d4ea-263c-5cfb-8e40-fc579817d38a",
+  "details": {},
+  "sourceObject": "element/df79841d-b6b2-58c7-8929-1d30d7721f81",
+  "targetObject": "element/ce8402c8-51bf-57c1-b007-f03e1c7e5573"
+}

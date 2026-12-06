@@ -1,0 +1,373 @@
+{
+  "format": "archi-sirius-space",
+  "version": 1,
+  "project": "ad24e936-4ee9-520b-9ca0-bc967ba83f35",
+  "name": "Горнодобывающее производство (ArchiMate 4, BPMN, диаграммы последовательности, ERD)",
+  "description": "Архитектура рудника, приём проб, передача результатов анализов и связи между нотациями.",
+  "revision": 0,
+  "library": {},
+  "libraryKeys": [
+    "documents"
+  ],
+  "files": [
+    {
+      "role": "space",
+      "id": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "name": "Качество руды",
+      "space": null,
+      "path": "Качество руды/space.json"
+    },
+    {
+      "role": "element",
+      "id": "element/90298f5a-46fa-5353-b419-b4e15b13bda8",
+      "name": "Начальник смены",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/business/90298f5a-46fa-5353-b419-b4e15b13bda8.json"
+    },
+    {
+      "role": "element",
+      "id": "element/7d3459d2-2d75-5f48-ab49-1cb71b253f14",
+      "name": "Разрешить отгрузку",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/common/7d3459d2-2d75-5f48-ab49-1cb71b253f14.json"
+    },
+    {
+      "role": "element",
+      "id": "element/26d5f6b6-5271-51cb-a3d4-ad2033e4fcb7",
+      "name": "Выдать заключение о качестве",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/common/26d5f6b6-5271-51cb-a3d4-ad2033e4fcb7.json"
+    },
+    {
+      "role": "element",
+      "id": "element/d9389d98-d2bf-560c-8fb5-d06042351c14",
+      "name": "Лабораторная система",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/application/d9389d98-d2bf-560c-8fb5-d06042351c14.json"
+    },
+    {
+      "role": "element",
+      "id": "element/7e12fc48-3541-5834-b52c-85fc6a945159",
+      "name": "Паспорт партии",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/application/7e12fc48-3541-5834-b52c-85fc6a945159.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/f41cea99-7b61-5bee-8ee6-b69ff450cf73",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/f41cea99-7b61-5bee-8ee6-b69ff450cf73.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8aa1fd7d-48f2-5bd6-a2c6-9efcd4b38ab0",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/8aa1fd7d-48f2-5bd6-a2c6-9efcd4b38ab0.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/2b2803f1-359b-5804-8921-5fbb04fc385a",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/2b2803f1-359b-5804-8921-5fbb04fc385a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ae1fd4ba-01b9-5e94-836d-7be1c6578dc2",
+      "name": "Чтение",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/ae1fd4ba-01b9-5e94-836d-7be1c6578dc2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a6318c50-d623-51f0-9d41-faba24a3bcfa",
+      "name": "Лаборатория",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/participant/a6318c50-d623-51f0-9d41-faba24a3bcfa.json"
+    },
+    {
+      "role": "element",
+      "id": "element/a6d8d5de-260f-5772-8708-b13df7aad745",
+      "name": "Геолог",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/participant/a6d8d5de-260f-5772-8708-b13df7aad745.json"
+    },
+    {
+      "role": "element",
+      "id": "element/07d899d3-6bb9-556f-ab8b-4083ad093c87",
+      "name": "Лаборант",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/participant/07d899d3-6bb9-556f-ab8b-4083ad093c87.json"
+    },
+    {
+      "role": "element",
+      "id": "element/3394258e-6960-5746-bc34-ccf36cc25656",
+      "name": "Керн получен",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/event/3394258e-6960-5746-bc34-ccf36cc25656.json"
+    },
+    {
+      "role": "element",
+      "id": "element/36c8e4ca-7068-543b-a57a-3a103c3ec5fd",
+      "name": "Проверить пломбу",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/activity/36c8e4ca-7068-543b-a57a-3a103c3ec5fd.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ad48c121-a1a3-5d94-ab2f-18cb2791c732",
+      "name": "Пломба цела?",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/gateway/ad48c121-a1a3-5d94-ab2f-18cb2791c732.json"
+    },
+    {
+      "role": "element",
+      "id": "element/51da1b07-1030-5ea6-9a5f-8b13f0e0c574",
+      "name": "Зарегистрировать пробу",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/activity/51da1b07-1030-5ea6-9a5f-8b13f0e0c574.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b7c26d00-e94c-5651-bc6b-5476a59cd196",
+      "name": "Проба принята",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/event/b7c26d00-e94c-5651-bc6b-5476a59cd196.json"
+    },
+    {
+      "role": "element",
+      "id": "element/67557bdd-6fd3-5307-86a7-4734361764c1",
+      "name": "Отказ в приёме",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/event/67557bdd-6fd3-5307-86a7-4734361764c1.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e192064c-f249-5ff7-988b-9cdffd7e89c3",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/e192064c-f249-5ff7-988b-9cdffd7e89c3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/222b2d78-9c6b-54f9-b4f4-9900c5c5f98c",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/222b2d78-9c6b-54f9-b4f4-9900c5c5f98c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b32cfe2d-e520-5290-94e5-b475b93f73bd",
+      "name": "Да",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/b32cfe2d-e520-5290-94e5-b475b93f73bd.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/2567bf49-d90f-5524-9f43-407fbefa728a",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/2567bf49-d90f-5524-9f43-407fbefa728a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e80056db-6b55-5dd5-89b2-0e767d020dfd",
+      "name": "Нет",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/e80056db-6b55-5dd5-89b2-0e767d020dfd.json"
+    },
+    {
+      "role": "element",
+      "id": "element/276f496f-9c46-5d99-81f6-4fd1487e2e18",
+      "name": "Анализатор",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/sequence/276f496f-9c46-5d99-81f6-4fd1487e2e18.json"
+    },
+    {
+      "role": "element",
+      "id": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e",
+      "name": "Лабораторная система",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/sequence/94e37905-284a-5a49-8b8f-f1ef6ade021e.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f81a8735-b7c6-5f90-93e2-252c1e634684",
+      "name": "Дежурный геолог",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/sequence/f81a8735-b7c6-5f90-93e2-252c1e634684.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/dbfab569-699a-50c9-9e52-7d69849a4428",
+      "name": "Передать концентрацию металла",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/dbfab569-699a-50c9-9e52-7d69849a4428.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6bdbca17-f106-56e8-9b56-df7e68c3585d",
+      "name": "Сравнить с контрольным пределом",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/6bdbca17-f106-56e8-9b56-df7e68c3585d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/22e9543a-e6a1-5f42-a8a6-69fdfce0ece8",
+      "name": "Запросить повторный анализ",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/22e9543a-e6a1-5f42-a8a6-69fdfce0ece8.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d21d97ad-0862-5ac6-8201-6a3bccefd21f",
+      "name": "Назначить измерение дубля",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/d21d97ad-0862-5ac6-8201-6a3bccefd21f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/98dfd886-ad6f-5ee8-9f68-0eea0ec509a5",
+      "name": "Передать уточнённый результат",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/98dfd886-ad6f-5ee8-9f68-0eea0ec509a5.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/94b4b54f-a30a-53ee-b908-ea6d7bcf095b",
+      "name": "Подтвердить паспорт партии",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/94b4b54f-a30a-53ee-b908-ea6d7bcf095b.json"
+    },
+    {
+      "role": "element",
+      "id": "element/5e55fda2-7e33-53d1-8770-caf7456ca4e3",
+      "name": "Диспетчерская",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/sequence/5e55fda2-7e33-53d1-8770-caf7456ca4e3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/3a47ba2f-02fc-582e-9a61-f8abe963bef9",
+      "name": "Реализация",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/3a47ba2f-02fc-582e-9a61-f8abe963bef9.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4e916e1c-4bec-585c-9661-141c7d3350ee",
+      "name": "Система регистрации",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/4e916e1c-4bec-585c-9661-141c7d3350ee.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/62ce06cd-ae6c-5d13-802a-76618e590b14",
+      "name": "Паспорт партии утверждён",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/62ce06cd-ae6c-5d13-802a-76618e590b14.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c7c34e31-3391-571f-ab76-8da8b96dd274",
+      "name": "Основание для отгрузки",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/c7c34e31-3391-571f-ab76-8da8b96dd274.json"
+    },
+    {
+      "role": "element",
+      "id": "element/1e259818-6949-4340-8739-fb7383e3c992",
+      "name": "Партия",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/erd/1e259818-6949-4340-8739-fb7383e3c992.json"
+    },
+    {
+      "role": "element",
+      "id": "element/96cec983-4df2-4e70-94ad-f6cc48591075",
+      "name": "Проба",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/erd/96cec983-4df2-4e70-94ad-f6cc48591075.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f4c8ffa6-9586-4535-b13a-e662764417d5",
+      "name": "Результат",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/erd/f4c8ffa6-9586-4535-b13a-e662764417d5.json"
+    },
+    {
+      "role": "element",
+      "id": "element/056feb80-953f-4998-b920-93501858f98c",
+      "name": "Показатели проб",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/markdown/056feb80-953f-4998-b920-93501858f98c.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/15ebd2e1-1d59-4d7e-bf96-fbdf0427df9d",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/15ebd2e1-1d59-4d7e-bf96-fbdf0427df9d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e956a235-51d8-4551-bbe4-ee38ed46e3cd",
+      "name": "",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/elements/relationships/e956a235-51d8-4551-bbe4-ee38ed46e3cd.json"
+    },
+    {
+      "role": "canvas",
+      "id": "6e27f4ed-0bd8-5cdb-b8f0-b70aa8380bc8",
+      "name": "01 · Управление качеством руды",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/01 · Управление качеством руды.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "c7d7c773-10a3-55ef-881d-a038bcf613ba",
+      "name": "02 · Приём керна в лаборатории",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/02 · Приём керна в лаборатории.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "4d2d72a5-5c80-55a9-87d3-f4e37420b8c2",
+      "name": "03 · Повторный анализ пробы",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/03 · Повторный анализ пробы.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "c5991d8a-6d15-5a9a-8cdc-19774e3daead",
+      "name": "04 · От результата к отгрузке",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/04 · От результата к отгрузке.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "f56162e2-7dce-42a2-a4dd-c368288d715b",
+      "name": "Учёт лабораторных проб",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/Учёт лабораторных проб.canvas.json"
+    },
+    {
+      "role": "markdown",
+      "id": "056feb80-953f-4998-b920-93501858f98c",
+      "name": "Показатели проб",
+      "space": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+      "path": "Качество руды/Показатели проб.md",
+      "metadata": {
+        "id": "056feb80-953f-4998-b920-93501858f98c",
+        "title": "Показатели проб",
+        "spaceId": "e87d2f4c-3a25-5f09-83f0-9680f19534d9",
+        "section": "solutions",
+        "views": [],
+        "revisions": [],
+        "status": "Draft"
+      }
+    }
+  ]
+}

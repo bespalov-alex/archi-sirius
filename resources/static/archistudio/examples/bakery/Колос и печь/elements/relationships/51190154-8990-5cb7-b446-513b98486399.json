@@ -1,0 +1,10 @@
+{
+  "id": "relationship/51190154-8990-5cb7-b446-513b98486399",
+  "kind": "Association",
+  "name": "передаёт выписку",
+  "documentation": "",
+  "externalId": "51190154-8990-5cb7-b446-513b98486399",
+  "details": {},
+  "sourceObject": "element/79953e1e-a7fc-5f7d-800f-18132d74e3f7",
+  "targetObject": "element/6c6bcc7a-0809-5e82-87fb-32ea106dabe1"
+}

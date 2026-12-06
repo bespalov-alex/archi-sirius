@@ -1,0 +1,172 @@
+{
+  "id": "ed14f1a7-2eb9-5bde-85b2-02d156c4a325",
+  "name": "03 · Оплата через Stripe",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+      "parent": null,
+      "x": 32,
+      "y": 40,
+      "width": 160,
+      "height": 484,
+      "presentation": "",
+      "style": null,
+      "concept": "25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+      "details": {},
+      "object": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de"
+    },
+    {
+      "id": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+      "parent": null,
+      "x": 280,
+      "y": 40,
+      "width": 160,
+      "height": 484,
+      "presentation": "",
+      "style": null,
+      "concept": "b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+      "details": {},
+      "object": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+    },
+    {
+      "id": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+      "parent": null,
+      "x": 528,
+      "y": 40,
+      "width": 160,
+      "height": 484,
+      "presentation": "",
+      "style": null,
+      "concept": "18299f68-2552-5b2f-9278-57abb760c316",
+      "details": {},
+      "object": "element/18299f68-2552-5b2f-9278-57abb760c316"
+    },
+    {
+      "id": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+      "parent": null,
+      "x": 776,
+      "y": 40,
+      "width": 160,
+      "height": 484,
+      "presentation": "",
+      "style": null,
+      "concept": "43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+      "details": {},
+      "object": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+    }
+  ],
+  "links": [
+    {
+      "id": "766660a6-09fd-5a0e-ad3f-d8afdabaa4e7",
+      "source": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+      "target": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 24
+      },
+      "details": {},
+      "object": "relationship/a350821c-f172-5eef-a61d-d121427f389d"
+    },
+    {
+      "id": "93eae8d2-b8d4-5f08-b956-5fcfa8ff8095",
+      "source": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+      "target": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 72
+      },
+      "details": {},
+      "object": "relationship/e221a032-398b-58a5-b15d-b01a7bec52ba"
+    },
+    {
+      "id": "4de4e51d-cdd3-5499-a571-eca6b148756f",
+      "source": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+      "target": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 120
+      },
+      "details": {},
+      "object": "relationship/6219d797-6650-5da6-8d5a-24261b9ceffb"
+    },
+    {
+      "id": "11a0a309-50e4-5737-8e62-3f674dbcf14e",
+      "source": "8670be49-9abb-5f2c-b79a-816b6bdbf2f4",
+      "target": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 168
+      },
+      "details": {},
+      "object": "relationship/7a2ada28-a75c-5643-b290-a6d5fd96d3c9"
+    },
+    {
+      "id": "207bdb5f-713d-542e-a63d-f812e2920883",
+      "source": "84bb730f-9b00-5f66-b964-de01b8413a9e",
+      "target": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 216
+      },
+      "details": {},
+      "object": "relationship/fea52607-fcca-55fd-b01b-d586570c56e3"
+    },
+    {
+      "id": "f00c3d27-11b5-5c4f-b774-b3790f039133",
+      "source": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+      "target": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 264
+      },
+      "details": {},
+      "object": "relationship/719ce2af-4ba1-5fa0-9512-808914a42048"
+    },
+    {
+      "id": "63d01d36-2f1f-530c-851f-df9b9b37b9b3",
+      "source": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+      "target": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 312
+      },
+      "details": {},
+      "object": "relationship/80e60bfa-c398-5307-a33f-74b4747527b4"
+    },
+    {
+      "id": "8f7573ad-2a5a-5968-8ab5-ca3b40abe053",
+      "source": "f9bbd528-1385-518e-b150-e2e83dd060b7",
+      "target": "ca4432c8-c825-5ab9-8bbe-1657ff5a7286",
+      "nested": false,
+      "route": {
+        "points": [],
+        "messageOffset": 360
+      },
+      "details": {},
+      "object": "relationship/4acda98b-0ec9-56e3-a49c-e61855638c9f"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

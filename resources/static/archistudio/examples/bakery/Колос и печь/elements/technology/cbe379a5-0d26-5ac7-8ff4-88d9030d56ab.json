@@ -1,0 +1,9 @@
+{
+  "id": "element/cbe379a5-0d26-5ac7-8ff4-88d9030d56ab",
+  "kind": "TechnologyInterface",
+  "family": "technology",
+  "name": "HTTPS :443 · вход заказов",
+  "documentation": "",
+  "externalId": "port",
+  "details": {}
+}

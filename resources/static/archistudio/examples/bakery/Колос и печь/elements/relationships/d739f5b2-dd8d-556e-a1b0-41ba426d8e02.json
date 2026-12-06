@@ -1,0 +1,10 @@
+{
+  "id": "relationship/d739f5b2-dd8d-556e-a1b0-41ba426d8e02",
+  "kind": "Association",
+  "name": "мастер карточки",
+  "documentation": "",
+  "externalId": "d739f5b2-dd8d-556e-a1b0-41ba426d8e02",
+  "details": {},
+  "sourceObject": "element/f3527268-3b56-500c-a8b0-98819a357a00",
+  "targetObject": "element/b048fc82-7e5f-5015-b3ed-7d80fd441cd0"
+}

@@ -1,3 +1,4 @@
+import {openSpace} from './space-fixture.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
@@ -39,16 +40,10 @@ try {
   const link={id:crypto.randomUUID(),externalId:crypto.randomUUID(),source:nodes[0].id,target:nodes[1].id,name:'Name',kind:'Association'};
   const sheet=(modelId,name,nodes,links)=>({modelId,id:crypto.randomUUID(),name,modelName:name,archimateVersion:'4',nodes,links,appearance:{grid:true,routing:'straight'},folders:[]});
   const a=sheet(modelA,'Source',nodes,[link]),b=sheet(modelB,'Target',[],[]);
-  const file={format:'archi-sirius-project',version:1,project:crypto.randomUUID(),name:'Name',sheets:[a,b],documents:{revision:0,data:{}}};
-  await page.locator('#project-file').setInputFiles({name:'copy.archiproject',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
+  await openSpace(page,[a,b]);
   const tree=page.locator('#diagrams');
-  const documents=tree.locator('summary[data-tree-key$="/Documents"]');
-  await documents.waitFor();assert.equal(await documents.evaluate(el=>el.parentElement.open),false);
-  await documents.click();
-  const adr=tree.locator('summary[data-tree-key$="/adr"]');
-  assert.equal(await adr.innerText(),'Реестр решений');
-  await adr.click();assert.equal(await adr.evaluate(el=>el.parentElement.open),false);
-  await documents.click();
+  await tree.locator('[data-model]').first().waitFor();
+  assert.equal(await tree.locator('summary[data-tree-key$="/Documents"]').count(),0);
   const row=tree.locator('[data-relationship="'+link.externalId+'"]').first();
   async function reveal(locator){
     await locator.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});

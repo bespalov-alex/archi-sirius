@@ -1,0 +1,186 @@
+{
+  "id": "c7d7c773-10a3-55ef-881d-a038bcf613ba",
+  "name": "02 · Приём керна в лаборатории",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "c770dcb5-a931-5df3-9054-e5971fba8937",
+      "parent": null,
+      "x": 8,
+      "y": 8,
+      "width": 1104,
+      "height": 376,
+      "presentation": "",
+      "style": null,
+      "concept": "a6318c50-d623-51f0-9d41-faba24a3bcfa",
+      "details": {},
+      "object": "element/a6318c50-d623-51f0-9d41-faba24a3bcfa"
+    },
+    {
+      "id": "6ed0c163-1c30-546e-ad3f-26ebd29589f3",
+      "parent": "c770dcb5-a931-5df3-9054-e5971fba8937",
+      "x": 40,
+      "y": 16,
+      "width": 1064,
+      "height": 168,
+      "presentation": "",
+      "style": null,
+      "concept": "a6d8d5de-260f-5772-8708-b13df7aad745",
+      "details": {},
+      "object": "element/a6d8d5de-260f-5772-8708-b13df7aad745"
+    },
+    {
+      "id": "3a7cc615-eaa4-5e63-a1c9-bd2f73ff687f",
+      "parent": "c770dcb5-a931-5df3-9054-e5971fba8937",
+      "x": 40,
+      "y": 184,
+      "width": 1064,
+      "height": 184,
+      "presentation": "",
+      "style": null,
+      "concept": "07d899d3-6bb9-556f-ab8b-4083ad093c87",
+      "details": {},
+      "object": "element/07d899d3-6bb9-556f-ab8b-4083ad093c87"
+    },
+    {
+      "id": "2dae28e3-3fbb-52ef-bede-653a8746c365",
+      "parent": "6ed0c163-1c30-546e-ad3f-26ebd29589f3",
+      "x": 88,
+      "y": 64,
+      "width": 40,
+      "height": 40,
+      "presentation": "",
+      "style": null,
+      "concept": "3394258e-6960-5746-bc34-ccf36cc25656",
+      "details": {},
+      "object": "element/3394258e-6960-5746-bc34-ccf36cc25656"
+    },
+    {
+      "id": "ea8a3b9f-3403-572c-9ff0-66634cb3ccb7",
+      "parent": "6ed0c163-1c30-546e-ad3f-26ebd29589f3",
+      "x": 240,
+      "y": 56,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "36c8e4ca-7068-543b-a57a-3a103c3ec5fd",
+      "details": {},
+      "object": "element/36c8e4ca-7068-543b-a57a-3a103c3ec5fd"
+    },
+    {
+      "id": "ee6c012d-7bad-504f-bc1a-fdf76325d7e1",
+      "parent": "6ed0c163-1c30-546e-ad3f-26ebd29589f3",
+      "x": 464,
+      "y": 56,
+      "width": 56,
+      "height": 56,
+      "presentation": "",
+      "style": null,
+      "concept": "ad48c121-a1a3-5d94-ab2f-18cb2791c732",
+      "details": {},
+      "object": "element/ad48c121-a1a3-5d94-ab2f-18cb2791c732"
+    },
+    {
+      "id": "a6e72be8-8f22-5662-bfa5-8cac487e18bb",
+      "parent": "3a7cc615-eaa4-5e63-a1c9-bd2f73ff687f",
+      "x": 672,
+      "y": 240,
+      "width": 176,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "51da1b07-1030-5ea6-9a5f-8b13f0e0c574",
+      "details": {},
+      "object": "element/51da1b07-1030-5ea6-9a5f-8b13f0e0c574"
+    },
+    {
+      "id": "c2ecbe3a-c91b-5104-8bde-1ec72badcc10",
+      "parent": "3a7cc615-eaa4-5e63-a1c9-bd2f73ff687f",
+      "x": 960,
+      "y": 240,
+      "width": 40,
+      "height": 40,
+      "presentation": "",
+      "style": null,
+      "concept": "b7c26d00-e94c-5651-bc6b-5476a59cd196",
+      "details": {},
+      "object": "element/b7c26d00-e94c-5651-bc6b-5476a59cd196"
+    },
+    {
+      "id": "ee3652ae-2432-541d-8837-ede7af076155",
+      "parent": "6ed0c163-1c30-546e-ad3f-26ebd29589f3",
+      "x": 728,
+      "y": 64,
+      "width": 40,
+      "height": 40,
+      "presentation": "",
+      "style": null,
+      "concept": "67557bdd-6fd3-5307-86a7-4734361764c1",
+      "details": {},
+      "object": "element/67557bdd-6fd3-5307-86a7-4734361764c1"
+    }
+  ],
+  "links": [
+    {
+      "id": "68ceaef4-7847-590a-b756-f5c8a200ee4c",
+      "source": "2dae28e3-3fbb-52ef-bede-653a8746c365",
+      "target": "ea8a3b9f-3403-572c-9ff0-66634cb3ccb7",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/e192064c-f249-5ff7-988b-9cdffd7e89c3"
+    },
+    {
+      "id": "68ba10e8-1eeb-5664-95f7-823113b4ca77",
+      "source": "ea8a3b9f-3403-572c-9ff0-66634cb3ccb7",
+      "target": "ee6c012d-7bad-504f-bc1a-fdf76325d7e1",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/222b2d78-9c6b-54f9-b4f4-9900c5c5f98c"
+    },
+    {
+      "id": "67ea8195-ba11-5573-a0e0-f7cfab4326a4",
+      "source": "ee6c012d-7bad-504f-bc1a-fdf76325d7e1",
+      "target": "a6e72be8-8f22-5662-bfa5-8cac487e18bb",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/b32cfe2d-e520-5290-94e5-b475b93f73bd"
+    },
+    {
+      "id": "255cd371-1b2e-590f-9aa3-7a43a36d2317",
+      "source": "a6e72be8-8f22-5662-bfa5-8cac487e18bb",
+      "target": "c2ecbe3a-c91b-5104-8bde-1ec72badcc10",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/2567bf49-d90f-5524-9f43-407fbefa728a"
+    },
+    {
+      "id": "85e06ca2-26a7-5dce-b4db-4e36e44890ca",
+      "source": "ee6c012d-7bad-504f-bc1a-fdf76325d7e1",
+      "target": "ee3652ae-2432-541d-8837-ede7af076155",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/e80056db-6b55-5dd5-89b2-0e767d020dfd"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/8e7f23d7-cc2b-55dc-b770-0a25568910ea",
+  "kind": "SynchronousMessage",
+  "name": "Зарезервировать остаток",
+  "documentation": "",
+  "externalId": "8e7f23d7-cc2b-55dc-b770-0a25568910ea",
+  "details": {},
+  "sourceObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+  "targetObject": "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be"
+}

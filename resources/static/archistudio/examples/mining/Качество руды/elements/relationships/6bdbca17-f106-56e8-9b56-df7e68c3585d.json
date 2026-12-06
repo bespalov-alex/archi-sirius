@@ -1,0 +1,10 @@
+{
+  "id": "relationship/6bdbca17-f106-56e8-9b56-df7e68c3585d",
+  "kind": "SynchronousMessage",
+  "name": "Сравнить с контрольным пределом",
+  "documentation": "",
+  "externalId": "6bdbca17-f106-56e8-9b56-df7e68c3585d",
+  "details": {},
+  "sourceObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e",
+  "targetObject": "element/94e37905-284a-5a49-8b8f-f1ef6ade021e"
+}

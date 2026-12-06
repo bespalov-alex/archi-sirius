@@ -1,0 +1,10 @@
+{
+  "id": "relationship/a160a501-13b6-5f1f-9c98-993c70fd0833",
+  "kind": "Association",
+  "name": "доставка",
+  "documentation": "",
+  "externalId": "a160a501-13b6-5f1f-9c98-993c70fd0833",
+  "details": {},
+  "sourceObject": "element/ce8402c8-51bf-57c1-b007-f03e1c7e5573",
+  "targetObject": "element/c80e2c2b-6b30-57db-8151-099cd5f5c12e"
+}

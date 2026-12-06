@@ -1,0 +1,503 @@
+{
+  "id": "e8584238-125a-551f-9faf-d4c42eccd4ff",
+  "name": "04 Площадки и физическая перевозка",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "e834c0a1-00ed-5a88-983e-68415aa27437",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "06d697e4-0479-58b3-bdd3-5045ebf7af5f",
+      "details": {},
+      "object": "element/06d697e4-0479-58b3-bdd3-5045ebf7af5f"
+    },
+    {
+      "id": "c34b1c9a-805d-5d88-b72f-1ed419eb0256",
+      "parent": null,
+      "x": 408,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "4f685b51-cd66-5296-a0bc-955f403a4b3d",
+      "details": {},
+      "object": "element/4f685b51-cd66-5296-a0bc-955f403a4b3d"
+    },
+    {
+      "id": "6685464a-454d-5086-93b8-b09fa93c0976",
+      "parent": null,
+      "x": 768,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "8408bef4-95ac-5150-a54f-7f5d79f4ee92",
+      "details": {},
+      "object": "element/8408bef4-95ac-5150-a54f-7f5d79f4ee92"
+    },
+    {
+      "id": "a1ad95a4-3ece-5144-a17c-2535b3d44db6",
+      "parent": null,
+      "x": 48,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "cdcede97-0fbb-542b-9c56-e0f0317665df",
+      "details": {},
+      "object": "element/cdcede97-0fbb-542b-9c56-e0f0317665df"
+    },
+    {
+      "id": "0c83c085-ac5b-5b7d-b3c0-2e4b1654b5f9",
+      "parent": null,
+      "x": 408,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "5470e98a-6d65-5e46-b848-517cac82983d",
+      "details": {},
+      "object": "element/5470e98a-6d65-5e46-b848-517cac82983d"
+    },
+    {
+      "id": "bd80dffe-7a39-52e0-97d5-9aa16e3f8ea6",
+      "parent": null,
+      "x": 768,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "df79841d-b6b2-58c7-8929-1d30d7721f81",
+      "details": {},
+      "object": "element/df79841d-b6b2-58c7-8929-1d30d7721f81"
+    },
+    {
+      "id": "92d54e16-9d80-50b0-b77c-7d8e5f01102c",
+      "parent": null,
+      "x": 48,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "c80e2c2b-6b30-57db-8151-099cd5f5c12e",
+      "details": {},
+      "object": "element/c80e2c2b-6b30-57db-8151-099cd5f5c12e"
+    },
+    {
+      "id": "4f543142-4460-5ee3-9654-078271b92a55",
+      "parent": null,
+      "x": 408,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "69636901-6719-562a-8277-e29756491ba4",
+      "details": {},
+      "object": "element/69636901-6719-562a-8277-e29756491ba4"
+    },
+    {
+      "id": "b1ceabb9-2acd-588c-94ef-27dd513bfb91",
+      "parent": null,
+      "x": 768,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "ce8402c8-51bf-57c1-b007-f03e1c7e5573",
+      "details": {},
+      "object": "element/ce8402c8-51bf-57c1-b007-f03e1c7e5573"
+    },
+    {
+      "id": "062dc44a-28ca-5228-8741-870094da36bd",
+      "parent": null,
+      "x": 408,
+      "y": 588,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "313a4114-d778-54ac-83fe-8d683075db0f",
+      "details": {},
+      "object": "element/313a4114-d778-54ac-83fe-8d683075db0f"
+    },
+    {
+      "id": "0ad69213-c3fd-5414-a583-75eddc9e3276",
+      "parent": null,
+      "x": 768,
+      "y": 588,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#dcefdc",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "e3bc442f-16cc-5676-bcd2-0d8a95dd927f",
+      "details": {},
+      "object": "element/e3bc442f-16cc-5676-bcd2-0d8a95dd927f"
+    },
+    {
+      "id": "3accc43c-0eaa-5712-8846-239925710b10",
+      "name": "04 · Площадки и физическая перевозка",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": -32,
+      "width": 1050,
+      "height": 65,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "3accc43c-0eaa-5712-8846-239925710b10",
+      "details": {}
+    },
+    {
+      "id": "b790c701-cc26-57f3-ba89-5bfcc64560fd",
+      "name": "Здание магазина обозначено Сооружение, фургон — Оборудование, партия товара — Материал, автомобильная сеть поставок — Распределительная сеть. Номер рейса и состав груза хранятся в учётных данных. IP-сеть между ЦОД имеет собственный тип Коммуникационная сеть.",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": 684,
+      "width": 900,
+      "height": 96,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "b790c701-cc26-57f3-ba89-5bfcc64560fd",
+      "details": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "13d35df6-3de1-53fa-9357-e96f718a0df0",
+      "source": "e834c0a1-00ed-5a88-983e-68415aa27437",
+      "target": "a1ad95a4-3ece-5144-a17c-2535b3d44db6",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/5ca7f89f-85c6-5089-8eff-b05f3f79cb5b"
+    },
+    {
+      "id": "96dc8fa4-79dc-588e-a6ad-ba48712c25d1",
+      "source": "c34b1c9a-805d-5d88-b72f-1ed419eb0256",
+      "target": "a1ad95a4-3ece-5144-a17c-2535b3d44db6",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 288,
+            "y": 84
+          },
+          {
+            "x": 288,
+            "y": 264
+          }
+        ],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/f20c29ab-be75-5f29-b3d4-522c2f09a374"
+    },
+    {
+      "id": "b4a5f995-aa81-5d22-a7b5-c63b358e1ab2",
+      "source": "6685464a-454d-5086-93b8-b09fa93c0976",
+      "target": "bd80dffe-7a39-52e0-97d5-9aa16e3f8ea6",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/b119a963-d31f-50b6-8647-5cc1af302a35"
+    },
+    {
+      "id": "eeb4b95e-255d-5a59-9f5c-29188a443ecb",
+      "source": "92d54e16-9d80-50b0-b77c-7d8e5f01102c",
+      "target": "a1ad95a4-3ece-5144-a17c-2535b3d44db6",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/4bdce601-be31-5528-af14-1882e156baa2"
+    },
+    {
+      "id": "06e63e89-c7d5-529d-b98f-bff06f53b217",
+      "source": "0c83c085-ac5b-5b7d-b3c0-2e4b1654b5f9",
+      "target": "4f543142-4460-5ee3-9654-078271b92a55",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/2fb65941-1ff9-5f76-b509-7bacbcb06318"
+    },
+    {
+      "id": "3edc7f1b-2715-54d7-9f0d-e6758a5a4fd0",
+      "source": "bd80dffe-7a39-52e0-97d5-9aa16e3f8ea6",
+      "target": "b1ceabb9-2acd-588c-94ef-27dd513bfb91",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/d044d4ea-263c-5cfb-8e40-fc579817d38a"
+    },
+    {
+      "id": "80d64072-162f-5bad-a1c4-36e171584a6d",
+      "source": "4f543142-4460-5ee3-9654-078271b92a55",
+      "target": "062dc44a-28ca-5228-8741-870094da36bd",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/caa28e0c-ab0a-5682-aa27-bb150dfba1d4"
+    },
+    {
+      "id": "d4e26afb-39e9-5889-91fc-35968b2c8675",
+      "source": "b1ceabb9-2acd-588c-94ef-27dd513bfb91",
+      "target": "0ad69213-c3fd-5414-a583-75eddc9e3276",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/34a09296-1d0d-56fb-925b-8dc566ca99ff"
+    },
+    {
+      "id": "1f5ca6a8-08a0-53f2-afa5-d7078352cb39",
+      "source": "b1ceabb9-2acd-588c-94ef-27dd513bfb91",
+      "target": "92d54e16-9d80-50b0-b77c-7d8e5f01102c",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 636,
+            "y": 444
+          },
+          {
+            "x": 636,
+            "y": 492
+          },
+          {
+            "x": 288,
+            "y": 492
+          },
+          {
+            "x": 288,
+            "y": 444
+          }
+        ],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/a160a501-13b6-5f1f-9c98-993c70fd0833"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

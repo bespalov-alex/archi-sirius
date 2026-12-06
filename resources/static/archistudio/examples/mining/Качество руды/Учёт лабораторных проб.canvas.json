@@ -1,0 +1,139 @@
+{
+  "id": "f56162e2-7dce-42a2-a4dd-c368288d715b",
+  "name": "Учёт лабораторных проб",
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "routing": "smooth",
+    "spacing": 44
+  },
+  "nodes": [
+    {
+      "id": "1e259818-6949-4340-8739-fb7383e3c992",
+      "concept": "1e259818-6949-4340-8739-fb7383e3c992",
+      "x": 35,
+      "y": 90,
+      "width": 190,
+      "height": 96,
+      "parent": null,
+      "details": {
+        "attributes": {
+          "columns": [
+            {
+              "id": "76ec773a-b77c-4240-854c-4d003260a8b0",
+              "name": "Идентификатор",
+              "type": "UUID",
+              "key": "PK"
+            },
+            {
+              "id": "e5290005-c133-4e37-936f-584ef357f935",
+              "name": "Имя",
+              "type": "text",
+              "key": ""
+            }
+          ]
+        }
+      },
+      "object": "element/1e259818-6949-4340-8739-fb7383e3c992"
+    },
+    {
+      "id": "96cec983-4df2-4e70-94ad-f6cc48591075",
+      "concept": "96cec983-4df2-4e70-94ad-f6cc48591075",
+      "x": 295,
+      "y": 90,
+      "width": 190,
+      "height": 96,
+      "parent": null,
+      "details": {
+        "attributes": {
+          "columns": [
+            {
+              "id": "148df6da-63c7-463a-9d1b-744209cf14f2",
+              "name": "Идентификатор",
+              "type": "UUID",
+              "key": "PK"
+            },
+            {
+              "id": "9aa4fcde-55ad-41f5-b20a-b9dca94ab603",
+              "name": "Дата создания",
+              "type": "date",
+              "key": ""
+            }
+          ]
+        }
+      },
+      "object": "element/96cec983-4df2-4e70-94ad-f6cc48591075"
+    },
+    {
+      "id": "f4c8ffa6-9586-4535-b13a-e662764417d5",
+      "concept": "f4c8ffa6-9586-4535-b13a-e662764417d5",
+      "x": 555,
+      "y": 90,
+      "width": 190,
+      "height": 96,
+      "parent": null,
+      "details": {
+        "attributes": {
+          "columns": [
+            {
+              "id": "917087f0-a25f-4119-81c5-ddb00ef53a9d",
+              "name": "Идентификатор",
+              "type": "UUID",
+              "key": "PK"
+            },
+            {
+              "id": "abe10278-cae5-4462-ad1e-b41dfad5411e",
+              "name": "Дата создания",
+              "type": "date",
+              "key": ""
+            }
+          ]
+        }
+      },
+      "object": "element/f4c8ffa6-9586-4535-b13a-e662764417d5"
+    },
+    {
+      "id": "ddd8efa1-7365-4bba-a007-ccde289a48e1",
+      "concept": "056feb80-953f-4998-b920-93501858f98c",
+      "x": 35,
+      "y": 260,
+      "width": 190,
+      "height": 96,
+      "parent": null,
+      "details": {},
+      "object": "element/056feb80-953f-4998-b920-93501858f98c"
+    }
+  ],
+  "links": [
+    {
+      "id": "15ebd2e1-1d59-4d7e-bf96-fbdf0427df9d",
+      "source": "1e259818-6949-4340-8739-fb7383e3c992",
+      "target": "96cec983-4df2-4e70-94ad-f6cc48591075",
+      "details": {
+        "attributes": {
+          "source": "1",
+          "target": "0..*"
+        }
+      },
+      "object": "relationship/15ebd2e1-1d59-4d7e-bf96-fbdf0427df9d"
+    },
+    {
+      "id": "e956a235-51d8-4551-bbe4-ee38ed46e3cd",
+      "source": "96cec983-4df2-4e70-94ad-f6cc48591075",
+      "target": "f4c8ffa6-9586-4535-b13a-e662764417d5",
+      "details": {
+        "attributes": {
+          "source": "1",
+          "target": "0..*"
+        }
+      },
+      "object": "relationship/e956a235-51d8-4551-bbe4-ee38ed46e3cd"
+    }
+  ],
+  "folders": [],
+  "documentation": "",
+  "externalId": "",
+  "revision": "",
+  "archimateVersion": "4"
+}

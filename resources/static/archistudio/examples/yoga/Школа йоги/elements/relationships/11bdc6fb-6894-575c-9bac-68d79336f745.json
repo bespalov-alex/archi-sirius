@@ -1,0 +1,10 @@
+{
+  "id": "relationship/11bdc6fb-6894-575c-9bac-68d79336f745",
+  "kind": "SequenceFlow",
+  "name": "Да",
+  "documentation": "",
+  "externalId": "11bdc6fb-6894-575c-9bac-68d79336f745",
+  "details": {},
+  "sourceObject": "element/28d65eb6-9670-5d6c-9f2a-e3f9aff57528",
+  "targetObject": "element/48125d8a-5de7-58a5-a0c6-5ab6efc0decf"
+}

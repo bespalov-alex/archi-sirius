@@ -1,0 +1,10 @@
+{
+  "id": "relationship/181d68f9-7cb3-526d-a977-18c8b35d6769",
+  "kind": "Association",
+  "name": "выпекает",
+  "documentation": "",
+  "externalId": "181d68f9-7cb3-526d-a977-18c8b35d6769",
+  "details": {},
+  "sourceObject": "element/fe042779-1210-5b55-920e-d2fefa078bb8",
+  "targetObject": "element/0b4cfd75-6bc1-5ba4-b916-773b26d7bba0"
+}

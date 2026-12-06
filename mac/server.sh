@@ -4,7 +4,8 @@ umask 077
 resources="$(cd "$(dirname "$0")" && pwd)"
 data="$HOME/Library/Application Support/Archi Sirius"
 pg="$resources/postgres/bin"
-database="$data/postgres-17"
+database="$data/spaces-v1/postgres-17"
+mkdir -p "$data/spaces-v1"
 mkdir -p "$data"
 exec 3>&1
 exec >>"$data/server.log" 2>&1

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/6219d797-6650-5da6-8d5a-24261b9ceffb",
+  "kind": "ReturnMessage",
+  "name": "Адрес страницы оплаты",
+  "documentation": "",
+  "externalId": "6219d797-6650-5da6-8d5a-24261b9ceffb",
+  "details": {},
+  "sourceObject": "element/18299f68-2552-5b2f-9278-57abb760c316",
+  "targetObject": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d"
+}

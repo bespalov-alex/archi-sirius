@@ -1,0 +1,10 @@
+{
+  "id": "relationship/86243e9a-286b-56b8-b22c-fe445291dcb3",
+  "kind": "Association",
+  "name": "учесть остаток после отгрузки",
+  "documentation": "",
+  "externalId": "86243e9a-286b-56b8-b22c-fe445291dcb3",
+  "details": {},
+  "sourceObject": "element/add96d6a-c8a8-5464-81d9-fb05f6eba9f1",
+  "targetObject": "element/af60b89c-405d-530b-868e-6e35e910b0eb"
+}

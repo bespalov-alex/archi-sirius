@@ -1,0 +1,313 @@
+{
+  "format": "archi-sirius-space",
+  "version": 1,
+  "project": "cd959be6-fe27-53d7-8921-d7e335e81480",
+  "name": "Летний дневник погоды (примитивы)",
+  "description": "Подготовка, наблюдения, анализ и презентация средствами простых фигур.",
+  "revision": 0,
+  "library": {},
+  "libraryKeys": [],
+  "files": [
+    {
+      "role": "space",
+      "id": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "name": "Наблюдения за погодой",
+      "space": null,
+      "path": "Наблюдения за погодой/space.json"
+    },
+    {
+      "role": "element",
+      "id": "element/0892f126-a77f-5f14-9337-cd495b582923",
+      "name": "Осмотреть школьный двор",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/0892f126-a77f-5f14-9337-cd495b582923.json"
+    },
+    {
+      "role": "element",
+      "id": "element/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea",
+      "name": "Есть тень и открытый участок?",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/e1cecd8b-fcc5-58f1-8076-49b20d8d9dea.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6d29e19d-14a1-5f61-95b8-1ab5b68f24f2",
+      "name": "Паспорт площадки",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/6d29e19d-14a1-5f61-95b8-1ab5b68f24f2.json"
+    },
+    {
+      "role": "element",
+      "id": "element/efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d",
+      "name": "Сравнить с запасной площадкой",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/efcf5f0d-cf31-5d25-8a4c-0231c8c75f2d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/90fcbdf4-9879-5a82-b7f3-2c76cd996ffc",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/90fcbdf4-9879-5a82-b7f3-2c76cd996ffc.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9d8f1bb1-56f7-560a-ba01-456b85f0c108",
+      "name": "Да",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/9d8f1bb1-56f7-560a-ba01-456b85f0c108.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/fdab6068-4f0f-5605-95c8-fee316bc8d9e",
+      "name": "Нет",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/fdab6068-4f0f-5605-95c8-fee316bc8d9e.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/5e398280-66f1-5acc-a750-f5d004ee64f8",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/5e398280-66f1-5acc-a750-f5d004ee64f8.json"
+    },
+    {
+      "role": "element",
+      "id": "element/63a0e71a-06da-5fb9-a1c8-72badfe0ca36",
+      "name": "Начало наблюдения",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/63a0e71a-06da-5fb9-a1c8-72badfe0ca36.json"
+    },
+    {
+      "role": "element",
+      "id": "element/d31e8f8c-df54-5f3c-a262-c67adce3d4cc",
+      "name": "Температура воздуха, °С",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/d31e8f8c-df54-5f3c-a262-c67adce3d4cc.json"
+    },
+    {
+      "role": "element",
+      "id": "element/8b73661f-6054-5ba2-98a3-9094208805d8",
+      "name": "Осадки за сутки, мм",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/8b73661f-6054-5ba2-98a3-9094208805d8.json"
+    },
+    {
+      "role": "element",
+      "id": "element/db16f478-ec72-5322-b999-3aa86412c4df",
+      "name": "Облачность в баллах",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/db16f478-ec72-5322-b999-3aa86412c4df.json"
+    },
+    {
+      "role": "element",
+      "id": "element/19105ff5-1e58-5b23-bfe0-edf7aba2254a",
+      "name": "Журнал наблюдений",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/19105ff5-1e58-5b23-bfe0-edf7aba2254a.json"
+    },
+    {
+      "role": "element",
+      "id": "element/fe901ea5-9aa8-583c-921c-b28b60bd9167",
+      "name": "Сводка дня",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/fe901ea5-9aa8-583c-921c-b28b60bd9167.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1980d67a-96a3-5185-955a-49d29178bad8",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/1980d67a-96a3-5185-955a-49d29178bad8.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6e44fa87-2c8b-5997-bb19-f20e3e99698f",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/6e44fa87-2c8b-5997-bb19-f20e3e99698f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/30408fd0-dcf8-56cc-a7d8-4ae36edf7592",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/30408fd0-dcf8-56cc-a7d8-4ae36edf7592.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e2e2ca9f-c4ec-5aae-9c94-5d2b04cc4363",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/e2e2ca9f-c4ec-5aae-9c94-5d2b04cc4363.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/1562348e-d5de-59f2-a63e-aab242e33b37",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/1562348e-d5de-59f2-a63e-aab242e33b37.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/c57e2dd5-c96c-5c75-85ea-9c24caef0bcc",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/c57e2dd5-c96c-5c75-85ea-9c24caef0bcc.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/245f5a9d-83d9-5b2a-88c9-b74ef1026921",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/245f5a9d-83d9-5b2a-88c9-b74ef1026921.json"
+    },
+    {
+      "role": "element",
+      "id": "element/99eb85a7-20e0-5de0-aa2d-45d631df1ba5",
+      "name": "Записи за июль",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/99eb85a7-20e0-5de0-aa2d-45d631df1ba5.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ac50de32-14e1-559b-8d4a-d080d4f949c6",
+      "name": "Рассчитать среднюю температуру",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/ac50de32-14e1-559b-8d4a-d080d4f949c6.json"
+    },
+    {
+      "role": "element",
+      "id": "element/fdc8a374-eb21-50f5-b1b5-362fa13d828a",
+      "name": "График по неделям",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/fdc8a374-eb21-50f5-b1b5-362fa13d828a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/56be1650-2459-56f1-aafc-3111faebf83f",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/56be1650-2459-56f1-aafc-3111faebf83f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/aac629f7-6a0e-5003-a6c9-d1b1e20957b7",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/aac629f7-6a0e-5003-a6c9-d1b1e20957b7.json"
+    },
+    {
+      "role": "element",
+      "id": "element/e58a9d9c-2741-5390-b6c6-b4652bc505a0",
+      "name": "График температуры",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/e58a9d9c-2741-5390-b6c6-b4652bc505a0.json"
+    },
+    {
+      "role": "element",
+      "id": "element/6ff8fcfc-166e-56ff-a67d-18967c3e1e73",
+      "name": "Календарь дождей",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/6ff8fcfc-166e-56ff-a67d-18967c3e1e73.json"
+    },
+    {
+      "role": "element",
+      "id": "element/2cc87b0c-bfd7-543e-b5f1-f39509f0589b",
+      "name": "Сопоставить пики и ливни",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/2cc87b0c-bfd7-543e-b5f1-f39509f0589b.json"
+    },
+    {
+      "role": "element",
+      "id": "element/08a298d1-cf07-5215-8787-a37ad27ec6f0",
+      "name": "Есть наблюдения в подтверждение?",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/08a298d1-cf07-5215-8787-a37ad27ec6f0.json"
+    },
+    {
+      "role": "element",
+      "id": "element/ff5c1ee2-e5a0-5cd7-860f-e7cf09c77a94",
+      "name": "Представить вывод классу",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/ff5c1ee2-e5a0-5cd7-860f-e7cf09c77a94.json"
+    },
+    {
+      "role": "element",
+      "id": "element/71c7ec89-3d16-5252-8abf-353efb14b0ce",
+      "name": "Добавить фото и записи",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/free/71c7ec89-3d16-5252-8abf-353efb14b0ce.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/bd73a254-8c27-54a6-bf4a-f132dc420d18",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/bd73a254-8c27-54a6-bf4a-f132dc420d18.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8fa46216-71b3-5a70-9385-c30a9dcb3267",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/8fa46216-71b3-5a70-9385-c30a9dcb3267.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9518bf90-b25d-5358-b0ee-e68ba908a76f",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/9518bf90-b25d-5358-b0ee-e68ba908a76f.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/255ca0ce-c8a9-5dd2-9ca7-4274968db6ed",
+      "name": "Да",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/255ca0ce-c8a9-5dd2-9ca7-4274968db6ed.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8c41f58f-2c9e-5cd3-ad8f-b538a4f51239",
+      "name": "Нужно уточнение",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/8c41f58f-2c9e-5cd3-ad8f-b538a4f51239.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/ae8846a4-c6d2-5b89-aa03-4a1a83baa06d",
+      "name": "",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/elements/relationships/ae8846a4-c6d2-5b89-aa03-4a1a83baa06d.json"
+    },
+    {
+      "role": "canvas",
+      "id": "2e8367f5-6a21-5bfc-a577-6860db76072e",
+      "name": "01 · Выбор площадки",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/01 · Выбор площадки.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "98654d20-f3ce-59fa-8b08-1a8430029445",
+      "name": "02 · Утренняя запись",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/02 · Утренняя запись.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "b62fb0fd-6321-55b4-acd6-4935cc181c6e",
+      "name": "03 · Анализ летней жары",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/03 · Анализ летней жары.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "0c80a269-c084-50ac-bc59-df595ae989d3",
+      "name": "04 · Школьная презентация",
+      "space": "741b26a4-b6b4-5e59-955b-4c681a9ed911",
+      "path": "Наблюдения за погодой/04 · Школьная презентация.canvas.json"
+    }
+  ]
+}

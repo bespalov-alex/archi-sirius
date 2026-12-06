@@ -1,0 +1,125 @@
+{
+  "id": "6e27f4ed-0bd8-5cdb-b8f0-b70aa8380bc8",
+  "name": "01 · Управление качеством руды",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "f695365c-dfac-5498-bcf5-0499794e224b",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "90298f5a-46fa-5353-b419-b4e15b13bda8",
+      "details": {},
+      "object": "element/90298f5a-46fa-5353-b419-b4e15b13bda8"
+    },
+    {
+      "id": "4f78165b-123c-5a2d-b7fa-4645b8bf069e",
+      "parent": null,
+      "x": 304,
+      "y": 48,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "7d3459d2-2d75-5f48-ab49-1cb71b253f14",
+      "details": {},
+      "object": "element/7d3459d2-2d75-5f48-ab49-1cb71b253f14"
+    },
+    {
+      "id": "871ff1fb-77e2-567e-8e69-5b13d8a04f6f",
+      "parent": null,
+      "x": 304,
+      "y": 208,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "26d5f6b6-5271-51cb-a3d4-ad2033e4fcb7",
+      "details": {},
+      "object": "element/26d5f6b6-5271-51cb-a3d4-ad2033e4fcb7"
+    },
+    {
+      "id": "fe96cac6-523e-5573-996c-52b9ed1e56cc",
+      "parent": null,
+      "x": 48,
+      "y": 352,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "d9389d98-d2bf-560c-8fb5-d06042351c14",
+      "details": {},
+      "object": "element/d9389d98-d2bf-560c-8fb5-d06042351c14"
+    },
+    {
+      "id": "82474f31-2add-5d90-8091-9c6192e162a8",
+      "parent": null,
+      "x": 560,
+      "y": 208,
+      "width": 160,
+      "height": 64,
+      "presentation": "",
+      "style": null,
+      "concept": "7e12fc48-3541-5834-b52c-85fc6a945159",
+      "details": {},
+      "object": "element/7e12fc48-3541-5834-b52c-85fc6a945159"
+    }
+  ],
+  "links": [
+    {
+      "id": "dff394b1-893d-515a-8050-48e03eb46fa7",
+      "source": "f695365c-dfac-5498-bcf5-0499794e224b",
+      "target": "4f78165b-123c-5a2d-b7fa-4645b8bf069e",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/f41cea99-7b61-5bee-8ee6-b69ff450cf73"
+    },
+    {
+      "id": "c64229b1-eae3-5117-aeea-3e62faa236b0",
+      "source": "871ff1fb-77e2-567e-8e69-5b13d8a04f6f",
+      "target": "4f78165b-123c-5a2d-b7fa-4645b8bf069e",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/8aa1fd7d-48f2-5bd6-a2c6-9efcd4b38ab0"
+    },
+    {
+      "id": "2016efd2-8c5f-5c2e-b9e0-d35363ef4bb1",
+      "source": "fe96cac6-523e-5573-996c-52b9ed1e56cc",
+      "target": "871ff1fb-77e2-567e-8e69-5b13d8a04f6f",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/2b2803f1-359b-5804-8921-5fbb04fc385a"
+    },
+    {
+      "id": "c00a824e-7832-56b9-a34f-047e84187b05",
+      "source": "4f78165b-123c-5a2d-b7fa-4645b8bf069e",
+      "target": "82474f31-2add-5d90-8091-9c6192e162a8",
+      "nested": false,
+      "route": null,
+      "details": {},
+      "object": "relationship/ae1fd4ba-01b9-5e94-836d-7be1c6578dc2"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

@@ -62,7 +62,7 @@ final class RelationshipRules {
 
     static String notation(String family) {
         if ("annotation".equals(family)) return "free";
-        if ("sequence".equals(family) || "free".equals(family)) return family;
+        if (Set.of("sequence","free","erd","markdown").contains(family)) return family;
         return Set.of("activity", "event", "gateway", "participant").contains(family) ? "bpmn" : "archimate";
     }
 
@@ -70,7 +70,8 @@ final class RelationshipRules {
         if (source == null || target == null || Notation.annotation(source.kind()) || Notation.annotation(target.kind())) return Set.of("Association");
         var from = notation(source.family());
         var to = notation(target.family());
-        if ("free".equals(from) || !from.equals(to)) {
+        if ("erd".equals(from) && from.equals(to)) return Set.of("EntityRelationship","Association");
+        if ("free".equals(from) || "markdown".equals(from) || !from.equals(to)) {
             var types = new LinkedHashSet<>(Notation.ARCHIMATE_LINKS);
             if (!from.equals(to)) types.addAll(Set.of("Trace","Implements","Supports","CrossTrigger","CrossNotationLink"));
             return types;

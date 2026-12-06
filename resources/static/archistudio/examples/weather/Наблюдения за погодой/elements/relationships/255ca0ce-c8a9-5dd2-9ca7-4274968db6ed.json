@@ -1,0 +1,10 @@
+{
+  "id": "relationship/255ca0ce-c8a9-5dd2-9ca7-4274968db6ed",
+  "kind": "Flow",
+  "name": "Да",
+  "documentation": "",
+  "externalId": "255ca0ce-c8a9-5dd2-9ca7-4274968db6ed",
+  "details": {},
+  "sourceObject": "element/08a298d1-cf07-5215-8787-a37ad27ec6f0",
+  "targetObject": "element/ff5c1ee2-e5a0-5cd7-860f-e7cf09c77a94"
+}

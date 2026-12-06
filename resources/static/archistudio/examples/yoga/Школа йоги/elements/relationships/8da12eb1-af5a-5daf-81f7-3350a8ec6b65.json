@@ -1,0 +1,10 @@
+{
+  "id": "relationship/8da12eb1-af5a-5daf-81f7-3350a8ec6b65",
+  "kind": "SequenceFlow",
+  "name": "",
+  "documentation": "",
+  "externalId": "8da12eb1-af5a-5daf-81f7-3350a8ec6b65",
+  "details": {},
+  "sourceObject": "element/17095305-5817-5ab9-b6f9-795bf7796f97",
+  "targetObject": "element/849cd677-374c-5a1c-bc15-46b73bf8a9e1"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/787a98b0-70d7-5c1a-9092-0dcb10b9015f",
+  "kind": "Association",
+  "name": "банковская выписка",
+  "documentation": "",
+  "externalId": "787a98b0-70d7-5c1a-9092-0dcb10b9015f",
+  "details": {},
+  "sourceObject": "element/79953e1e-a7fc-5f7d-800f-18132d74e3f7",
+  "targetObject": "element/b7ecc89a-43f1-5cfc-b7dc-5cbe1c40c069"
+}

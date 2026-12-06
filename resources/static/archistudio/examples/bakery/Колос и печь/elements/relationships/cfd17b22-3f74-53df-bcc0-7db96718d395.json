@@ -1,0 +1,10 @@
+{
+  "id": "relationship/cfd17b22-3f74-53df-bcc0-7db96718d395",
+  "kind": "Association",
+  "name": "фиксирует отказ доступа",
+  "documentation": "",
+  "externalId": "cfd17b22-3f74-53df-bcc0-7db96718d395",
+  "details": {},
+  "sourceObject": "element/0cb9d57d-fe94-5606-8637-1b098d642494",
+  "targetObject": "element/8a738eee-afdb-50e5-be57-6cf174f4ff39"
+}

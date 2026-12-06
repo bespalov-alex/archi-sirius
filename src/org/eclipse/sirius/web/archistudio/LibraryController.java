@@ -20,7 +20,14 @@ public class LibraryController {
     public LibraryController(JdbcTemplate db, JsonMapper json) {
         this.db = db;
         this.json = json;
-        db.execute("CREATE TABLE IF NOT EXISTS studio_project_documents (id uuid PRIMARY KEY, revision bigint NOT NULL, body text NOT NULL)");
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS studio_space_library (id uuid PRIMARY KEY, revision bigint NOT NULL, metadata jsonb NOT NULL);
+            CREATE TABLE IF NOT EXISTS studio_space_document (
+                root_id uuid NOT NULL REFERENCES studio_space_library(id) ON DELETE CASCADE,
+                id text NOT NULL, ordinal integer NOT NULL, metadata jsonb NOT NULL, markdown text,
+                PRIMARY KEY(root_id,id)
+            );
+            """);
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -30,10 +37,20 @@ public class LibraryController {
     }
 
     record Entry(UUID id, long revision, Map<String,Object> data) {}
+    @org.springframework.transaction.annotation.Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     @GetMapping("/documents/{id}")
     public Entry get(@PathVariable("id") UUID id) {
-        return db.query("SELECT revision, body FROM studio_project_documents WHERE id=?", (r,i) ->
-            new Entry(id, r.getLong(1), json.readValue(r.getString(2), BODY)), id).stream().findFirst().orElse(new Entry(id,0,Map.of()));
+        return db.query("SELECT revision,metadata FROM studio_space_library WHERE id=?", (r,i)->{
+            var data=json.readValue(r.getString(2),BODY);
+            if(data.containsKey("documents")){
+                data.put("documents",db.query("SELECT metadata, markdown FROM studio_space_document WHERE root_id=? ORDER BY ordinal",(row,n)->{
+                    var doc=json.readValue(row.getString(1),BODY);
+                    if(row.getString(2)!=null)doc.put("body",row.getString(2));
+                    return doc;
+                },id));
+            }
+            return new Entry(id,r.getLong(1),data);
+        },id).stream().findFirst().orElse(new Entry(id,0,Map.of()));
     }
     @GetMapping(value="/documents/{project}/figures/{figure}.png", produces="image/png")
     public byte[] figure(@PathVariable("project") UUID project, @PathVariable("figure") UUID figure) {
@@ -45,14 +62,29 @@ public class LibraryController {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PutMapping("/documents/{id}")
     public Entry write(@PathVariable("id") UUID id, @RequestBody Entry entry) {
         if (entry.data() == null || entry.revision() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        String body = json.writeValueAsString(entry.data());
-        int count = entry.revision() == 0
-            ? db.update("INSERT INTO studio_project_documents VALUES (?,1,?) ON CONFLICT DO NOTHING", id,body)
-            : db.update("UPDATE studio_project_documents SET revision=revision+1,body=? WHERE id=? AND revision=?", body,id,entry.revision());
-        if (count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,Messages.get("another.editor.saved.a.newer.revision"));
+        var metadata=new java.util.LinkedHashMap<>(entry.data());
+        var docs=metadata.get("documents");
+        if(docs!=null)metadata.put("documents",java.util.List.of());
+        String body=json.writeValueAsString(metadata);
+        int count=entry.revision()==0
+            ?db.update("INSERT INTO studio_space_library VALUES (?,1,?::jsonb) ON CONFLICT DO NOTHING",id,body)
+            :db.update("UPDATE studio_space_library SET revision=revision+1,metadata=?::jsonb WHERE id=? AND revision=?",body,id,entry.revision());
+        if(count==0)throw new ResponseStatusException(HttpStatus.CONFLICT,Messages.get("another.editor.saved.a.newer.revision"));
+        db.update("DELETE FROM studio_space_document WHERE root_id=?",id);
+        if(docs instanceof java.util.List<?> list){
+            int ordinal=0;
+            for(var item:list){
+                var doc=json.convertValue(item,BODY);
+                if(!(doc.get("id") instanceof String key)||key.isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+                var markdown=doc.remove("body");
+                db.update("INSERT INTO studio_space_document(root_id,id,ordinal,metadata,markdown) VALUES(?,?,?,?::jsonb,?)",
+                    id,key,ordinal++,json.writeValueAsString(doc),markdown);
+            }
+        }
         return new Entry(id,entry.revision()+1,entry.data());
     }
 }

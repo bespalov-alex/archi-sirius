@@ -1,0 +1,10 @@
+{
+  "id": "relationship/4bdce601-be31-5528-af14-1882e156baa2",
+  "kind": "Association",
+  "name": "точка доставки",
+  "documentation": "",
+  "externalId": "4bdce601-be31-5528-af14-1882e156baa2",
+  "details": {},
+  "sourceObject": "element/c80e2c2b-6b30-57db-8151-099cd5f5c12e",
+  "targetObject": "element/cdcede97-0fbb-542b-9c56-e0f0317665df"
+}

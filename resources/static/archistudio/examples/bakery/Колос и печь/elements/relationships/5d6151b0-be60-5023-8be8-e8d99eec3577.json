@@ -1,0 +1,10 @@
+{
+  "id": "relationship/5d6151b0-be60-5023-8be8-e8d99eec3577",
+  "kind": "Association",
+  "name": "проверка разных сотрудников",
+  "documentation": "",
+  "externalId": "5d6151b0-be60-5023-8be8-e8d99eec3577",
+  "details": {},
+  "sourceObject": "element/2906befb-34ef-5965-a2c9-eb1fd2cca627",
+  "targetObject": "element/0e90ee01-39fe-5598-855a-43367dfdb2c6"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/2b2803f1-359b-5804-8921-5fbb04fc385a",
+  "kind": "Assignment",
+  "name": "",
+  "documentation": "",
+  "externalId": "2b2803f1-359b-5804-8921-5fbb04fc385a",
+  "details": {},
+  "sourceObject": "element/d9389d98-d2bf-560c-8fb5-d06042351c14",
+  "targetObject": "element/26d5f6b6-5271-51cb-a3d4-ad2033e4fcb7"
+}

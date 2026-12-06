@@ -1,0 +1,9 @@
+{
+  "id": "element/dfa4731e-c3ab-5e80-a62c-f6b7d4685e34",
+  "kind": "Process",
+  "family": "common",
+  "name": "Закупить партию техники",
+  "documentation": "",
+  "externalId": "buy",
+  "details": {}
+}

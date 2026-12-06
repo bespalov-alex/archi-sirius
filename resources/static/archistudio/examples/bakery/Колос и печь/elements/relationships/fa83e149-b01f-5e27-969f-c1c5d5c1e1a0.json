@@ -1,0 +1,10 @@
+{
+  "id": "relationship/fa83e149-b01f-5e27-969f-c1c5d5c1e1a0",
+  "kind": "Association",
+  "name": "публикует характеристики",
+  "documentation": "",
+  "externalId": "fa83e149-b01f-5e27-969f-c1c5d5c1e1a0",
+  "details": {},
+  "sourceObject": "element/f3527268-3b56-500c-a8b0-98819a357a00",
+  "targetObject": "element/a9bfea5b-0e7b-575d-8cfd-a53e9dcd630e"
+}

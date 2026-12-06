@@ -1,0 +1,10 @@
+{
+  "id": "relationship/993fcf72-9661-5f97-8380-14300336d92d",
+  "kind": "Association",
+  "name": "перепродажа техники",
+  "documentation": "",
+  "externalId": "993fcf72-9661-5f97-8380-14300336d92d",
+  "details": {},
+  "sourceObject": "element/66a076df-e86a-5848-aa8e-baf62ff30107",
+  "targetObject": "element/9217ec3c-2e80-57b9-a26d-5c32979beb5f"
+}

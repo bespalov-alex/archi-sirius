@@ -1,0 +1,9 @@
+{
+  "id": "element/c9b1afa9-5a17-5695-a938-66b42a378a92",
+  "kind": "Process",
+  "family": "common",
+  "name": "Убрать урожай",
+  "documentation": "",
+  "externalId": "harvest",
+  "details": {}
+}

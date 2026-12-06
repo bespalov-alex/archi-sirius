@@ -32,10 +32,9 @@ test('source editor preserves native identities with cross-notation endpoints',(
 test('library scenarios vary in structure and fit the requested size',async()=>{
   const base=new URL('../resources/static/archistudio/examples/',import.meta.url);
   for(const id of ['cups','weather','mining']){
-    const project=JSON.parse(await readFile(new URL(id+'/Project.archiproject.json',base)));
+    const project=JSON.parse(await readFile(new URL(id+'/space.json',base)));
     assert.match(project.name,/\(.+\)$/);
-    const file=project.files.find(f=>f.role==='model');
-    const {views}=JSON.parse(await readFile(new URL(id+'/'+file.path+'.json',base))).models[0];
+    const views=await Promise.all(project.files.filter(f=>f.role==='canvas').map(async f=>JSON.parse(await readFile(new URL(id+'/'+f.path,base)))));
     const sizes=views.map(v=>v.nodes.length+v.links.length);
     assert(sizes.every(size=>size>=3&&size<=15),sizes.join(','));
     assert(new Set(sizes).size>=2);

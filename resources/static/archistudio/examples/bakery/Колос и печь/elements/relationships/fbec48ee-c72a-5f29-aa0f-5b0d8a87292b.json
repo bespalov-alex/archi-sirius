@@ -1,0 +1,10 @@
+{
+  "id": "relationship/fbec48ee-c72a-5f29-aa0f-5b0d8a87292b",
+  "kind": "Association",
+  "name": "исходные условия",
+  "documentation": "",
+  "externalId": "fbec48ee-c72a-5f29-aa0f-5b0d8a87292b",
+  "details": {},
+  "sourceObject": "element/31aa93d3-78c3-5c42-b93c-5dc829a59c7d",
+  "targetObject": "element/cfbf54ad-5f27-5332-b6cd-51bb7237ee34"
+}

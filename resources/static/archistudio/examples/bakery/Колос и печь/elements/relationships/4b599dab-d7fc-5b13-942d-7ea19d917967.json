@@ -1,0 +1,17 @@
+{
+  "id": "relationship/4b599dab-d7fc-5b13-942d-7ea19d917967",
+  "kind": "Access",
+  "name": "чтение",
+  "documentation": "",
+  "externalId": "4b599dab-d7fc-5b13-942d-7ea19d917967",
+  "details": {
+    "properties": [
+      {
+        "key": "accessType",
+        "value": "read"
+      }
+    ]
+  },
+  "sourceObject": "element/0bce88e4-48fb-566b-a493-89924683b2c5",
+  "targetObject": "element/6c6bcc7a-0809-5e82-87fb-32ea106dabe1"
+}

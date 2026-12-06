@@ -1,0 +1,9 @@
+{
+  "id": "element/7c67fabc-3c09-5781-a04a-e5cd12cc6f5b",
+  "kind": "BusinessObject",
+  "family": "business",
+  "name": "График платежей дилера",
+  "documentation": "",
+  "externalId": "schedule",
+  "details": {}
+}

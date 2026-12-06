@@ -1,0 +1,9 @@
+{
+  "id": "element/da26782f-047c-594d-b2bc-512903dceffc",
+  "kind": "BusinessInterface",
+  "family": "business",
+  "name": "Касса фирменного магазина",
+  "documentation": "",
+  "externalId": "shopfront",
+  "details": {}
+}

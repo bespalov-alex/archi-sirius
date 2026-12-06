@@ -1,0 +1,10 @@
+{
+  "id": "relationship/db7799dd-5ee4-5da7-82b5-5a69241316f5",
+  "kind": "Specialization",
+  "name": "",
+  "documentation": "",
+  "externalId": "db7799dd-5ee4-5da7-82b5-5a69241316f5",
+  "details": {},
+  "sourceObject": "element/d9b9aa9b-7c71-5df6-bff6-3e99797f7fc9",
+  "targetObject": "element/4f8ffe80-f8a3-5e9e-81b7-b77b1f967137"
+}

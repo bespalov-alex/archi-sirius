@@ -1,0 +1,413 @@
+{
+  "id": "2a7a519c-b417-5793-9bf7-925a63c90633",
+  "name": "02 Две цепочки создания ценности",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "6f2e9406-9313-5130-8182-05dd86b74c8e",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "4ae9d0da-075e-53d8-af46-c34b290ff831",
+      "details": {},
+      "object": "element/4ae9d0da-075e-53d8-af46-c34b290ff831"
+    },
+    {
+      "id": "46d1cfb9-0c78-55b0-b9eb-bb42c173b4d8",
+      "parent": null,
+      "x": 408,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "a42672d5-8cdc-5dab-ba46-02ed2ba22f25",
+      "details": {},
+      "object": "element/a42672d5-8cdc-5dab-ba46-02ed2ba22f25"
+    },
+    {
+      "id": "daab6e5f-5f71-5a4f-a212-b89cf294f21a",
+      "parent": null,
+      "x": 768,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "6ab57607-e010-5d5d-bb8f-5bc4517dd6cc",
+      "details": {},
+      "object": "element/6ab57607-e010-5d5d-bb8f-5bc4517dd6cc"
+    },
+    {
+      "id": "82a6d072-4edd-5efd-84cc-67dc683a7ece",
+      "parent": null,
+      "x": 48,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "25f0e294-8462-5f96-b0eb-cfb5e2be8074",
+      "details": {},
+      "object": "element/25f0e294-8462-5f96-b0eb-cfb5e2be8074"
+    },
+    {
+      "id": "6ccf489b-560f-545e-95d8-b602fa7d812e",
+      "parent": null,
+      "x": 408,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "cbc249a1-2656-52cf-94a4-adb3db9e1461",
+      "details": {},
+      "object": "element/cbc249a1-2656-52cf-94a4-adb3db9e1461"
+    },
+    {
+      "id": "b722d7fd-0378-53b8-8bc7-dd921c76b88b",
+      "parent": null,
+      "x": 768,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "d2c9fb1b-edd5-5dab-91b0-ed0120248bc3",
+      "details": {},
+      "object": "element/d2c9fb1b-edd5-5dab-91b0-ed0120248bc3"
+    },
+    {
+      "id": "e0855347-25e6-5741-8b67-0333d4596014",
+      "parent": null,
+      "x": 48,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "c335d512-6758-595b-90b5-e8d0bd8a3be0",
+      "details": {},
+      "object": "element/c335d512-6758-595b-90b5-e8d0bd8a3be0"
+    },
+    {
+      "id": "a2ab878a-f0ab-582b-b515-d9eb035fac18",
+      "parent": null,
+      "x": 408,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#ffe6c5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "c02088af-f368-54dc-8314-63fed455a901",
+      "details": {},
+      "object": "element/c02088af-f368-54dc-8314-63fed455a901"
+    },
+    {
+      "id": "8c41813a-dded-5aca-8989-635269457f6a",
+      "parent": null,
+      "x": 768,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#faf0bb",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "ff740557-d81a-520a-b8a7-26f2a24a6d5c",
+      "details": {},
+      "object": "element/ff740557-d81a-520a-b8a7-26f2a24a6d5c"
+    },
+    {
+      "id": "49a954a8-bb47-5cd8-8d6c-6a55bc1781dd",
+      "name": "02 · Две цепочки создания ценности",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": -32,
+      "width": 1050,
+      "height": 65,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "49a954a8-bb47-5cd8-8d6c-6a55bc1781dd",
+      "details": {}
+    },
+    {
+      "id": "dcb70b22-9d6e-5138-b6ff-f6dbce897813",
+      "name": "Поток создания ценности задаёт результат для покупателя. Способность выражает устойчивую способность компании. На схемах 3–4 раскрыты работа и физические ресурсы. Продукт на этой схеме — коммерческое предложение покупателю, включающее доставку и обслуживание.",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": 504,
+      "width": 900,
+      "height": 96,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "dcb70b22-9d6e-5138-b6ff-f6dbce897813",
+      "details": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "8e4dabde-fdf0-53bd-b050-c52dc41c58b8",
+      "source": "6f2e9406-9313-5130-8182-05dd86b74c8e",
+      "target": "46d1cfb9-0c78-55b0-b9eb-bb42c173b4d8",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/34689a98-59ab-562c-ba6b-adfb45261c19"
+    },
+    {
+      "id": "3818c557-38e2-5576-9320-0da756317ca1",
+      "source": "46d1cfb9-0c78-55b0-b9eb-bb42c173b4d8",
+      "target": "daab6e5f-5f71-5a4f-a212-b89cf294f21a",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/43bc5ee7-d1e0-577a-8505-1778d184bf40"
+    },
+    {
+      "id": "d194ee38-c2e7-534e-a5e9-90c3bd2482c2",
+      "source": "6ccf489b-560f-545e-95d8-b602fa7d812e",
+      "target": "daab6e5f-5f71-5a4f-a212-b89cf294f21a",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 744,
+            "y": 264
+          },
+          {
+            "x": 744,
+            "y": 84
+          }
+        ],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/052cfbf6-adc2-55a5-a666-b8b87e1ff626"
+    },
+    {
+      "id": "c2a7b7da-cf27-593f-a6b1-207646a00455",
+      "source": "6ccf489b-560f-545e-95d8-b602fa7d812e",
+      "target": "82a6d072-4edd-5efd-84cc-67dc683a7ece",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/a18c12cb-2e80-5e31-b9ae-7685a491b192"
+    },
+    {
+      "id": "02a8a5a2-3de6-50dd-b37e-1ceb1a0202fc",
+      "source": "e0855347-25e6-5741-8b67-0333d4596014",
+      "target": "a2ab878a-f0ab-582b-b515-d9eb035fac18",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/1cba793f-a644-52ec-9753-dd993e7ceaf7"
+    },
+    {
+      "id": "a22e8296-6b23-5e68-afed-301d33f1228e",
+      "source": "a2ab878a-f0ab-582b-b515-d9eb035fac18",
+      "target": "b722d7fd-0378-53b8-8bc7-dd921c76b88b",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 744,
+            "y": 444
+          },
+          {
+            "x": 744,
+            "y": 264
+          }
+        ],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/3479ba88-0dff-5892-a548-b0f18420ddf0"
+    },
+    {
+      "id": "889f162a-9c1d-50e1-9060-7c0f55b94b74",
+      "source": "b722d7fd-0378-53b8-8bc7-dd921c76b88b",
+      "target": "8c41813a-dded-5aca-8989-635269457f6a",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/8dbb5652-8c8c-569f-affc-3de342a07d67"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

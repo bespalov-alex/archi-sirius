@@ -1,0 +1,9 @@
+{
+  "id": "element/f820c251-29cb-5f46-901e-97d70c5b377a",
+  "kind": "Process",
+  "family": "common",
+  "name": "Заблокировать партию",
+  "documentation": "",
+  "externalId": "hold",
+  "details": {}
+}

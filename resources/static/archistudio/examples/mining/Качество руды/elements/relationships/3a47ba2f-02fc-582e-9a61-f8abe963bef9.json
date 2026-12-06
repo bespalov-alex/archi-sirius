@@ -1,0 +1,10 @@
+{
+  "id": "relationship/3a47ba2f-02fc-582e-9a61-f8abe963bef9",
+  "kind": "Trace",
+  "name": "Реализация",
+  "documentation": "",
+  "externalId": "3a47ba2f-02fc-582e-9a61-f8abe963bef9",
+  "details": {},
+  "sourceObject": "element/26d5f6b6-5271-51cb-a3d4-ad2033e4fcb7",
+  "targetObject": "element/51da1b07-1030-5ea6-9a5f-8b13f0e0c574"
+}

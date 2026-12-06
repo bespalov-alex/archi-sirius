@@ -1,0 +1,10 @@
+{
+  "id": "relationship/7651d83e-cc5d-57c3-890a-4f7aab406286",
+  "kind": "Association",
+  "name": "владелец полномочия",
+  "documentation": "",
+  "externalId": "7651d83e-cc5d-57c3-890a-4f7aab406286",
+  "details": {},
+  "sourceObject": "element/9b776051-c286-5ace-a629-57e299d94508",
+  "targetObject": "element/ad6b4dd3-dc2f-5da6-9239-19fe3142c2eb"
+}

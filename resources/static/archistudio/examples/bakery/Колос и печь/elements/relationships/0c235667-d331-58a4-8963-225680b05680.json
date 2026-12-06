@@ -1,0 +1,10 @@
+{
+  "id": "relationship/0c235667-d331-58a4-8963-225680b05680",
+  "kind": "Association",
+  "name": "запускает",
+  "documentation": "",
+  "externalId": "0c235667-d331-58a4-8963-225680b05680",
+  "details": {},
+  "sourceObject": "element/6624b974-5ff9-5499-9533-cdfaa5ada9fe",
+  "targetObject": "element/1c402db4-1ec7-50ff-8112-e648d0e317d2"
+}

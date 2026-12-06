@@ -1,0 +1,10 @@
+{
+  "id": "relationship/99d70b7f-f025-5b92-ab55-2aca68a470b2",
+  "kind": "Association",
+  "name": "резерв и статус отгрузки",
+  "documentation": "",
+  "externalId": "99d70b7f-f025-5b92-ab55-2aca68a470b2",
+  "details": {},
+  "sourceObject": "element/33f84218-f8ce-52cf-a6a7-e05d0de6329a",
+  "targetObject": "element/ca3a7b40-6a1a-521e-993b-1fc970342f2f"
+}

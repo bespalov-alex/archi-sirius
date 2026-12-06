@@ -1,0 +1,10 @@
+{
+  "id": "relationship/f41314cc-cb65-52e5-90d1-317632bcdbc3",
+  "kind": "Association",
+  "name": "определяет адресатов",
+  "documentation": "",
+  "externalId": "f41314cc-cb65-52e5-90d1-317632bcdbc3",
+  "details": {},
+  "sourceObject": "element/e3fef509-4b6f-51a5-8a15-1e6e467a6635",
+  "targetObject": "element/6545aafd-3f22-5136-bf8d-0581fa425de3"
+}

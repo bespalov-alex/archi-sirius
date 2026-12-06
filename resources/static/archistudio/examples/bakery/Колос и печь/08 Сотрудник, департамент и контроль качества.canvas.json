@@ -1,0 +1,482 @@
+{
+  "id": "1e2a53bb-a458-5240-8c03-6bde2eb43bd5",
+  "name": "08 Сотрудник, департамент и контроль качества",
+  "documentation": "",
+  "externalId": "",
+  "readOnly": false,
+  "appearance": {
+    "mode": "classic",
+    "captions": true,
+    "grid": true,
+    "orthogonal": true,
+    "spacing": 44,
+    "routing": "smooth",
+    "gridStep": 8
+  },
+  "nodes": [
+    {
+      "id": "c06c4a51-0e09-5ce1-844a-cc21fbd17cc0",
+      "parent": null,
+      "x": 48,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#faf0bb",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "f8f93d29-6e09-5ed6-afae-f1158491f1c0",
+      "details": {},
+      "object": "element/f8f93d29-6e09-5ed6-afae-f1158491f1c0"
+    },
+    {
+      "id": "c0a6dad6-a87f-50a5-b61c-70491b63d731",
+      "parent": null,
+      "x": 408,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#faf0bb",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "edca94fe-f7bd-5a3a-9fee-24d9eac98986",
+      "details": {},
+      "object": "element/edca94fe-f7bd-5a3a-9fee-24d9eac98986"
+    },
+    {
+      "id": "a84a6a69-c3a6-5e04-95ba-5de09337c14e",
+      "parent": null,
+      "x": 768,
+      "y": 48,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "4f8ffe80-f8a3-5e9e-81b7-b77b1f967137",
+      "details": {},
+      "object": "element/4f8ffe80-f8a3-5e9e-81b7-b77b1f967137"
+    },
+    {
+      "id": "2915f11b-5af1-5865-b458-fdd8f8b254bf",
+      "parent": null,
+      "x": 768,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "d9b9aa9b-7c71-5df6-bff6-3e99797f7fc9",
+      "details": {},
+      "object": "element/d9b9aa9b-7c71-5df6-bff6-3e99797f7fc9"
+    },
+    {
+      "id": "0fb55361-818a-5d0e-bfa4-2b3e9b9d5281",
+      "parent": null,
+      "x": 408,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "f820c251-29cb-5f46-901e-97d70c5b377a",
+      "details": {},
+      "object": "element/f820c251-29cb-5f46-901e-97d70c5b377a"
+    },
+    {
+      "id": "3d4d6e2a-4f96-545d-ba9f-52d07c390226",
+      "parent": null,
+      "x": 48,
+      "y": 228,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eae0f5",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "b6e1ccd4-b12b-5458-bd1b-263d27ca1fd9",
+      "details": {},
+      "object": "element/b6e1ccd4-b12b-5458-bd1b-263d27ca1fd9"
+    },
+    {
+      "id": "a9ebfda2-48a7-5326-8f4d-2695070c76bd",
+      "parent": null,
+      "x": 48,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "db5008ee-cdf4-51ee-b8f5-9737ae2fd672",
+      "details": {},
+      "object": "element/db5008ee-cdf4-51ee-b8f5-9737ae2fd672"
+    },
+    {
+      "id": "9a63e6e5-3c77-508f-8a0e-3becb694e261",
+      "parent": null,
+      "x": 408,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "6545aafd-3f22-5136-bf8d-0581fa425de3",
+      "details": {},
+      "object": "element/6545aafd-3f22-5136-bf8d-0581fa425de3"
+    },
+    {
+      "id": "3082deed-bb06-5f65-8d20-5d966bb3ba05",
+      "parent": null,
+      "x": 768,
+      "y": 408,
+      "width": 216,
+      "height": 72,
+      "presentation": "",
+      "style": {
+        "fill": "#eeebe3",
+        "ink": "#152e3a",
+        "size": 14,
+        "horizontal": "center",
+        "vertical": "middle"
+      },
+      "concept": "0b58e5ce-e4df-563e-b3b8-abf488d15540",
+      "details": {},
+      "object": "element/0b58e5ce-e4df-563e-b3b8-abf488d15540"
+    },
+    {
+      "id": "ebc7438f-9622-506f-8856-4adeaabfb6dd",
+      "name": "08 · Сотрудник, департамент и контроль качества",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": -32,
+      "width": 1050,
+      "height": 65,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "ebc7438f-9622-506f-8856-4adeaabfb6dd",
+      "details": {}
+    },
+    {
+      "id": "2c387ada-491a-53c6-b016-1c5248f3f36e",
+      "name": "Бизнес-актор подходит и для подразделения, и для конкретного сотрудника. Агрегация обозначает членство в департаменте, Назначение — исполнение роли и её обязанностей. Специализация читается от старшего инспектора к общей роли. Для отзыва нужны полномочия качества и сведения склада.",
+      "documentation": "",
+      "externalId": "",
+      "kind": "Note",
+      "family": "annotation",
+      "parent": null,
+      "x": 48,
+      "y": 504,
+      "width": 900,
+      "height": 96,
+      "presentation": "",
+      "style": {
+        "fill": null,
+        "ink": "#213945",
+        "size": 15,
+        "horizontal": "left",
+        "vertical": "middle"
+      },
+      "concept": "2c387ada-491a-53c6-b016-1c5248f3f36e",
+      "details": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "580bdc3b-73c0-5f3a-b480-88cd7f4ec6d4",
+      "source": "c06c4a51-0e09-5ce1-844a-cc21fbd17cc0",
+      "target": "c0a6dad6-a87f-50a5-b61c-70491b63d731",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/6681cc2e-e9fd-5c1b-a3a2-00773177b8e7"
+    },
+    {
+      "id": "2b33cd35-281a-5bd1-b700-fc6933c29621",
+      "source": "c0a6dad6-a87f-50a5-b61c-70491b63d731",
+      "target": "a84a6a69-c3a6-5e04-95ba-5de09337c14e",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/baf7b867-cee9-54fc-8892-77f796264838"
+    },
+    {
+      "id": "adc87202-e47e-57ed-a72c-341695ff20d6",
+      "source": "a84a6a69-c3a6-5e04-95ba-5de09337c14e",
+      "target": "0fb55361-818a-5d0e-bfa4-2b3e9b9d5281",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 756,
+            "y": 84
+          },
+          {
+            "x": 756,
+            "y": 264
+          }
+        ],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/0ebd78d9-fb10-522e-9111-45695b87044e"
+    },
+    {
+      "id": "9f93e59c-5e89-500a-85bf-86ae4431c739",
+      "source": "2915f11b-5af1-5865-b458-fdd8f8b254bf",
+      "target": "a84a6a69-c3a6-5e04-95ba-5de09337c14e",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/db7799dd-5ee4-5da7-82b5-5a69241316f5"
+    },
+    {
+      "id": "3781bbe8-7387-582b-a849-16cf891636d8",
+      "source": "0fb55361-818a-5d0e-bfa4-2b3e9b9d5281",
+      "target": "3d4d6e2a-4f96-545d-ba9f-52d07c390226",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/b0c3dfa1-db4e-5169-8cc9-35f1f172e5c4"
+    },
+    {
+      "id": "a2e47866-57d7-5b1a-8298-154eb317a888",
+      "source": "0fb55361-818a-5d0e-bfa4-2b3e9b9d5281",
+      "target": "9a63e6e5-3c77-508f-8a0e-3becb694e261",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "bottom",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "top",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/3f153813-ef2e-5202-b952-b87fc1846f1a"
+    },
+    {
+      "id": "f84fadd2-b677-5594-81b1-e72eea8c28d7",
+      "source": "a9ebfda2-48a7-5326-8f4d-2695070c76bd",
+      "target": "a84a6a69-c3a6-5e04-95ba-5de09337c14e",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 396,
+            "y": 444
+          },
+          {
+            "x": 396,
+            "y": 132
+          },
+          {
+            "x": 744,
+            "y": 132
+          },
+          {
+            "x": 744,
+            "y": 84
+          }
+        ],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/0a1eeb57-ab18-5dd7-856c-d8558fc84493"
+    },
+    {
+      "id": "b381962e-42b9-55e5-abd8-e0b52cf1aa36",
+      "source": "a9ebfda2-48a7-5326-8f4d-2695070c76bd",
+      "target": "3082deed-bb06-5f65-8d20-5d966bb3ba05",
+      "nested": false,
+      "route": {
+        "points": [
+          {
+            "x": 276,
+            "y": 444
+          },
+          {
+            "x": 276,
+            "y": 492
+          },
+          {
+            "x": 744,
+            "y": 492
+          },
+          {
+            "x": 744,
+            "y": 444
+          }
+        ],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/2ac1c1d2-6405-503c-8e13-f01132282096"
+    },
+    {
+      "id": "58dd5fbe-a4dd-5abf-ace5-b660a103a110",
+      "source": "a9ebfda2-48a7-5326-8f4d-2695070c76bd",
+      "target": "9a63e6e5-3c77-508f-8a0e-3becb694e261",
+      "nested": false,
+      "route": {
+        "points": [],
+        "source": {
+          "side": "right",
+          "ratio": 0.5,
+          "free": true
+        },
+        "target": {
+          "side": "left",
+          "ratio": 0.5,
+          "free": true
+        },
+        "free": true
+      },
+      "details": {},
+      "object": "relationship/45712802-f55c-57f4-bd3b-02a1018186d9"
+    }
+  ],
+  "revision": "",
+  "details": {},
+  "folders": [],
+  "archimateVersion": "4"
+}

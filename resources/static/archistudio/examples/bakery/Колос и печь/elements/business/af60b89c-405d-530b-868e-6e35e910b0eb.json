@@ -1,0 +1,9 @@
+{
+  "id": "element/af60b89c-405d-530b-868e-6e35e910b0eb",
+  "kind": "BusinessObject",
+  "family": "business",
+  "name": "Дебиторская задолженность дилера",
+  "documentation": "",
+  "externalId": "debt",
+  "details": {}
+}

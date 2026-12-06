@@ -1,0 +1,10 @@
+{
+  "id": "relationship/03eec624-33b9-56ca-a84e-bb82271d0732",
+  "kind": "Association",
+  "name": "поставляет",
+  "documentation": "",
+  "externalId": "03eec624-33b9-56ca-a84e-bb82271d0732",
+  "details": {},
+  "sourceObject": "element/7153e88c-5dc2-5a9b-80fb-210cfcb51664",
+  "targetObject": "element/dfa4731e-c3ab-5e80-a62c-f6b7d4685e34"
+}

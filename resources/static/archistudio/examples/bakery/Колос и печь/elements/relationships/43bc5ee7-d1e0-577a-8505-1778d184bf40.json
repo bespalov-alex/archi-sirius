@@ -1,0 +1,10 @@
+{
+  "id": "relationship/43bc5ee7-d1e0-577a-8505-1778d184bf40",
+  "kind": "Serving",
+  "name": "",
+  "documentation": "",
+  "externalId": "43bc5ee7-d1e0-577a-8505-1778d184bf40",
+  "details": {},
+  "sourceObject": "element/a42672d5-8cdc-5dab-ba46-02ed2ba22f25",
+  "targetObject": "element/6ab57607-e010-5d5d-bb8f-5bc4517dd6cc"
+}

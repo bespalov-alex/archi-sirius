@@ -1,0 +1,9 @@
+{
+  "id": "element/0b4cfd75-6bc1-5ba4-b916-773b26d7bba0",
+  "kind": "Process",
+  "family": "common",
+  "name": "Испечь пирожки",
+  "documentation": "",
+  "externalId": "bake",
+  "details": {}
+}

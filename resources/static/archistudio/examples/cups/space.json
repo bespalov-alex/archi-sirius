@@ -1,0 +1,250 @@
+{
+  "format": "archi-sirius-space",
+  "version": 1,
+  "project": "327b8e57-f0db-55ee-9dba-09580cdedfcc",
+  "name": "Глиняные чашки (диаграммы последовательности)",
+  "description": "Четыре диаграммы последовательности для каталога, заказов, оплаты Stripe и доставки.",
+  "revision": 0,
+  "library": {},
+  "libraryKeys": [],
+  "files": [
+    {
+      "role": "space",
+      "id": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "name": "Продажа керамики",
+      "space": null,
+      "path": "Продажа керамики/space.json"
+    },
+    {
+      "role": "element",
+      "id": "element/c3718b65-5a21-585c-ad89-dce0a2102a69",
+      "name": "Гончар",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/c3718b65-5a21-585c-ad89-dce0a2102a69.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b70a15d8-55ff-5512-881a-5b4e8afc7d9d",
+      "name": "Витрина мастерской",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/b70a15d8-55ff-5512-881a-5b4e8afc7d9d.json"
+    },
+    {
+      "role": "element",
+      "id": "element/11b708b2-75a3-56bf-8697-0c3807e9570a",
+      "name": "Маркетплейс",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/11b708b2-75a3-56bf-8697-0c3807e9570a.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a86e39ec-f6a5-5470-be42-4c33eb28b825",
+      "name": "Загрузить фото и описание глазури",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/a86e39ec-f6a5-5470-be42-4c33eb28b825.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/852f3ce7-deaf-57f8-ab2a-f6bb56a46641",
+      "name": "Опубликовать карточку чашки",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/852f3ce7-deaf-57f8-ab2a-f6bb56a46641.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43",
+      "name": "Карточка одобрена",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/b4f0cfcd-d0d5-5bf8-87cc-0694018cfd43.json"
+    },
+    {
+      "role": "element",
+      "id": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e",
+      "name": "Заказы мастерской",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/43019625-eb6a-5d1e-8eee-114f3ac7f07e.json"
+    },
+    {
+      "role": "element",
+      "id": "element/f3fd5b9f-d6af-53ff-8460-556ddf10f9be",
+      "name": "Склад",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/f3fd5b9f-d6af-53ff-8460-556ddf10f9be.json"
+    },
+    {
+      "role": "element",
+      "id": "element/25e8a5eb-99b5-5db1-b735-bd0cd0d083de",
+      "name": "Покупатель",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/25e8a5eb-99b5-5db1-b735-bd0cd0d083de.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/d98c95ff-4c5d-55a5-bcb4-95a1db8d6543",
+      "name": "Передать заказ",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/d98c95ff-4c5d-55a5-bcb4-95a1db8d6543.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8e7f23d7-cc2b-55dc-b770-0a25568910ea",
+      "name": "Зарезервировать остаток",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/8e7f23d7-cc2b-55dc-b770-0a25568910ea.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/575b34a8-ef9c-5a3c-9c05-39941f12ac6d",
+      "name": "Остаток исчерпан",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/575b34a8-ef9c-5a3c-9c05-39941f12ac6d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/952c279d-bc85-5ad9-b21b-5c8365579e78",
+      "name": "Запросить снятие с продажи",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/952c279d-bc85-5ad9-b21b-5c8365579e78.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9dc85d64-9cce-5c75-8fd6-2496f567849c",
+      "name": "Предложить другую глазурь",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/9dc85d64-9cce-5c75-8fd6-2496f567849c.json"
+    },
+    {
+      "role": "element",
+      "id": "element/18299f68-2552-5b2f-9278-57abb760c316",
+      "name": "Stripe",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/18299f68-2552-5b2f-9278-57abb760c316.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/a350821c-f172-5eef-a61d-d121427f389d",
+      "name": "Оформить покупку",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/a350821c-f172-5eef-a61d-d121427f389d.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e221a032-398b-58a5-b15d-b01a7bec52ba",
+      "name": "Создать платёжную сессию",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/e221a032-398b-58a5-b15d-b01a7bec52ba.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/6219d797-6650-5da6-8d5a-24261b9ceffb",
+      "name": "Адрес страницы оплаты",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/6219d797-6650-5da6-8d5a-24261b9ceffb.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/7a2ada28-a75c-5643-b290-a6d5fd96d3c9",
+      "name": "Перейти к оплате",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/7a2ada28-a75c-5643-b290-a6d5fd96d3c9.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/fea52607-fcca-55fd-b01b-d586570c56e3",
+      "name": "Подтвердить платёж",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/fea52607-fcca-55fd-b01b-d586570c56e3.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/719ce2af-4ba1-5fa0-9512-808914a42048",
+      "name": "Получена оплата по заказу",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/719ce2af-4ba1-5fa0-9512-808914a42048.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/80e60bfa-c398-5307-a33f-74b4747527b4",
+      "name": "Проверить повторную доставку события",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/80e60bfa-c398-5307-a33f-74b4747527b4.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/4acda98b-0ec9-56e3-a49c-e61855638c9f",
+      "name": "Подтвердить приём",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/4acda98b-0ec9-56e3-a49c-e61855638c9f.json"
+    },
+    {
+      "role": "element",
+      "id": "element/b84e292a-e2f5-57ad-8425-285a0ac3d4df",
+      "name": "Служба доставки",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/b84e292a-e2f5-57ad-8425-285a0ac3d4df.json"
+    },
+    {
+      "role": "element",
+      "id": "element/51fb8f6e-75fe-54a4-b80e-f6498ca601d5",
+      "name": "Фото и номер отправления сохраняются в претензии",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/sequence/51fb8f6e-75fe-54a4-b80e-f6498ca601d5.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/9b04e1aa-83ce-5108-a2ef-afe8f2a5a324",
+      "name": "Передать фото повреждения",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/9b04e1aa-83ce-5108-a2ef-afe8f2a5a324.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/8bedfa20-274f-57e2-929c-c2b029997f18",
+      "name": "Открыть претензию",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/8bedfa20-274f-57e2-929c-c2b029997f18.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/47d90068-313d-5d99-bc80-03aa73b915d7",
+      "name": "Предложить замену",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/47d90068-313d-5d99-bc80-03aa73b915d7.json"
+    },
+    {
+      "role": "relationship",
+      "id": "relationship/e779fc67-2661-574e-a916-43e1293afde7",
+      "name": "Согласовать новую чашку",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/elements/relationships/e779fc67-2661-574e-a916-43e1293afde7.json"
+    },
+    {
+      "role": "canvas",
+      "id": "dbf77c99-5f40-5f5b-aabe-186e6007e42a",
+      "name": "01 · Публикация коллекции",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/01 · Публикация коллекции.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "51690968-2e8c-5218-a996-6d30efadc1cf",
+      "name": "02 · Продажа последней чашки",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/02 · Продажа последней чашки.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "ed14f1a7-2eb9-5bde-85b2-02d156c4a325",
+      "name": "03 · Оплата через Stripe",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/03 · Оплата через Stripe.canvas.json"
+    },
+    {
+      "role": "canvas",
+      "id": "f5d3e435-8e56-5f72-8052-9838944ed787",
+      "name": "04 · Повреждение при доставке",
+      "space": "8fc6736d-afde-5459-a7b4-ec7e1d382aa5",
+      "path": "Продажа керамики/04 · Повреждение при доставке.canvas.json"
+    }
+  ]
+}

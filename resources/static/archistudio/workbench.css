@@ -399,3 +399,10 @@ dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]), dialog s
 
 #dialog:has(.sequence-source){width:min(58rem,94vw)}
 .sequence-source{width:100%;font-family:ui-monospace,monospace;white-space:pre;tab-size:2;resize:vertical}
+
+.space-analysis,.inline-markdown{position:fixed;z-index:80;background:var(--panel,#fff);color:var(--ink,#203650);border:1px solid #9caec0;border-radius:8px;padding:12px;box-shadow:0 8px 32px #142c492e;overflow:auto;resize:both}
+.space-analysis{left:20%;top:25%;width:min(780px,72vw);height:300px}
+.space-analysis header,.inline-markdown header{display:flex;align-items:center;justify-content:space-between;cursor:move}
+.space-analysis table{width:100%;border-collapse:collapse}.space-analysis td,.space-analysis th{padding:4px;border-bottom:1px solid #ccd4dc;text-align:left}
+.inline-markdown{width:min(620px,80vw);max-height:78vh}.entity-column{display:grid;grid-template-columns:minmax(40px,2fr) minmax(38px,1fr) 66px auto}.entity-column input,.entity-column select{min-width:0;width:100%}
+#palette-tabs button{flex:1 1 0;min-width:0}#palette-tabs{flex-shrink:0}

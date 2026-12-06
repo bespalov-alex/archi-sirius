@@ -1,0 +1,10 @@
+{
+  "id": "relationship/719ce2af-4ba1-5fa0-9512-808914a42048",
+  "kind": "AsynchronousMessage",
+  "name": "Получена оплата по заказу",
+  "documentation": "",
+  "externalId": "719ce2af-4ba1-5fa0-9512-808914a42048",
+  "details": {},
+  "sourceObject": "element/18299f68-2552-5b2f-9278-57abb760c316",
+  "targetObject": "element/43019625-eb6a-5d1e-8eee-114f3ac7f07e"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "relationship/f2ae6baa-a17b-56fb-86c3-69cba0b9d1c4",
+  "kind": "Association",
+  "name": "кухонная техника",
+  "documentation": "",
+  "externalId": "f2ae6baa-a17b-56fb-86c3-69cba0b9d1c4",
+  "details": {},
+  "sourceObject": "element/21bf0316-ce96-5284-8bb5-c55ffc75ad98",
+  "targetObject": "element/dc081f94-c803-5c12-83e0-9e89a52efcd9"
+}

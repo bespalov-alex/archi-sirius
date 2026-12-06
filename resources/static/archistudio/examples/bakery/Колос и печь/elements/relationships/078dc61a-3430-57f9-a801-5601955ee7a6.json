@@ -1,0 +1,10 @@
+{
+  "id": "relationship/078dc61a-3430-57f9-a801-5601955ee7a6",
+  "kind": "Association",
+  "name": "принимает HTTPS",
+  "documentation": "",
+  "externalId": "078dc61a-3430-57f9-a801-5601955ee7a6",
+  "details": {},
+  "sourceObject": "element/3d1d96b5-e445-55eb-91eb-b348e9982086",
+  "targetObject": "element/cbe379a5-0d26-5ac7-8ff4-88d9030d56ab"
+}

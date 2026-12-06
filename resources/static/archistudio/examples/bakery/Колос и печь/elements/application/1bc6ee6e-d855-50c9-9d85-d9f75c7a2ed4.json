@@ -1,0 +1,9 @@
+{
+  "id": "element/1bc6ee6e-d855-50c9-9d85-d9f75c7a2ed4",
+  "kind": "DataObject",
+  "family": "application",
+  "name": "Серийные номера единиц",
+  "documentation": "",
+  "externalId": "serial",
+  "details": {}
+}

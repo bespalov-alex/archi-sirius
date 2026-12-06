@@ -1,0 +1,10 @@
+{
+  "id": "relationship/f3f6c7bc-ffba-5f4f-ad11-321d22cb6cde",
+  "kind": "Association",
+  "name": "передаёт продажи",
+  "documentation": "",
+  "externalId": "f3f6c7bc-ffba-5f4f-ad11-321d22cb6cde",
+  "details": {},
+  "sourceObject": "element/8f9f5128-24d0-5e97-88dd-c4c0ec0d15a8",
+  "targetObject": "element/94367096-efab-5bc4-bea1-0f9a95136b58"
+}
