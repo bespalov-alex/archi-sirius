@@ -38,3 +38,35 @@ CREATE TABLE IF NOT EXISTS studio_repository (
 INSERT INTO studio_repository(singleton) VALUES(true) ON CONFLICT DO NOTHING;
 
 CREATE UNIQUE INDEX IF NOT EXISTS studio_project_name_unique ON project(lower(trim(name)));
+
+CREATE TABLE IF NOT EXISTS studio_space_object (
+    root_id text REFERENCES project(id) ON DELETE CASCADE,
+    object_id text NOT NULL,
+    owner_id text NOT NULL,
+    type_id text NOT NULL,
+    definition jsonb NOT NULL,
+    PRIMARY KEY(root_id,object_id)
+);
+CREATE TABLE IF NOT EXISTS studio_space_edge (
+    root_id text NOT NULL,
+    object_id text NOT NULL,
+    source_id text NOT NULL,
+    target_id text NOT NULL,
+    PRIMARY KEY(root_id,object_id),
+    FOREIGN KEY(root_id,object_id) REFERENCES studio_space_object ON DELETE CASCADE,
+    FOREIGN KEY(root_id,source_id) REFERENCES studio_space_object ON DELETE CASCADE,
+    FOREIGN KEY(root_id,target_id) REFERENCES studio_space_object ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS studio_space_edge_source ON studio_space_edge(root_id,source_id);
+CREATE INDEX IF NOT EXISTS studio_space_edge_target ON studio_space_edge(root_id,target_id);
+CREATE TABLE IF NOT EXISTS studio_canvas_item (
+    root_id text NOT NULL,
+    canvas_id text NOT NULL,
+    item_id text NOT NULL,
+    object_id text,
+    appearance jsonb NOT NULL,
+    PRIMARY KEY(root_id,canvas_id,item_id),
+    FOREIGN KEY(root_id,canvas_id) REFERENCES studio_space_object ON DELETE CASCADE,
+    FOREIGN KEY(root_id,object_id) REFERENCES studio_space_object ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS studio_canvas_occurrences ON studio_canvas_item(root_id,object_id);

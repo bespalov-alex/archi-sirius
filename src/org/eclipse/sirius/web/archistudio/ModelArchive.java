@@ -9,7 +9,7 @@ import tools.jackson.databind.node.ObjectNode;
 record ModelArchive(String id, String name, Map<String,String> notations, Map<String,ObjectNode> objects,
                     List<ObjectNode> views, List<ObjectNode> inventories) {
     private static final List<String> FIELDS = List.of("kind", "family", "name", "documentation", "externalId");
-    private static final List<String> SEMANTIC_DETAILS = List.of("properties", "folder", "legacyKind");
+    private static final List<String> SEMANTIC_DETAILS = List.of("properties", "folder", "legacyKind", "attributes");
 
     static List<ModelArchive> pack(List<Workbench.Sheet> sheets, JsonMapper json) {
         var models = new LinkedHashMap<String,ModelArchive>();

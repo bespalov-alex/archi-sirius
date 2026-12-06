@@ -1,5 +1,7 @@
 # Archi Sirius documentation
 
+[Spaces, ERD, Markdown cards and relationship analysis](spaces.md)
+
 | What do you want to do? | Where to start |
 |---|---|
 | Install the Apple Silicon app or open an example | [Installation and examples](../README.md) |

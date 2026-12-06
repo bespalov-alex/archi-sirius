@@ -17,3 +17,6 @@ find "$root/src" -name '*.java' -print > "$target/sources.txt"
 rm "$target/sources.txt"
 cp -R "$root/resources/." "$target/BOOT-INF/classes/"
 cp "$root/resources/static/archistudio/workbench.html" "$target/BOOT-INF/classes/static/index.html"
+
+"${JAVA_HOME:+$JAVA_HOME/bin/}java" -cp "$target/BOOT-INF/classes:$target/BOOT-INF/lib/*" \
+  org.eclipse.sirius.web.archistudio.ExportNotation "$target/BOOT-INF/classes/static/archistudio/catalog.json"

@@ -37,7 +37,9 @@ public class WorkbenchController {
 
     @GetMapping("/api/archistudio/catalog")
     @ResponseBody
-    public Map<String, Object> catalog() {
+    public Map<String, Object> catalog() { return catalog(rules); }
+
+    static Map<String,Object> catalog(RelationshipRules rules) {
         return Map.of("groups", Notation.GROUPS, "archimateLinks", Notation.ARCHIMATE_LINKS, "bpmnLinks", Notation.BPMN_LINKS,
             "sequenceLinks", Notation.SEQUENCE_LINKS, "defaultVersion", Notation.DEFAULT_VERSION,
             "profiles", Notation.PROFILES, "mergedTypes", Notation.MERGED_TYPES,
@@ -114,10 +116,10 @@ public class WorkbenchController {
             Workbench.ModelFile model;
             try (var stream = file.getInputStream()) {
                 var tree = json.readTree(stream);
-                if (tree.path("version").asInt() == 2 && "archi-sirius".equals(tree.path("format").asString())) {
-                    var archive = json.treeToValue(tree, ArchiveFile.class);
-                    model = new Workbench.ModelFile("archi-sirius", 1, ModelArchive.unpack(archive.models(), json));
-                } else model = json.treeToValue(tree, Workbench.ModelFile.class);
+                if(tree.path("version").asInt()!=1 || !"archi-sirius-model".equals(tree.path("format").asString()))
+                    throw new IllegalArgumentException(Messages.get("invalid.project.manifest"));
+                var archive=json.treeToValue(tree,ArchiveFile.class);
+                model=new Workbench.ModelFile("archi-sirius",1,ModelArchive.unpack(archive.models(),json));
             } catch (tools.jackson.core.JacksonException | IllegalArgumentException exception) {
                 return ResponseEntity.badRequest().body(Map.of("error", Messages.get("the.selected.file.is.not.a.valid.archi.sirius.model")));
             }

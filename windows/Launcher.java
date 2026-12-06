@@ -11,7 +11,7 @@ import javax.swing.*;
 public class Launcher {
     static final Path home = Path.of(System.getProperty("jpackage.app-path")).getParent();
     static final Path profile = Path.of(System.getenv("LOCALAPPDATA"), "Archi Sirius");
-    static final Path database = profile.resolve("postgres-17");
+    static final Path database = profile.resolve("spaces-v1-postgres-17");
     static final Path log = profile.resolve("launcher.log");
     static Process server;
     static boolean startedDatabase;

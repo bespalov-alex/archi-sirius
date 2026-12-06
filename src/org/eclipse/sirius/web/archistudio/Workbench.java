@@ -48,22 +48,6 @@ public class Workbench implements IEditingContextEventHandler {
                  Appearance appearance, List<Node> nodes, List<Link> links, String revision, String modelId, String modelName, Details details, List<Folder> folders, String archimateVersion) {
         Sheet {
             if (archimateVersion == null || archimateVersion.isBlank()) archimateVersion = Notation.DEFAULT_VERSION;
-            if (Model.CATALOG_ID.equals(externalId) && nodes != null && links != null) {
-                // Older projects sometimes retained view notes when a view was closed or deleted.
-                var local = new HashSet<String>();
-                for (var node : nodes) if (node != null && Notation.annotation(node.kind())) local.add(node.id());
-                if (!local.isEmpty()) {
-                    int previous;
-                    do {
-                        previous = local.size();
-                        for (var link : links) if (link != null && (local.contains(link.source()) || local.contains(link.target()))) local.add(link.id());
-                    } while (previous != local.size());
-                    nodes = nodes.stream().filter(n -> !local.contains(n.id())).map(n -> local.contains(n.parent())
-                        ? new Node(n.id(),n.name(),n.documentation(),n.externalId(),n.kind(),n.family(),null,n.x(),n.y(),
-                            n.width(),n.height(),n.presentation(),n.style(),n.concept(),n.details()) : n).toList();
-                    links = links.stream().filter(l -> !local.contains(l.id())).toList();
-                }
-            }
         }
     }
     record Property(String key, String value) {}
@@ -497,7 +481,7 @@ public class Workbench implements IEditingContextEventHandler {
         require(Notation.PROFILES.containsKey(sheet.archimateVersion()), Messages.get("unknown.archimate.version"));
         validateDetails(sheet.details());
         if (sheet.folders() != null) for (var folder : sheet.folders()) {
-            require(folder != null && folder.section() != null && Set.of("views", "archimate", "bpmn", "sequence", "free").contains(folder.section()),
+            require(folder != null && folder.section() != null && Set.of("views", "archimate", "bpmn", "sequence", "free", "erd", "markdown").contains(folder.section()),
                 Messages.get("invalid.model.folder"));
             validatePath(folder.path());
         }

@@ -1,3 +1,4 @@
+import {encodeBytes,decodeBytes} from '../resources/static/archistudio/file-bytes.js';
 /*!
 MIT License
 
@@ -26,7 +27,8 @@ import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate';
 
 export function zipProject(name,manifest,files){
   const entries=Object.create(null);
-  for(const [path,text] of [[name,JSON.stringify(manifest,null,2)],...files])entries[path]=strToU8(text);
+  const binary=new Set(manifest.files.filter(f=>f.role==='file').map(f=>f.path));
+  for(const [path,text] of [[name,JSON.stringify(manifest,null,2)],...files])entries[path]=binary.has(path)?decodeBytes(text):strToU8(text);
   return zipSync(entries,{level:3});
 }
 export function openProjectZip(bytes, translate=key=>en[key]){
@@ -44,6 +46,7 @@ export function openProjectZip(bytes, translate=key=>en[key]){
   const prefix=names[0].slice(0,names[0].lastIndexOf('/')+1);
   return {name:names[0].slice(prefix.length),manifest,readFiles(refs){
     const selected=new Set(refs.map(f=>prefix+f.path)),data=decode(path=>selected.has(path),{size:0});
-    return path=>data[prefix+path]?strFromU8(data[prefix+path]):null;
+    const binary=new Set(refs.filter(f=>f.role==='file').map(f=>f.path));
+    return path=>data[prefix+path]?(binary.has(path)?encodeBytes(data[prefix+path]):strFromU8(data[prefix+path])):null;
   }};
 }

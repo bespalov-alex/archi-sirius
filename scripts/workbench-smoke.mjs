@@ -1,3 +1,5 @@
+import {readDirectory} from '../resources/static/archistudio/project-directory.js';
+import {packModels} from '../resources/static/archistudio/model-archive.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { deflateRawSync } from 'node:zlib';
@@ -76,7 +78,7 @@ assert.equal(persisted.appearance.captions, false);
 assert.notEqual(persisted.revision, sheet.revision);
 await json(route, 'PUT', { revision: sheet.revision, sheet }, 400);
 
-const file = { format: 'archi-sirius', version: 1, sheets: [persisted] };
+const file = { format:'archi-sirius-model',version:1,models:packModels([persisted]) };
 const roundtrip = await upload(context, 'model', 'roundtrip.archisirius', JSON.stringify(file));
 const restored = roundtrip.sheets.find(item => item.id === roundtrip.active);
 const restoredNode = restored.nodes.find(node => node.kind === 'BusinessFunction');
@@ -244,13 +246,13 @@ assert.equal((await upload(context, 'xml', 'diagram.xml', graph)).report[0], 'Dr
 
 const examples = await json('/archistudio/examples.json');
 catalog.matrix = await json('/archistudio/relationships.json');
-assert.deepEqual(examples.map(item => item.id), ['bakery','mining','yoga','cups','weather']);
+assert.deepEqual(examples.map(item => item.id), ['bakery','mining','yoga','cups','weather','requests']);
 for (const {id} of examples) {
     const base='/archistudio/examples/'+id+'/';
-    const manifest=await json(base+'Project.archiproject.json');
-    const file=await json(base+manifest.files[0].path.split('/').map(encodeURIComponent).join('/')+'.json');
+    const manifest=await json(base+'space.json');
+    const file=await readDirectory(manifest,async path=>(await fetch(origin+base+path.split('/').map(encodeURIComponent).join('/'))).text());
     const sheets=await json('/api/archistudio/archive/unpack','POST',file.models);
-    assert.equal(sheets.length,{bakery:15,mining:4,yoga:6,cups:4,weather:4}[id]);
+    assert.equal(sheets.length,{bakery:15,mining:5,yoga:6,cups:4,weather:4,requests:1}[id]);
     for(const sheet of sheets){
         const ids=new Set(sheet.nodes.map(n=>n.id));
         assert(sheet.links.every(l=>ids.has(l.source)&&ids.has(l.target)));
@@ -262,7 +264,7 @@ for (const {id} of examples) {
         assert.equal(sheets.flatMap(s=>s.links).length,154);
     }
 }
-console.log('Verified five independent project templates and shared bakery concepts and relationships.');
+console.log('Verified six independent project templates and shared bakery concepts and relationships.');
 
 const lifeline={id:'life',kind:'Lifeline',x:0,y:0,width:132,height:330};
 const execution={id:'exec',kind:'Activation',parent:'life',x:55,y:44,width:22,height:154};
@@ -358,7 +360,7 @@ console.log('Verified connected ArchiMate layer ordering and semantic relationsh
 
 const detached={...additional,externalId:'archi-sirius:inventory',name:'Model catalog',nodes:[{...functionNode,parent:null}],links:[]};
 const portable=await upload(context,'model','Detached.archisirius',JSON.stringify({
-    format:'archi-sirius',version:1,sheets:[{...additional,nodes:[],links:[],appearance:{...additional.appearance,gridStep:12,layout:'layers-connected'}}],catalogs:[detached]}));
+    format:'archi-sirius-model',version:1,models:packModels([{...additional,nodes:[],links:[],appearance:{...additional.appearance,gridStep:12,layout:'layers-connected'}},{...detached,id:crypto.randomUUID()}])}));
 const reopened=portable.sheets.find(s=>s.id===portable.active);
 assert.deepEqual(reopened.nodes,[]);
 assert.equal(reopened.appearance.gridStep,12);

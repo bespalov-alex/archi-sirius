@@ -18,7 +18,9 @@ export function remapDocuments(data,fromProject,toProject,models){
     if(d.scopeObjects)d.scopeObjects=d.scopeObjects.map(mapped);
     for(const r of d.revisions??[])revise(r);
   }
-  for(const d of out.documents??[])revise(d);
+  for(const d of out.documents??[]){revise(d);if(d.spaceId)d.spaceId=models[d.spaceId]??d.spaceId}
+  if(out.parents)out.parents=Object.fromEntries(Object.entries(out.parents).map(([id,parent])=>[models[id]??id,models[parent]??parent]));
+  if(out.assessments)out.assessments=Object.fromEntries(Object.entries(out.assessments).map(([id,data])=>[models[id]??(id===fromProject?toProject:id),data]));
   return out;
 }
 export async function digest(value){

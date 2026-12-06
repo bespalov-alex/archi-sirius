@@ -16,8 +16,10 @@ export function documentCard(group,node,doc,fill,stroke){
   if(node.family==='erd'){
     for(const column of node.details?.attributes?.columns??[]){text([column.key,column.name,column.type].filter(Boolean).join('   '),7,dy,!!column.key);dy+=17}
   }else{
-    for(const line of (doc?.body??'').split(/\r?\n/)){
+    const block=markdownBlocks(doc?.body).find(b=>b.id===node.details?.attributes?.blockId);
+    for(const line of (block?.text??doc?.body??'').split(/\r?\n/)){
       if(dy>height+14)break;
+      if(/^<!-- block:/.test(line))continue;
       if(/^\s*\|/.test(line)){
         const cells=line.trim().replace(/^\||\|$/g,'').split('|');
         if(cells.every(c=>/^\s*:?-{2,}:?\s*$/.test(c)))continue;
@@ -30,4 +32,12 @@ export function documentCard(group,node,doc,fill,stroke){
     }
   }
   return group;
+}
+
+export function markdownBlocks(body=''){
+  const blocks=[];
+  for(const match of (body??'').matchAll(/^<!-- block:([a-zA-Z0-9_-]+) -->[ \t]*\r?\n([\s\S]*?)(?=^<!-- block:|(?![\s\S]))/gm)){
+    blocks.push({id:match[1],text:match[2],name:match[2].trim().split('\n')[0]?.slice(0,70)||match[1]});
+  }
+  return blocks;
 }

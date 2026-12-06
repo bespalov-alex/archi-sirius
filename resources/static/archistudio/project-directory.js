@@ -1,3 +1,4 @@
+import {readEntry,decodeBytes} from './file-bytes.js';
 import {sectionType} from './document-sections.js';
 import {t} from './i18n.js';
 // Paths in the manifest are portable between APFS, NTFS and case-sensitive filesystems.
@@ -9,7 +10,7 @@ function segment(value,fallback) {
   return name;
 }
 const format='archi-sirius-space';
-const roles=new Set(['space','element','relationship','canvas','inventory','markdown','asset']);
+const roles=new Set(['space','element','relationship','canvas','inventory','markdown','asset','file']);
 const identity=ref=>JSON.stringify([ref.space??'',ref.role,ref.id]);
 
 export function validateManifest(m){
@@ -25,7 +26,7 @@ export function validateManifest(m){
 }
 
 export function projectDirectory({project,name,description='',modified,models,documents,source,base},missing=[]){
-  const {documents:docs=[],assets={},...library}=documents.data;
+  const {documents:docs=[],attachments=[],assets={},...library}=documents.data;
   const manifest={format,version:1,project,name,description,modified,source,base,revision:documents.revision,
     library,libraryKeys:Object.keys(documents.data),files:[]};
   const files=new Map(),paths=new Set(missing.map(ref=>fold(ref.path))),dirs=new Map();
@@ -34,7 +35,7 @@ export function projectDirectory({project,name,description='',modified,models,do
     do {path=dir+segment(stem,'Item').slice(0,64)+(n===1?'':' ('+n+')')+suffix;n++}while(paths.has(fold(path)));
     paths.add(fold(path));
     manifest.files.push({role,id,name,space,path,...meta});
-    files.set(path,role==='markdown'?body:JSON.stringify(body,null,2));
+    files.set(path,role==='markdown'||role==='file'?body:JSON.stringify(body,null,2));
   }
   const byId=new Map(models.map(m=>[m.id,m])),used=new Set(['elements','assets']),visiting=new Set();
   function directory(model){
@@ -49,11 +50,13 @@ export function projectDirectory({project,name,description='',modified,models,do
     used.add(fold(dir));dirs.set(model.id,dir+'/');visiting.delete(model.id);
     return dir+'/';
   }
+  const declared=new Set();
   for(const model of models){
     const dir=directory(model);
     const {objects,views,inventories,...space}=model;
-    add('space',model.id,model.name,null,dir,'space','.json',space);
+    add('space',model.id,model.name,null,dir,'space','.json',{...space,objectRefs:Object.keys(objects??{})});
     for(const [key,node] of Object.entries(objects??{})){
+      if(declared.has(key))continue;declared.add(key);
       const role=key.startsWith('relationship/')?'relationship':'element';
       const folder=role==='relationship'?'relationships':segment(node.family,'other');
       add(role,key,node.name,model.id,dir+'elements/'+folder+'/',key.slice(key.indexOf('/')+1),'.json',{id:key,...node});
@@ -63,6 +66,16 @@ export function projectDirectory({project,name,description='',modified,models,do
   }
   for(const {body='',...metadata} of docs)add('markdown',metadata.id,metadata.title,metadata.spaceId??null,dirs.get(metadata.spaceId)??'',metadata.title,'.md',body,{metadata});
   for(const [id,asset] of Object.entries(assets))add('asset',id,id,null,'assets/',id,'.json',{id,asset});
+  for(const {content,...meta} of attachments){
+    const suffix=meta.filename.includes('.')?'.'+segment(meta.filename.split('.').at(-1),'bin').slice(0,12):'';
+    const dir=(dirs.get(meta.spaceId)??'')+'attachments/';
+    add('file',meta.id,meta.title,meta.spaceId??null,dir,meta.id,suffix,content,{metadata:meta});
+  }
+  for(const entry of manifest.files.filter(f=>f.role==='space')){
+    const space=JSON.parse(files.get(entry.path));
+    space.children=manifest.files.filter(f=>f.space===entry.id||f.role==='space'&&library.parents?.[f.id]===entry.id).map(f=>({id:f.id,role:f.role,name:f.name,path:f.path.slice(entry.path.lastIndexOf('/')+1)}));
+    files.set(entry.path,JSON.stringify(space,null,2));
+  }
   const present=new Set(manifest.files.map(identity));
   manifest.files.push(...missing.filter(ref=>!present.has(identity(ref))));
   validateManifest(manifest);
@@ -73,8 +86,9 @@ export async function readDirectory(m,read){
   const models=new Map(),missing=[],data={...m.library},docs=[],assets=Object.create(null);
   const records=[];
   for(const ref of m.files){
-    const raw=await read(ref.path);
+    const raw=await read(ref.path,ref);
     if(raw==null){missing.push(ref);continue}
+    if(ref.role==='file'){(data.attachments??=[]).push({...ref.metadata,content:raw});continue}
     if(ref.role==='markdown'){docs.push({...ref.metadata,id:ref.id,body:raw});continue}
     const value=JSON.parse(raw);
     if(value.id!==ref.id)throw new Error(t('identity.mismatch.in.arg0',ref.path));
@@ -89,6 +103,12 @@ export async function readDirectory(m,read){
     else if(ref.role==='inventory')owner.inventories.push(value);
     else {const {id,...object}=value;owner.objects[id]=object}
   }
+  const definitions=new Map();
+  for(const model of models.values())for(const [key,node] of Object.entries(model.objects))definitions.set(key,node);
+  for(const model of models.values()){
+    for(const key of model.objectRefs??[])if(definitions.has(key))model.objects[key]=structuredClone(definitions.get(key));
+    delete model.objectRefs;delete model.children;
+  }
   // Leave the whole affected canvas recoverable until its definition file returns.
   for(const model of models.values())for(const section of ['views','inventories']){
     model[section]=model[section].filter(view=>{
@@ -96,6 +116,7 @@ export async function readDirectory(m,read){
       missing.push(m.files.find(r=>r.space===model.id&&r.id===view.id));return false;
     });
   }
+  if(m.libraryKeys?.includes('attachments'))data.attachments??=[];
   if(docs.length||m.libraryKeys?.includes('documents'))data.documents=docs;
   if(Object.keys(assets).length||m.libraryKeys?.includes('assets'))data.assets=assets;
   return {...m,models:[...models.values()],documents:{revision:m.revision,data},missing};
@@ -105,8 +126,8 @@ export async function directoryFile(directory,path,create=false){
   for(const part of parts.slice(0,-1))directory=await directory.getDirectoryHandle(part,{create});
   return directory.getFileHandle(parts.at(-1),{create});
 }
-export async function readDirectoryFile(dir,path){
-  try {return await (await (await directoryFile(dir,path)).getFile()).text()}
+export async function readDirectoryFile(dir,path,ref){
+  try {return await readEntry(await (await directoryFile(dir,path)).getFile(),ref)}
   catch(error){if(error.name==='NotFoundError')return null;throw error}
 }
 
@@ -119,15 +140,16 @@ export async function writeDirectory(dir,name,manifest,files){
     if(previous.format!==format||previous.project!==manifest.project)throw new Error(t('choose.a.separate.folder.for.this.project'));
     owned=new Set(previous.files?.map(f=>f.path));
   }
+  const rolesByPath=new Map(manifest.files.map(f=>[f.path,f]));
   const before=new Map();
   for(const path of files.keys()){
-    const text=await readDirectoryFile(dir,path);
+    const text=await readDirectoryFile(dir,path,rolesByPath.get(path));
     if(text!==null&&!owned.has(path))throw new Error(t('a.file.outside.this.project.already.exists.at.arg0', path));
     before.set(path,text);
   }
   const write=async(path,text)=>{
     const handle=await directoryFile(dir,path,true),writer=await handle.createWritable();
-    try{await writer.write(text);await writer.close()}catch(error){await writer.abort().catch(()=>{});throw error}
+    try{await writer.write(rolesByPath.get(path)?.role==='file'?decodeBytes(text):text);await writer.close()}catch(error){await writer.abort().catch(()=>{});throw error}
   };
   const changed=[];
   try{

@@ -2,7 +2,7 @@ import {t} from './i18n.js';
 // The portable v2 model format is also consumed by the Sirius HTTP interchange endpoints.
 import {equal} from './project-sync.js';
 const semantic=['kind','family','name','documentation','externalId'];
-const details=['properties','folder','legacyKind'];
+const details=['properties','folder','legacyKind','attributes'];
 const objects=()=>Object.create(null);
 function take(record,fields){
   const picked={};

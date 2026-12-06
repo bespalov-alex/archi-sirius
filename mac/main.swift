@@ -128,7 +128,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
             }
             for title in ["Project", "Edit", "Library", "Analytics", "View", "Window"] {
                 let root = NSMenuItem()
-                let submenu = NSMenu(title: L(title == "View" ? "menu.view" : title.lowercased()))
+                let submenu = NSMenu(title: L(title == "Project" ? "space.space" : title == "View" ? "menu.view" : title.lowercased()))
                 menu.addItem(root)
                 root.submenu = submenu
                 populate(title, submenu)
@@ -335,7 +335,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
         func file(_ path: String, in root: URL) throws -> URL {
             let parts = path.components(separatedBy: "/")
             guard path != "space.json",
-                  path.hasSuffix(".md") || path.hasSuffix(".json"),
+                  parts.contains("attachments") || path.hasSuffix(".md") || path.hasSuffix(".json"),
                   parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("\\") && !$0.contains(":") }) else {
                 throw invalid(L("invalid.project.path") + path)
             }
@@ -387,7 +387,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                         let size = try target.resourceValues(forKeys: [.fileSizeKey,.isRegularFileKey])
                         total += size.fileSize ?? 0
                         guard size.isRegularFile == true, total <= 128*1024*1024 else { throw invalid(L("invalid.or.oversized.project.file") + path) }
-                        files[path] = try String(contentsOf: target, encoding: .utf8)
+                        files[path] = ref["role"] as? String == "file" ? try Data(contentsOf: target).base64EncodedString() : try String(contentsOf: target, encoding: .utf8)
                     }
                     let token = UUID().uuidString
                     self.projectLocations[token] = url
@@ -416,6 +416,7 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                     guard let id = next["project"] as? String, previous["project"] as? String == id else { throw invalid(L("choose.a.separate.folder.for.this.project")) }
                     owned = Set((previous["files"] as? [[String:Any]] ?? []).compactMap { $0["path"] as? String })
                 }
+                let binary = Set((next["files"] as? [[String:Any]] ?? []).filter { $0["role"] as? String == "file" }.compactMap { $0["path"] as? String })
                 for (path,text) in entries {
                     let target = try file(path, in: root)
                     if fm.fileExists(atPath: target.path) {
@@ -423,7 +424,8 @@ final class Studio: NSObject, NSMenuItemValidation, NSApplicationDelegate, WKNav
                         replaced[target] = try Data(contentsOf: target)
                     } else { created.append(target) }
                     try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try Data(text.utf8).write(to: target, options: .atomic)
+                    guard let data = binary.contains(path) ? Data(base64Encoded: text) : Data(text.utf8) else { throw invalid(L("invalid.project.data")) }
+                    try data.write(to: target, options: .atomic)
                 }
                 try Data(manifest.utf8).write(to: url, options: .atomic)
                 let token = payload["token"].flatMap { self.projectLocations[$0] == url ? $0 : nil } ?? UUID().uuidString

@@ -1,5 +1,7 @@
 # Archi Sirius
 
+[Working with spaces in 0.17](docs/spaces.md)
+
 An architecture and process modeling workbench built on Eclipse Sirius Web 2026.11.0. A view can combine ArchiMate (3.2 or 4 per model), BPMN 2.0, UML sequence diagrams and free Draw.io shapes, with explicit relationships between notations.
 
 ## Windows portable (x64)

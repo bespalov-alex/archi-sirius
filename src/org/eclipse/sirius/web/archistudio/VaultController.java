@@ -185,9 +185,24 @@ public class VaultController {
             var byView=new HashMap<String,String>();
             sheets.forEach(s->byView.put(s.id(),s.modelId()));
             for(var u:updates)if(!u.deleted()&&u.sheet().modelId().startsWith("draft:"))ids.put(u.sheet().modelId(),byView.get(u.sheet().id()));
-            if(!ids.isEmpty())for(var document:data.path("documents"))remapScope((ObjectNode)document,ids);
+            if(!ids.isEmpty()){
+                for(var document:data.path("documents")){
+                    var doc=(ObjectNode)document;remapScope(doc,ids);
+                    if(doc.hasNonNull("spaceId"))doc.put("spaceId",ids.getOrDefault(doc.path("spaceId").asString(),doc.path("spaceId").asString()));
+                }
+                for(var field:List.of("parents","assessments"))if(data.get(field) instanceof ObjectNode entries){
+                    var next=json.createObjectNode();
+                    entries.properties().forEach(e->{
+                        var value=e.getValue();
+                        if(field.equals("parents") && value.isString())next.put(ids.getOrDefault(e.getKey(),e.getKey()),ids.getOrDefault(value.asString(),value.asString()));
+                        else next.set(ids.getOrDefault(e.getKey(),e.getKey()),value);
+                    });
+                    ((ObjectNode)data).set(field,next);
+                }
+            }
             docs=library.write(id,new LibraryController.Entry(id,input.documents().revision(),json.convertValue(data,MAP)));
         }
+        if(!updates.isEmpty()||input.documents()!=null)SpaceIndex.replace(db,json,id,sheets,docs.data());
         var p=input.properties();
         if(!old.description().equals(p.description()))description(id,p.description());
         if(!updates.isEmpty()||input.documents()!=null||!old.name().equals(p.name().strip())||!old.description().equals(p.description()))

@@ -1,3 +1,6 @@
+import {markdownBlocks} from './document-card.js';
+import {treeSections as sectionNames,archimateDomains as defaultArchimateFolders,descendants,affectedGraph,cloneCanvas} from './space-tree.js';
+import {readEntry,encodeBytes,decodeBytes} from './file-bytes.js';
 import {assessments,entityFields,cardinalities,analysisPanel} from './space-features.js';
 import {exchangeDocument,archiDocument} from './exchange-document.js';
 import {copyGraph,treeClipboard,preparePaste} from './clipboard.js';
@@ -706,13 +709,7 @@ function setModelName(id,name) {
   commitModelEdit(id,modelViews(id).map(s=>({...draftTarget(s),modelName:name})));
 }
 function deleteModel(id) {
-  const views=modelViews(id);
-  if(!views.length || views.some(s=>s.readOnly))return;
-  showDialog(t('delete.model'), [html('p',t('delete.arg0.and.all.its.views.from.this.project', views[0].modelName))],()=>{
-    commitModelEdit(id,views.map(s=>({...s,deleted:true})));
-    for(const s of views)openIds().delete(s.id);
-    saveOpenViews();
-  },t('action.delete.model'));
+  confirmRemoval(descendants(id,spaceData().parents),[],id);
 }
 
 window.addEventListener('beforeunload', event => {
@@ -879,7 +876,7 @@ $('save-model').onclick = run(async () => {
   if(!state.sheet && !inspectedModel)return;
   const sheets=modelViews(inspectedTree?.model??state.sheet?.modelId??inspectedModel).map(draftTarget);
   if(!sheets.length)return;
-  const file = { format:'archi-sirius', version:2, models:await archive('pack',sheets) };
+  const file = { format:'archi-sirius-model', version:1, models:await archive('pack',sheets) };
   const saved = await saveBundle(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),state.project.id,sheets[0].modelId);
   if(typeof saved==='string') for(const sheet of sheets)remember('path.'+sheet.id,saved);
   if (saved !== false) notice(t('model.file.saved'));
@@ -896,11 +893,6 @@ function renderProjects() {
   $('projects').replaceChildren(...options);
   $('projects').value = state.project?.id??'';
 }
-const sectionNames = { views: 'Views', archimate: 'ArchiMate', bpmn: 'BPMN', sequence: 'Sequence', free: 'Primitives', erd:'Entities', markdown:'Markdown' };
-const defaultArchimateFolders = {
-  common:'Common', strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology',
-  motivation: 'Motivation', migration: 'Implementation & Migration', other: 'Other'
-};
 const VIEW_DRAG = 'application/x-archisirius-view';
 
 function pathOf(node) {
@@ -1150,6 +1142,7 @@ function renderDiagramList() {
   }
   const list = [];
   for (const [modelId, sheets] of groups) {
+    if(spaceData().assessments?.[modelId]?.visibility==="Archived")continue;
     const active = state.sheet?.modelId === modelId;
     const first = sheets[0];
     const model = html('details', null, { 'data-model': modelId });
@@ -1172,7 +1165,7 @@ function renderDiagramList() {
       }, { 'aria-current': String(sheet.id === state.sheet?.id), title: sheet.name, 'data-view': sheet.id, draggable: 'true' });
       view.prepend(treeIcon('view'));
       view.oncontextmenu=e=>{e.preventDefault();const docs=(documentsByProject.get(state.project.id)??[]).filter(d=>d.views?.some(v=>v.id===sheet.id)||d.scopeViews?.includes(sheet.id));
-        openTreeMenu(e,[contextAction(t('copy.view.png'),run(()=>copyViewPNG(draftTarget(sheet)))),...(docs.length?[contextSubmenu(t('used.in.documents'),docs.map(d=>contextAction(d.title,run(()=>openDocuments(libraryApi,d.section,d.id)))))]:[]),contextAction(t('delete.view'),()=>deleteView(sheet),sheet.readOnly)])};
+        openTreeMenu(e,[referenceAction('canvas',sheet.id,sheet.name),contextAction(t('space.duplicate.canvas'),()=>pickSpace(id=>{const copy=cloneCanvas(sheet,id,modelViews(id)[0].modelName);chooseSheet(copy);changed();render()})),contextAction(t('copy.view.png'),run(()=>copyViewPNG(draftTarget(sheet)))),...(docs.length?[contextSubmenu(t('used.in.documents'),docs.map(d=>contextAction(d.title,run(()=>openDocuments(libraryApi,d.section,d.id)))))]:[]),contextAction(t('delete.view'),()=>deleteView(sheet),sheet.readOnly)])};
       view.ondragover=event=>{
         if(!sheet.readOnly && event.dataTransfer.types.includes(CONCEPT_DRAG)){event.preventDefault();event.dataTransfer.dropEffect='copy'}
       };
@@ -1187,7 +1180,7 @@ function renderDiagramList() {
         event.dataTransfer.setData(VIEW_DRAG, JSON.stringify({ model: modelId, id: sheet.id }));
         event.dataTransfer.effectAllowed = 'move';
       };
-      if(!query && !isCatalog(sheet))insertFolder(trees.views, sheet.details?.folder, view, sheet.id === state.sheet?.id);
+      if(!query && !isCatalog(sheet)&&spaceData().assessments?.[sheet.id]?.visibility!=='Archived')insertFolder(trees.views, sheet.details?.folder, view, sheet.id === state.sheet?.id);
       const current=sheet.id===state.sheet?.id?state.sheet:sheet;
       const index=new Map([...current.nodes,...current.links].map(n=>[n.id,n]));
       const semantic=semanticItems(current);
@@ -1216,7 +1209,7 @@ function renderDiagramList() {
         event.preventDefault();
         const ids=treePicks ? pickedIds(modelId,false) : [...selectedConcepts];
         const picked=ids.includes(node.concept)?ids:[node.concept];
-        openTreeMenu(event,[contextAction(t('copy'),()=>copyTree({model:modelId,ids:picked,links:false,otherIds:selected?pickedIds(modelId,true):[]})),contextAction(t('delete.from.model'),()=>deleteFromTree(modelId,picked,false)),contextAction(t('show.in.view'),()=>focusConcept(modelId,node.concept)),
+        openTreeMenu(event,[referenceAction('node',node.concept,node.name),contextAction(t('copy'),()=>copyTree({model:modelId,ids:picked,links:false,otherIds:selected?pickedIds(modelId,true):[]})),contextAction(t('delete.from.model'),()=>deleteFromTree(modelId,picked,false)),contextAction(t('show.in.view'),()=>focusConcept(modelId,node.concept)),
           contextAction(t('merge.duplicates'),()=>mergeSelection(modelId,picked,null),picked.length<2),
           cleanupAction(modelId,t('selected.elements'),n=>n.family && picked.includes(n.concept))]);
       };
@@ -1241,7 +1234,7 @@ function renderDiagramList() {
       row.setAttribute('aria-pressed',String(picked.includes(key)));
       row.oncontextmenu=e=>{
         e.preventDefault();const ids=picked.includes(key)?picked:[key];
-        openTreeMenu(e,[contextAction(t('copy'),()=>copyTree({model:modelId,ids,links:true,otherIds:picked.includes(key)?pickedIds(modelId,false):[]})),contextAction(t('merge.duplicates'),()=>mergeRelationships(modelId,ids),ids.length<2),
+        openTreeMenu(e,[referenceAction('node',key,name),contextAction(t('copy'),()=>copyTree({model:modelId,ids,links:true,otherIds:picked.includes(key)?pickedIds(modelId,false):[]})),contextAction(t('merge.duplicates'),()=>mergeRelationships(modelId,ids),ids.length<2),
           contextAction(t('delete.from.model'),()=>deleteFromTree(modelId,ids,true)),
           cleanupAction(modelId,t('selected.relationships'),l=>!l.family && ids.includes(linkKey(l)))]);
       };
@@ -1276,6 +1269,11 @@ function renderDiagramList() {
     for(const row of [...list]){
       const parent=children.get(parents[row.dataset.model]);
       if(parent&&parent!==row&&!row.contains(parent)){parent.append(row);list.splice(list.indexOf(row),1)}
+    }
+    for(const f of spaceData().attachments??[]){
+      const row=button(f.title,()=>openAttachment(f));row.prepend(treeIcon('view'));
+      row.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,[contextAction(t('open'),()=>openAttachment(f)),contextAction(t('action.delete'),()=>{if(confirm(t('space.remove.attachment',f.title))){spaceData().attachments=spaceData().attachments.filter(x=>x.id!==f.id);metadataChanged();renderDiagramList()}})])};
+      if(children.has(f.spaceId))children.get(f.spaceId).append(row);else list.push(row);
     }
     for(const doc of documentsByProject.get(state.project.id)??[]){
       if(query&&!doc.title.toLowerCase().includes(query)||spaceData().assessments?.[doc.id]?.visibility==='Archived')continue;
@@ -1607,7 +1605,7 @@ function convertWithReview(sheets, version, apply, exporting=false) {
     if(destination.value==='copy'){
       const name=sheets[0].modelName+' (ArchiMate '+version+')';
       for(const view of plan)view.modelName=name;
-      const model={format:'archi-sirius',version:2,models:await archive('pack',plan)};
+      const model={format:'archi-sirius-model',version:1,models:await archive('pack',plan)};
       return importModel(new File([JSON.stringify(model)],filename(name)+'.archisirius'),'model');
     }
     return apply(plan);
@@ -2019,6 +2017,11 @@ function renderInspector() {
   if(link?.kind==='EntityRelationship')form.append(cardinalities(link,patch=>editSemanticAttributes(link,patch)));
   if(node?.family==='markdown'){
     const doc=spaceData().documents?.find(d=>d.id===node.concept);
+    if(doc){
+      const blocks=markdownBlocks(doc.body),block=select([['',t('space.whole.doc')],...blocks.map(b=>[b.id,b.name])],node.details?.attributes?.blockId??'','markdown-block');
+      block.onchange=()=>{node.details={...node.details,attributes:{...node.details?.attributes,blockId:block.value}};changed();renderCanvas()};
+      looks.append(field(t('space.insert.block'),block));
+    }
     if(doc)form.append(button(t('open.document'),run(()=>openSpaceDocument(doc,node))));
     const modes=html('div',null,{class:'symbol-toggle'});
     for(const mode of ['classic','symbol'])modes.append(button(t(mode==='symbol'?'symbol':'block'),()=>{node.presentation=mode;changed();renderSelection()},{'aria-pressed':String((node.presentation||'classic')===mode)}));
@@ -2755,7 +2758,8 @@ canvas.onpointerdown = event => {
     if (!multi && lastClick?.key === id && performance.now() - lastClick.at < 380 && canEdit()) {
       lastClick = null;
       event.preventDefault();
-      requestAnimationFrame(() => renameOnCanvas(id));
+      const item=entity(id),doc=item?.family==='markdown'&&spaceData().documents?.find(d=>d.id===item.concept);
+      requestAnimationFrame(() => doc?run(()=>openSpaceDocument(doc,item))():renameOnCanvas(id));
       return;
     }
     lastClick = { key: id, at: performance.now() };
@@ -3051,21 +3055,32 @@ async function reviewUnused(model, scope, includes) {
   }, t('action.delete'));
 }
 function deleteFromTree(model,keys,relationships){
-  const ids=new Set(keys);
-  showDialog(t('confirm.delete.from.model'), [html('p',t('permanently.remove.arg0.selected.arg1.and.their.dependent.relationships.from', ids.size, relationships?'relationship(s)':'element(s)'))],()=>{
-    const plan=[];
-    for(const source of modelViews(model)){
-      const sheet=editableSheet(source);
-      const matches=relationships?sheet.links.filter(l=>ids.has(linkKey(l))):sheet.nodes.filter(n=>ids.has(n.concept));
-      if(!matches.length)continue;
-      if(sheet.readOnly)throw new Error(t('the.selection.belongs.to.a.read.only.model'));
-      const removed=removalSet(sheet,matches.map(m=>m.id),false);
-      sheet.nodes=sheet.nodes.filter(n=>!removed.has(n.id));
-      for(const n of sheet.nodes)if(removed.has(n.parent))n.parent=null;
-      sheet.links=sheet.links.filter(l=>!removed.has(l.id));plan.push(sheet);
+  confirmRemoval(new Set(),keys,model);
+}
+
+function confirmRemoval(spaces,selected,model){
+  const data=spaceData(),docs=data.documents??[];
+  const removedDocs=docs.filter(d=>spaces.has(d.spaceId)||selected.includes(d.id));
+  const {ids,views}=affectedGraph(visibleSheets(),spaces,[...selected,...removedDocs.map(d=>d.id)]);
+  const targets=new Set([...spaces,...ids]);
+  const isLink=uri=>targets.has(uri.replace(/^archisirius:\/\/(node|canvas|document)\//,'').split('#')[0]);
+  const rewrite=body=>(body??'').replace(/!?\[([^\]]*)\]\((archisirius:\/\/(?:node|canvas|document)\/[^)]+)\)/g,(all,label,uri)=>isLink(uri)?label:all);
+  const affectedDocs=docs.filter(d=>removedDocs.includes(d)||rewrite(d.body)!==(d.body??'')||d.views?.some(v=>ids.has(v.id))||d.scopeViews?.some(id=>ids.has(id)));
+  const choice=select([['archive',t('status.Archived')],['delete',t('action.delete')]],'archive','removal');
+  showDialog(t('confirm.delete.from.model'),[field(t('space.operation'),choice),html('pre',[...new Set([...views.map(v=>v.modelName+' / '+v.name),...affectedDocs.map(d=>d.title)])].join('\n'))],()=>{
+    if(choice.value==='archive'){
+      const a=data.assessments??={};for(const id of spaces.size?spaces:selected)a[id]={...a[id],visibility:'Archived'};
+    }else{
+      if(views.some(s=>s.readOnly))throw new Error(t('the.selection.belongs.to.a.read.only.model'));
+      data.documents=docs.filter(d=>!removedDocs.includes(d)).map(d=>({...d,body:rewrite(d.body),views:d.views?.filter(v=>!ids.has(v.id)),scopeViews:d.scopeViews?.filter(id=>!ids.has(id)),scopeObjects:d.scopeObjects?.filter(k=>!ids.has(k.slice(k.indexOf('/')+1)))}));
+      if(data.attachments)data.attachments=data.attachments.filter(f=>!spaces.has(f.spaceId));
+      for(const id of targets){if(data.parents)delete data.parents[id];if(data.assessments)delete data.assessments[id]}
+      if(views.length)commitModelEdit(model,views);
+      for(const sheet of views)if(sheet.deleted)openIds().delete(sheet.id);
+      saveOpenViews();
     }
-    if(plan.length)commitModelEdit(model,plan);
-  },t('action.delete.from.model'));
+    inspectedTree=null;metadataChanged();render();
+  },t('apply'));
 }
 function catalogFor(sheet,views){
   const existing=views.find(isCatalog);
@@ -3573,7 +3588,7 @@ $('sequence-file').onchange=run(async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file)return;
   if(file.size>3000000) throw new Error(t('text.diagram.exceeds.3.mb'));
   const model=readSequence(await file.text(),'Sequence diagram');
-  await importModel(new File([JSON.stringify(model)],file.name+'.archisirius'),'model');
+  await importModel(new File([JSON.stringify({format:'archi-sirius-model',version:1,models:packModels(model.sheets)})],file.name+'.archisirius'),'model');
   remember('path.'+state.sheet.id,window.studioPickedPath??file.name);
 });
 function cutSelection() {
@@ -3692,7 +3707,7 @@ function pickProject(){
     for await(const [name,item] of dir)if(item.kind==='file'&&name==='space.json')names.push(name);
     if(names.length!==1)throw new Error(t('choose.a.folder.containing.one.archiproject.manifest'));
     const name=names[0],manifest=JSON.parse(await readDirectoryFile(dir,name));
-    await restoreProject(await readDirectory(manifest,path=>readDirectoryFile(dir,path)),name,{mode:'folder',dir});
+    await restoreProject(await readDirectory(manifest,(path,ref)=>readDirectoryFile(dir,path,ref)),name,{mode:'folder',dir});
   }).catch(error=>{if(error.name!=='AbortError')throw error});
 }
 async function saveProjectFile(mode,dir,token,exportOnly=false){
@@ -3743,7 +3758,7 @@ $('project-folder').onchange=run(async event=>{
   const manifests=[...files.keys()].filter(path=>!path.includes('/') && path==='space.json');
   if(manifests.length!==1)throw new Error(t('choose.a.folder.containing.one.archiproject.manifest'));
   const name=manifests[0],manifest=JSON.parse(await files.get(name).text());
-  await restoreProject(await readDirectory(manifest,path=>files.get(path)?.text()),name);
+  await restoreProject(await readDirectory(manifest,(path,ref)=>readEntry(files.get(path),ref)),name);
 });
 $('project-file').onchange=run(async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -3817,7 +3832,7 @@ async function setupMenus(refresh=false){
     return root;
   }
   $('app-menus').replaceChildren();
-  for(const name of ['Archi Sirius','Project','Edit','Library','Analytics','View','Window'])$('app-menus').append(menuGroup(name==='View'?t('menu.view'):displayLabel(name),groups[name]));
+  for(const name of ['Archi Sirius','Project','Edit','Library','Analytics','View','Window'])$('app-menus').append(menuGroup(name==='Project'?t('space.space'):name==='View'?t('menu.view'):displayLabel(name),groups[name]));
   lastMenuSource=null;updateProjectMenus();if(!refresh)setupPanels();
 }
 function chooseTool(kind, family) {
@@ -3878,7 +3893,7 @@ function renderTools(){
 }
 
 run(async () => {
-  state.catalog=await request('/api/archistudio/catalog');
+  state.catalog=await request('/archistudio/catalog.json');
   render();
   await setupMenus();fit();
 })();
@@ -3915,13 +3930,20 @@ function createMarkdown(name,spaceId){
   const data=spaceData();(data.documents??=[]).push(doc);metadataChanged();return doc;
 }
 function spaceMenu(parent){
-  const entries=[contextAction(t('space.new'),()=>namedDialog(t('space.new'),'',async name=>{
+  const entries=[contextAction(t('space.attach'),()=>attachFile(parent)),contextAction(t('space.new'),()=>namedDialog(t('space.new'),'',async name=>{
     await newDiagram(name);
     if(parent){const data=spaceData();data.parents={...data.parents,[state.sheet.modelId]:parent};metadataChanged()}
     renderDiagramList();
   })),contextAction(t('space.new.markdown'),()=>namedDialog(t('space.new.markdown'),'',name=>{
     const doc=createMarkdown(name,parent);renderDiagramList();setTimeout(run(()=>openSpaceDocument(doc)),0);
   }))];
+  const archived=Object.entries(spaceData().assessments??{}).filter(([,a])=>a.visibility==='Archived');
+  if(archived.length)entries.push(contextAction(t('space.restore'),()=>{
+    const names=new Map();
+    for(const s of visibleSheets()){names.set(s.modelId,s.modelName);names.set(s.id,s.name);for(const i of [...s.nodes,...s.links])names.set(i.family?i.concept:linkKey(i),i.name||title(i.kind))}
+    for(const d of spaceData().documents??[])names.set(d.id,d.title);
+    pick(t('space.restore'),archived.map(([id])=>[id,names.get(id)||id]),archived[0][0],id=>{spaceData().assessments[id].visibility='Visible';metadataChanged();render()});
+  }));
   if(parent){
     const parents=spaceData().parents??{};
     const target=new Map(visibleSheets().map(s=>[s.modelId,s.modelName]));
@@ -3929,6 +3951,7 @@ function spaceMenu(parent){
       let cur=id;const seen=new Set();
       while(cur&&!seen.has(cur)){if(cur===parent){target.delete(id);break}seen.add(cur);cur=parents[cur]}
     }
+    entries.push(contextAction(t('space.copy'),()=>cloneChildSpace(parent)));
     entries.push(contextAction(t('space.move'),()=>pick(t('space.move'),[['',state.project.name],...target],parents[parent]??'',id=>{
       spaceData().parents={...parents,[parent]:id||null};metadataChanged();renderDiagramList();
     })));
@@ -3936,7 +3959,7 @@ function spaceMenu(parent){
   return entries;
 }
 function documentMenu(doc){
-  return [contextAction(t('open.document'),run(()=>openSpaceDocument(doc))),
+  return [referenceAction('document',doc.id,doc.title),contextAction(t('open.document'),run(()=>openSpaceDocument(doc))),contextAction(t('action.delete'),()=>confirmRemoval(new Set(),[doc.id],doc.spaceId)),
     contextAction(t('rename'),()=>namedDialog(t('rename'),doc.title,name=>setDocumentName(state.project.id,doc,name))),
     contextAction(t('clone.independently'),()=>{const copy=structuredClone(doc);copy.id=crypto.randomUUID();spaceData().documents.push(copy);metadataChanged();renderDiagramList()}),
     contextAction(t('space.move'),()=>pick(t('space.move'),[['',state.project.name],...new Map(visibleSheets().map(s=>[s.modelId,s.modelName]))],doc.spaceId??'',id=>{doc.spaceId=id||null;metadataChanged();renderDiagramList()})),
@@ -3952,6 +3975,8 @@ async function openSpaceDocument(doc,node=null){
   const rect=node?canvas.querySelector('[data-node="'+CSS.escape(node.id)+'"]')?.getBoundingClientRect():null;
   box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,rect?.left??innerWidth*.25))+'px';
   box.style.top=Math.max(8,Math.min(innerHeight-460,rect?.top??innerHeight*.12))+'px';
+  const purpose=select(sections.map(k=>[k,t('documents.'+k)]),doc.section,'purpose');purpose.onchange=()=>{doc.section=purpose.value;metadataChanged()};
+  toolbar.append(field(t('space.purpose'),purpose));
   const editor=editMarkdown(host,doc.body??'');
   editor.on('change',()=>{
     if(state.project?.id!==owner)return;
@@ -3959,6 +3984,9 @@ async function openSpaceDocument(doc,node=null){
     current.body=editor.getMarkdown();metadataChanged();renderCanvas();
   });
   const canvases=visibleSheets().filter(s=>!isCatalog(s));
+  toolbar.append(button(t('space.insert.block'),()=>{
+    const id=crypto.randomUUID();editor.insertText('<!-- block:'+id+' -->');
+  }));
   if(canvases.length)toolbar.append(button(t('space.insert.canvas'),()=>pick(t('space.insert.canvas'),canvases.map(s=>[s.id,s.name]),state.sheet?.id,id=>{
     const sheet=canvases.find(s=>s.id===id);editor.setMarkdown(editor.getMarkdown()+'\n\n!['+sheet.name+'](archisirius://canvas/'+id+')');
     const {scene,frame}=publicationScene(sheet,spaceData().documents);const preview=svg('svg',{width:'100%',viewBox:[frame.x,frame.y,frame.width,frame.height].join(' ')});preview.append(scene);box.append(preview);
@@ -3976,4 +4004,51 @@ async function openSpaceDocument(doc,node=null){
   for(const match of (doc.body??'').matchAll(/!\[[^\]]*\]\(archisirius:\/\/canvas\/([^\s)]+)\)/g)){
     const sheet=canvases.find(s=>s.id===match[1]);if(sheet){const preview=html('div');const frame=bounds(sheet.nodes);const fig=svg('svg',{width:'100%',viewBox:[frame.x-8,frame.y-8,frame.width+16,frame.height+16].join(' ')});fig.append(drawing(sheet));preview.append(fig);box.append(preview)}
   }
+}
+
+function attachFile(spaceId){
+  const picker=html('input',null,{type:'file'}),owner=state.project.id;
+  picker.onchange=run(async()=>{
+    const file=picker.files[0];if(!file)return;
+    if(file.size>30*1024*1024)throw new Error(t('space.attachment.size'));
+    const content=encodeBytes(new Uint8Array(await file.arrayBuffer()));
+    if(state.project?.id!==owner)return;
+    (spaceData().attachments??=[]).push({id:crypto.randomUUID(),spaceId,title:file.name,filename:file.name,mime:file.type,content});
+    metadataChanged();renderDiagramList();
+  });
+  picker.click();
+}
+function openAttachment(file){
+  const bytes=decodeBytes(file.content);
+  const url=URL.createObjectURL(new Blob([bytes],{type:file.mime||'application/octet-stream'}));
+  const a=html('a',file.title,{href:url,download:file.filename});a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+function pickSpace(fn){
+  const options=[...new Map(visibleSheets().map(s=>[s.modelId,s.modelName]))];
+  pick(t('space.space'),options,state.sheet?.modelId,fn);
+}
+function referenceAction(type,id,name){
+  return contextAction(t('space.copy.link'),run(()=>navigator.clipboard.writeText('['+(name||id)+'](archisirius://'+type+'/'+id+')')));
+}
+function cloneChildSpace(id){
+  const data=spaceData(),spaces=descendants(id,data.parents),sheets=visibleSheets().filter(s=>spaces.has(s.modelId));
+  const mapping=new Map([...spaces].map(id=>[id,'draft:'+crypto.randomUUID()]));
+  for(const doc of data.documents??[])if(spaces.has(doc.spaceId))mapping.set(doc.id,crypto.randomUUID());
+  for(const sheet of sheets){
+    mapping.set(sheet.id,crypto.randomUUID());
+    for(const n of [...sheet.nodes,...sheet.links])for(const key of [n.id,n.concept,n.externalId])if(key&&!mapping.has(key))mapping.set(key,crypto.randomUUID());
+  }
+  function rewrite(value){
+    if(Array.isArray(value))return value.map(rewrite);
+    if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([key,v])=>[mapping.get(key)??key,rewrite(v)]));
+    if(typeof value!=='string')return value;
+    return mapping.get(value)??value.replace(/(archisirius:\/\/(?:node|canvas|document)\/)([^)#\s]+)/g,(all,base,key)=>base+(mapping.get(key)??key));
+  }
+  const copies=sheets.map(sheet=>({...rewrite(sheet),revision:'',readOnly:false,modelName:sheet.modelId===id?sheet.modelName+' (2)':sheet.modelName}));
+  data.parents??={};for(const child of spaces)data.parents[mapping.get(child)]=mapping.get(data.parents[child])??data.parents[child]??null;
+  data.documents=[...(data.documents??[]),...(data.documents??[]).filter(d=>spaces.has(d.spaceId)).map(rewrite)];
+  if(data.attachments)data.attachments.push(...data.attachments.filter(f=>spaces.has(f.spaceId)).map(f=>({...f,id:crypto.randomUUID(),spaceId:mapping.get(f.spaceId)})));
+  for(const [key,a] of Object.entries(data.assessments??{}))if(mapping.has(key))data.assessments[mapping.get(key)]=rewrite(a);
+  metadataChanged();captureDrafts(copies);chooseSheet(copies.find(s=>!isCatalog(s)));render();
 }
