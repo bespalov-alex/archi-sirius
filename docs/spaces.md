@@ -1,6 +1,6 @@
 # Spaces
 
-Open **Space → Local storage** to create a working directory. Select a root or child space in the tree and open its context menu to create child spaces, Markdown documents or attachments. Use the child space menu to create a canvas. Drag an element or document into a canvas to place a reference. Double-click a Markdown card to edit its source. A Markdown block marker gives a section a stable ID. Select the block in Appearance to display only that section.
+Open **Space → Local storage** to create a working directory. Select a root or child space in the tree and open its context menu to create child spaces, Markdown documents or attachments. Select **New canvas…** in the root or child space menu. Drag an element or document into a canvas to place a reference. Double-click a Markdown card to edit its source. A Markdown block marker gives a section a stable ID. Select the block in Appearance to display only that section.
 
 The root manifest is `space.json`. Child directories contain their own space description. Canvas files contain placements, anchors, routes and local annotations. Definitions in `elements/` hold semantic properties. References use stable IDs. Markdown bodies are ordinary UTF-8 files. ZIP export preserves the directory contents. Opening accepts the current space format. The Apple Silicon app initializes a fresh PostgreSQL cluster under `spaces-v1/postgres-17`.
 

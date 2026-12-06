@@ -1,5 +1,5 @@
 import {t} from './i18n.js';
-// The portable v2 model format is also consumed by the Sirius HTTP interchange endpoints.
+// The browser and Sirius exchange endpoints share the portable model format.
 import {equal} from './project-sync.js';
 const semantic=['kind','family','name','documentation','externalId'];
 const details=['properties','folder','legacyKind','attributes'];

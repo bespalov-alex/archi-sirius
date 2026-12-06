@@ -47,7 +47,7 @@ record ModelArchive(String id, String name, Map<String,String> notations, Map<St
                 }
                 var original = model.objects.putIfAbsent(ref, values);
                 occurrence.put("object", ref);
-                // Preserve historical per-occurrence differences in older projects.
+                // An occurrence can override local display properties.
                 if (original != null) {
                     var overrides = json.createObjectNode();
                     for (var field : values.properties()) if (!field.getValue().equals(original.get(field.getKey())))

@@ -279,7 +279,11 @@ public class Workbench implements IEditingContextEventHandler {
                 before = snapshot(root);
                 if(!before.modelId().equals(next.modelId())){
                     var destination=byModel.get(next.modelId());
-                    require(destination!=null&&!readOnly(destination),Messages.get("model.was.not.found"));
+                    if(destination==null){
+                        require(next.modelId()!=null && next.modelId().startsWith("draft:") && validUuid(next.modelId().substring(6)), Messages.get("model.was.not.found"));
+                        newModels.computeIfAbsent(next.modelId(),key->new ArrayList<>()).add(root);
+                        modelNames.putIfAbsent(next.modelId(),checked(next.modelName(),500,"model name"));
+                    }else require(!readOnly(destination),Messages.get("this.model.is.read.only"));
                 }
                 require(before.revision().equals(update.revision()), Messages.get("the.diagram.changed.in.another.window.reload.it.before.saving"));
             }

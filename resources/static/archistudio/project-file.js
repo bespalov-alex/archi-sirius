@@ -1,12 +1,9 @@
-import {sectionType} from './document-sections.js';
-
 // Transport identities stay stable when a project is restored into a different Sirius resource set.
 export function remapDocuments(data,fromProject,toProject,models){
   const out=structuredClone(data);
   delete out.transport;
   const url=s=>typeof s==='string'?s.replaceAll('/documents/'+fromProject+'/figures/','/documents/'+toProject+'/figures/'):s;
   function revise(d){
-    if(d.section)d.section=sectionType(d.section);
     d.body=url(d.body);
     for(const v of d.views??[])v.url=url(v.url);
     for(const c of d.citations??[])c.body=url(c.body);

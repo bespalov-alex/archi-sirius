@@ -6,8 +6,8 @@ import {mountMarkdown} from './markdown-editor.js';
 import {png} from './diagram.js';
 
 export const draftEditors=new Map();
-import {sections,sectionType} from './document-sections.js';
-const sectionName = value => t('documents.'+sectionType(value));
+import {sections} from './document-sections.js';
+const sectionName = value => t('documents.'+value);
 const templates=[
   ['Goal','Scope and exclusions','As-Is','To-Be','Gaps and work packages','Acceptance criteria'],
   ['Context','Alternatives','Decision','Consequences'],
@@ -18,7 +18,6 @@ const start='## Generated inventory',end='## End of inventory';
 const id=()=>crypto.randomUUID();
 const asData=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});
 export async function openDocuments(api,section,selected){
-  section=sectionType(section);
   const project=api.project();
   if(!project)throw new Error(t('create.or.open.a.project.first'));
   const path='documents/'+project.id;
@@ -47,7 +46,7 @@ export async function openDocuments(api,section,selected){
     const show=()=>{
       rows.replaceChildren();
       for(const d of entry.data.documents??[]){
-        if(sectionType(d.section)!==section||status.value!=='All'&&status.value!==d.status||![d.title,d.body,d.owner,d.applicability,d.kind].join(' ').toLowerCase().includes(filter.value.toLowerCase()))continue;
+        if(d.section!==section||status.value!=='All'&&status.value!==d.status||![d.title,d.body,d.owner,d.applicability,d.kind].join(' ').toLowerCase().includes(filter.value.toLowerCase()))continue;
         rows.append(action(d.title+' · '+displayLabel(d.status),()=>edit(d)));
       }
     };

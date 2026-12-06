@@ -11,7 +11,7 @@ import {projectDirectory,readDirectory,validateManifest,writeDirectory,readDirec
 import {packModels,unpackModels} from './model-archive.js';
 import {frame,sheetsOf,mergeProject,equal} from './project-sync.js';
 import {remapDocuments,digest} from './project-file.js';
-import {sections,sectionType} from './document-sections.js';
+import {sections} from './document-sections.js';
 import {openDocuments,draftEditors} from './documents.js';
 import {surface, action} from './library-ui.js';
 import {setGridStep, defaultGridStep} from './lattice.js';
@@ -1555,7 +1555,7 @@ async function setDocumentName(projectId,document,name) {
   const current=entry.data.documents.find(d=>d.id===document.id);
   if(!current || current.title!==document.title)throw new Error(t('document.changed.reload.the.project.before.renaming'));
   current.title=name;
-  if(sectionType(current.section)===sections[2] && current.status==='Active' && current.revisions?.length)current.status='Draft';
+  if(current.section===sections[2] && current.status==='Active' && current.revisions?.length)current.status='Draft';
   const saved=await library(path,{revision:entry.revision,data:entry.data});
   documentsByProject.set(projectId,saved.data.documents);
   if(state.project?.id===projectId){renderDiagramList();renderInspector()}
@@ -3745,7 +3745,7 @@ function pickProject(){
   return window.showDirectoryPicker({mode:'readwrite'}).then(async dir=>{
     const names=[];
     for await(const [name,item] of dir)if(item.kind==='file'&&name==='space.json')names.push(name);
-    if(names.length!==1)throw new Error(t('choose.a.folder.containing.one.archiproject.manifest'));
+    if(names.length!==1)throw new Error(t('choose.a.space.folder'));
     const name=names[0],manifest=JSON.parse(await readDirectoryFile(dir,name));
     await restoreProject(await readDirectory(manifest,(path,ref)=>readDirectoryFile(dir,path,ref)),name,{mode:'folder',dir});
   }).catch(error=>{if(error.name!=='AbortError')throw error});
@@ -3796,7 +3796,7 @@ $('project-folder').onchange=run(async event=>{
   const files=new Map([...event.target.files].map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
   event.target.value='';
   const manifests=[...files.keys()].filter(path=>!path.includes('/') && path==='space.json');
-  if(manifests.length!==1)throw new Error(t('choose.a.folder.containing.one.archiproject.manifest'));
+  if(manifests.length!==1)throw new Error(t('choose.a.space.folder'));
   const name=manifests[0],manifest=JSON.parse(await files.get(name).text());
   await restoreProject(await readDirectory(manifest,(path,ref)=>readEntry(files.get(path),ref)),name);
 });

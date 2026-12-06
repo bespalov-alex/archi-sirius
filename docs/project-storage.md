@@ -4,16 +4,16 @@
 
 | Task | Command |
 |---|---|
-| Start a file project | Space → Local storage → New project… |
-| Open an existing folder | Space → Local storage → Open project folder… |
-| Create a database project | Space → Database → New project… and select a working folder |
-| Check out a project | Space → Database → Browse projects… → Open, then select a folder |
-| Share an existing file project | Select its root and use Space → Database → Upload local project… |
+| Start a file project | Space → Local storage → New space… |
+| Open an existing folder | Space → Local storage → Open space folder… |
+| Create a database project | Space → Database → New space… and select a working folder |
+| Check out a project | Space → Database → Browse spaces… → Open, then select a folder |
+| Share an existing file project | Select its root and use Space → Database → Upload local space… |
 | Save locally | Space → Save working copy |
 | Incorporate server edits | Space → Database → Pull changes… |
 | Publish edits | Space → Database → Push changes… |
-| Transfer all project files | Space → Export project archive… |
-| Restore the ZIP | Space → Local storage → Open project archive… |
+| Transfer all project files | Space → Export space archive… |
+| Restore the ZIP | Space → Local storage → Open space archive… |
 
 The database list shows names, descriptions, model and document counts and modification times. Its properties action updates the selected database record. Permanent deletion requires confirmation. Existing folders remain on disk. Database names are unique after trimming spaces and ignoring case.
 
