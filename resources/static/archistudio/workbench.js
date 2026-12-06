@@ -1,3 +1,4 @@
+import {canvasFigure,previewFigures} from './document-figures.js';
 import {mountMarkdown} from './markdown-editor.js';
 import {markdownBlocks} from './document-card.js';
 import {treeSections as sectionNames,archimateDomains as defaultArchimateFolders,descendants,affectedGraph,cloneCanvas} from './space-tree.js';
@@ -841,12 +842,13 @@ function base64Image(blob){
       reader.readAsDataURL(blob);
     });
 }
+function documentMedia(){return {canvases:visibleSheets(),assets:spaceData().assets}}
 async function copyViewPNG(sheet){
   const native=window.webkit?.messageHandlers?.copyPNG;
-  if(native)await native.postMessage({data:await base64Image(await png(sheet,spaceData().documents))});
+  if(native)await native.postMessage({data:await base64Image(await png(sheet,spaceData().documents,documentMedia()))});
   else{
     if(!window.ClipboardItem || !navigator.clipboard?.write)throw new Error(t('clipboard.png.unavailable'));
-    try{await navigator.clipboard.write([new ClipboardItem({'image/png':png(sheet,spaceData().documents)})])}
+    try{await navigator.clipboard.write([new ClipboardItem({'image/png':png(sheet,spaceData().documents,documentMedia())})])}
     catch{throw new Error(t('clipboard.png.unavailable'))}
   }
   notice(t('copied.view.png'));
@@ -914,7 +916,7 @@ $('save-model').onclick = run(async () => {
 });
 $('export-png').onclick = run(async () => {
   if (!state.sheet) return;
-  const saved = await saveFile(await png(state.sheet,spaceData().documents), filename(state.sheet.name) + '.png');
+  const saved = await saveFile(await png(state.sheet,spaceData().documents,documentMedia()), filename(state.sheet.name) + '.png');
   if (saved !== false) notice(t('png.exported'));
 });
 
@@ -1179,13 +1181,8 @@ function renderDiagramList() {
     if (!groups.has(sheet.modelId)) groups.set(sheet.modelId, []);
     groups.get(sheet.modelId).push(sheet);
   }
-  const hiddenSpaces=new Set();
-  for(const [id,a] of Object.entries(spaceData().assessments??{})){
-    if(groups.has(id)&&a.visibility==='Archived')for(const child of descendants(id,spaceData().parents))hiddenSpaces.add(child);
-  }
   const list = [];
   for (const [modelId, sheets] of groups) {
-    if(hiddenSpaces.has(modelId))continue;
     const active = state.sheet?.modelId === modelId;
     const first = sheets[0];
     const model = html('details', null, { 'data-model': modelId });
@@ -1224,7 +1221,7 @@ function renderDiagramList() {
         event.dataTransfer.setData(VIEW_DRAG, JSON.stringify({ model: modelId, id: sheet.id }));
         event.dataTransfer.effectAllowed = 'move';
       };
-      if(!query && !isCatalog(sheet)&&spaceData().assessments?.[sheet.id]?.visibility!=='Archived')insertFolder(trees.views, sheet.details?.folder, view, sheet.id === state.sheet?.id);
+      if(!query && !isCatalog(sheet))insertFolder(trees.views, sheet.details?.folder, view, sheet.id === state.sheet?.id);
       const current=sheet.id===state.sheet?.id?state.sheet:sheet;
       const index=new Map([...current.nodes,...current.links].map(n=>[n.id,n]));
       const semantic=semanticItems(current);
@@ -1239,7 +1236,7 @@ function renderDiagramList() {
     const selectedConcepts=new Set(active ? state.sheet.nodes.filter(n=>selection.has(n.id)).map(n=>n.concept) : []);
     for (const node of concepts.values()) {
       if(spaceData().owners?.[node.concept]&&spaceData().owners[node.concept]!==modelId)continue;
-      if(node.family==='markdown'||spaceData().assessments?.[node.concept]?.visibility==='Archived')continue;
+      if(node.family==='markdown')continue;
       if(query && !node.name.toLocaleLowerCase().includes(query))continue;
       const selected=treePicks ? pickedIds(modelId,false).includes(node.concept) : trackSelection && selectedConcepts.has(node.concept);
       const row=paletteItem(node.kind,node.family,node.name||title(node.kind),event=>{
@@ -1265,7 +1262,6 @@ function renderDiagramList() {
     }
     for(const [key,{link,index}] of relationships){
       if(spaceData().owners?.[key]&&spaceData().owners[key]!==modelId)continue;
-      if(spaceData().assessments?.[key]?.visibility==='Archived')continue;
       const source=index.get(link.source),target=index.get(link.target);
       const name=(link.name||title(link.kind))+' · '+(source?.name||title(source?.kind))+' → '+(target?.name||title(target?.kind));
       if(query && !name.toLocaleLowerCase().includes(query))continue;
@@ -1314,15 +1310,14 @@ function renderDiagramList() {
       if(parent&&parent!==row&&!row.contains(parent)){parent.append(row);list.splice(list.indexOf(row),1)}
     }
     for(const f of spaceData().attachments??[]){
-      if(hiddenSpaces.has(f.spaceId)||spaceData().assessments?.[f.id]?.visibility==='Archived')continue;
-      const row=button(f.title,()=>inspectTree({kind:'file',id:f.id}),{'data-tree-key':'file/'+f.id});row.ondblclick=run(()=>openAttachment(f));row.prepend(treeIcon('view'));
+      const row=button(f.title,()=>inspectTree({kind:'file',id:f.id}),{'data-tree-key':'file/'+f.id});row.ondblclick=run(()=>openAttachment(f));row.prepend(treeIcon('file'));
       row.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,attachmentMenu(f))};
       if(children.has(f.spaceId))children.get(f.spaceId).append(row);else list.push(row);
     }
     for(const doc of documentsByProject.get(state.project.id)??[]){
-      if(hiddenSpaces.has(doc.spaceId)||query&&!doc.title.toLowerCase().includes(query)||spaceData().assessments?.[doc.id]?.visibility==='Archived')continue;
+      if(query&&!doc.title.toLowerCase().includes(query))continue;
       const row=button(doc.title,()=>inspectTree({kind:'document',id:doc.id}),{draggable:true,'data-tree-key':'document/'+doc.id});
-      row.prepend(treeIcon('view'));row.ondblclick=run(()=>openSpaceDocument(doc));
+      row.prepend(treeIcon('document'));row.ondblclick=run(()=>openSpaceDocument(doc));
       row.ondragstart=e=>e.dataTransfer.setData('application/x-space-document',doc.id);
       row.oncontextmenu=e=>{e.preventDefault();openTreeMenu(e,documentMenu(doc))};
       if(children.has(doc.spaceId))children.get(doc.spaceId).append(row);else list.push(row);
@@ -1367,9 +1362,9 @@ function renderDiagramList() {
 }
 
 function treeIcon(kind) {
-  const paths={model:'M2 5 10 1l8 4-8 4zM2 9l8 4 8-4M2 13l8 4 8-4',view:'M2 3h16v14H2zM5 6h4v3H5zm6 5h4v3h-4z',relationships:'M2 14h4v4H2zm12-12h4v4h-4zM4 14V9h12V6',folder:'M1 5h7l2 2h9l-2 9H1z'};
+  const paths={model:'M2 5 10 1l8 4-8 4zM2 9l8 4 8-4M2 13l8 4 8-4',view:'M2 4h6v5H2zM12 12h6v5h-6zM5 9v5h7',file:'M4 1h8l5 5v13H4zM12 1v6h5',document:'M1 4h18v12H1zM4 13V7l3 3 3-3v6M14 7v6m-2-2 2 2 2-2',relationships:'M2 14h4v4H2zm12-12h4v4h-4zM4 14V9h12V6',folder:'M1 5h7l2 2h9l-2 9H1z'};
   const path=paths[kind]??paths.folder;
-  return svg('svg',{viewBox:'0 0 20 20',class:'tree-icon','aria-hidden':'true'},svg('path',{d:path,fill:'none',stroke:'currentColor','stroke-width':1.5}));
+  return svg('svg',{viewBox:'0 0 20 20',class:'tree-icon','data-tree-icon':kind,'aria-hidden':'true'},svg('path',{d:path,fill:'none',stroke:'currentColor','stroke-width':1.5}));
 }
 function definitionDrag(row,model,id,links){
   row.draggable=true;
@@ -1447,7 +1442,7 @@ function renderOpenViews() {
       if(state.sheet?.id===id)chooseSheet(index.get([...openIds()].filter(k=>index.has(k)).at(-1)));
       else renderOpenViews();
     }),'close',t('close.view.arg0', s.name));
-    row.append(activate,close);rows.push(row);
+    activate.prepend(treeIcon('view'));row.append(activate,close);rows.push(row);
   }
   for(const panel of [...documentPanels.values()]){
     panel.box.hidden=panel.owner!==state.project?.id;
@@ -1456,7 +1451,8 @@ function renderOpenViews() {
     if(!doc){panel.close(false);continue}
     panel.heading.textContent=doc.title;
     const row=html('div',null,{class:'view-row'});
-    row.append(button(doc.title,panel.activate,{title:doc.title}),iconControl(button(null,panel.close),'close',t('close')));
+    const activate=button(doc.title,panel.activate,{title:doc.title});activate.prepend(treeIcon('document'));
+    row.append(activate,iconControl(button(null,panel.close),'close',t('close')));
     rows.push(row);
   }
   $('open-views').replaceChildren(...(rows.length?rows:[html('p',t('choose.a.view.in.the.project.tree'),{class:'quiet'})]));
@@ -1581,6 +1577,8 @@ function markTreeSelection() {
   const tree=$('diagrams'), target=inspectedTree;
   tree.querySelector('[data-selected]')?.removeAttribute('data-selected');
   let key=target?.key;
+  const selected=!target&&trackSelection&&selection.size===1?entity([...selection][0]):null;
+  if(selected?.family==='markdown')key='document/'+selected.concept;
   if(target?.kind==='project')key='project/'+target.project.id;
   if(target?.kind==='model')key=target.model;
   if(['document','file'].includes(target?.kind))key=target.kind+'/'+target.id;
@@ -1588,6 +1586,10 @@ function markTreeSelection() {
   const row=key ? tree.querySelector('[data-tree-key="'+CSS.escape(key)+'"]')
     : !target && !selection.size && !treePicks?.ids.length ? tree.querySelector('[data-view][aria-current=true]') : null;
   row?.toggleAttribute('data-selected',true);
+  if(selected?.family==='markdown' && row){
+    revealTreeRow(row,tree.dataset.trackedDocument!==key);
+    tree.dataset.trackedDocument=key;
+  }else delete tree.dataset.trackedDocument;
 }
 function inspectTree(target) {
   inspectedTree=target;
@@ -2361,7 +2363,7 @@ function renderCanvas() {
     layers.push(svg('defs', {}, grid), svg('rect', { x, y, width, height, fill: 'url(#canvas-grid)' }));
   }
   state.layouts = state.sheet ? edgeLayouts(state.sheet) : new Map();
-  const scene = drawing(state.sheet, selection, state.hover, state.layouts,spaceData().documents??[]);
+  const scene = drawing(state.sheet, selection, state.hover, state.layouts,spaceData().documents??[],documentMedia());
   layers.push(scene);
   if (canEdit()) layers.push(controls(state.sheet, selection, zoom, state.drag, state.layouts, state.tool==='link'));
   canvas.replaceChildren(...layers);
@@ -3155,31 +3157,27 @@ function confirmRemoval(spaces,selected,model){
   const data=spaceData(),docs=data.documents??[];
   const removedDocs=docs.filter(d=>spaces.has(d.spaceId)||selected.includes(d.id));
   const {ids,views}=affectedGraph(visibleSheets(),spaces,[...selected,...removedDocs.map(d=>d.id)],data.owners);
-  const targets=new Set([...spaces,...ids,...(data.attachments??[]).filter(f=>spaces.has(f.spaceId)).map(f=>f.id)]);
+  const removedFiles=(data.attachments??[]).filter(f=>spaces.has(f.spaceId)||selected.includes(f.id));
+  const targets=new Set([...spaces,...ids,...removedFiles.map(f=>f.id)]);
   const isLink=uri=>targets.has(uri.replace(/^archisirius:\/\/(node|canvas|document|file)\//,'').split('#')[0]);
   const rewrite=body=>(body??'').replace(/!?\[([^\]]*)\]\((archisirius:\/\/(?:node|canvas|document|file)\/[^)]+)\)/g,(all,label,uri)=>isLink(uri)?label:all);
   const canvases=visibleSheets().filter(s=>selected.includes(s.id)&&!isCatalog(s));
   const affectedDocs=docs.filter(d=>removedDocs.includes(d)||d.scopeObjects?.some(k=>ids.has(k.slice(k.indexOf('/')+1)))||d.citations?.some(c=>ids.has(c.id))||rewrite(d.body)!==(d.body??'')||d.views?.some(v=>ids.has(v.id))||d.scopeViews?.some(id=>ids.has(id)));
-  const choice=select([['archive',t('status.Archived')],['delete',t('action.delete')]],'archive','removal');
-  showDialog(t('confirm.delete.from.model'),[field(t('space.operation'),choice),html('pre',[...new Set([...[...views,...canvases].map(v=>v.modelName+' / '+v.name),...affectedDocs.map(d=>d.title)])].join('\n'))],()=>{
-    if(choice.value==='archive'){
-      const a=data.assessments??={};for(const id of spaces.size?spaces:selected)a[id]={...a[id],visibility:'Archived'};
-    }else{
-      for(const s of canvases){
-        const inventory=catalogFor(s,modelViews(s.modelId));
-        preserveInInventory(s,inventory,[...s.nodes,...s.links].map(i=>i.id));
-        views.push({...s,deleted:true},inventory);
-      }
-      if(views.some(s=>s.readOnly))throw new Error(t('the.selection.belongs.to.a.read.only.model'));
-      data.documents=docs.filter(d=>!removedDocs.includes(d)).map(d=>({...d,body:rewrite(d.body),citations:d.citations?.filter(c=>!ids.has(c.id)),views:d.views?.filter(v=>!ids.has(v.id)),scopeViews:d.scopeViews?.filter(id=>!ids.has(id)),scopeObjects:d.scopeObjects?.filter(k=>!ids.has(k.slice(k.indexOf('/')+1)))}));
-      if(data.attachments)data.attachments=data.attachments.filter(f=>!spaces.has(f.spaceId)&&!targets.has(f.id));
-      for(const id of targets){if(data.parents)delete data.parents[id];if(data.assessments)delete data.assessments[id];if(data.owners)delete data.owners[id]}
-      if(views.length)commitModelEdit(model,views);
-      for(const sheet of views)if(sheet.deleted)openIds().delete(sheet.id);
-      saveOpenViews();
+  showDialog(t('confirm.delete.from.model'),[html('pre',[...new Set([...[...views,...canvases].map(v=>v.modelName+' / '+v.name),...affectedDocs.map(d=>d.title),...removedFiles.map(f=>f.title)])].join('\n'))],()=>{
+    for(const s of canvases){
+      const inventory=catalogFor(s,modelViews(s.modelId));
+      preserveInInventory(s,inventory,[...s.nodes,...s.links].map(i=>i.id));
+      views.push({...s,deleted:true},inventory);
     }
+    if(views.some(s=>s.readOnly))throw new Error(t('the.selection.belongs.to.a.read.only.model'));
+    data.documents=docs.filter(d=>!removedDocs.includes(d)).map(d=>({...d,body:rewrite(d.body),citations:d.citations?.filter(c=>!ids.has(c.id)),views:d.views?.filter(v=>!ids.has(v.id)),scopeViews:d.scopeViews?.filter(id=>!ids.has(id)),scopeObjects:d.scopeObjects?.filter(k=>!ids.has(k.slice(k.indexOf('/')+1)))}));
+    if(data.attachments)data.attachments=data.attachments.filter(f=>!spaces.has(f.spaceId)&&!targets.has(f.id));
+    for(const id of targets){if(data.parents)delete data.parents[id];if(data.assessments)delete data.assessments[id];if(data.owners)delete data.owners[id]}
+    if(views.length)commitModelEdit(model,views);
+    for(const sheet of views)if(sheet.deleted)openIds().delete(sheet.id);
+    saveOpenViews();
     inspectedTree=null;metadataChanged();render();
-  },t('apply'));
+  },t('action.delete'));
 }
 function catalogFor(sheet,views){
   const existing=views.find(isCatalog);
@@ -4039,13 +4037,6 @@ function spaceMenu(parent){
   const entries=[contextAction(t('space.attach'),()=>attachFile(parent)),contextAction(t('space.new'),()=>namedDialog(t('space.new'),'',name=>createSpace(name,parent))),contextAction(t('space.new.markdown'),()=>namedDialog(t('space.new.markdown'),'',name=>{
     const doc=createMarkdown(name,parent);renderDiagramList();setTimeout(run(()=>openSpaceDocument(doc)),0);
   }))];
-  const archived=Object.entries(spaceData().assessments??{}).filter(([,a])=>a.visibility==='Archived');
-  if(archived.length)entries.push(contextAction(t('space.restore'),()=>{
-    const names=new Map();
-    for(const s of visibleSheets()){names.set(s.modelId,s.modelName);names.set(s.id,s.name);for(const i of [...s.nodes,...s.links])names.set(i.family?i.concept:linkKey(i),i.name||title(i.kind))}
-    for(const d of spaceData().documents??[])names.set(d.id,d.title);
-    pick(t('space.restore'),archived.map(([id])=>[id,names.get(id)||id]),archived[0][0],id=>{spaceData().assessments[id].visibility='Visible';metadataChanged();render()});
-  }));
   if(!parent)entries.unshift(contextAction(t('new.view'),()=>requestCanvas(spaceData().rootModel)));
   if(parent){
     const parents=spaceData().parents??{};
@@ -4065,8 +4056,7 @@ function documentMenu(doc){
   return [referenceAction('document',doc.id,doc.title),contextAction(t('open.document'),run(()=>openSpaceDocument(doc))),contextAction(t('action.delete'),()=>confirmRemoval(new Set(),[doc.id],doc.spaceId)),
     contextAction(t('rename'),()=>namedDialog(t('rename'),doc.title,name=>setDocumentName(state.project.id,doc,name))),
     contextAction(t('clone.independently'),()=>{const copy=structuredClone(doc);copy.id=crypto.randomUUID();spaceData().documents.push(copy);metadataChanged();renderDiagramList()}),
-    contextAction(t('space.move'),()=>pick(t('space.move'),[['',state.project.name],...new Map(visibleSheets().map(s=>[s.modelId,s.modelName]))],doc.spaceId??'',id=>{doc.spaceId=id||null;metadataChanged();renderDiagramList()})),
-    contextAction(t('status.Archived'),()=>{const data=spaceData();data.assessments={...data.assessments,[doc.id]:{...data.assessments?.[doc.id],visibility:'Archived'}};metadataChanged();renderDiagramList()})];
+    contextAction(t('space.move'),()=>pick(t('space.move'),[['',state.project.name],...new Map(visibleSheets().map(s=>[s.modelId,s.modelName]))],doc.spaceId??'',id=>{doc.spaceId=id||null;metadataChanged();renderDiagramList()}))];
 }
 async function openSpaceDocument(doc,node=null){
   const owner=state.project.id,key=owner+'/'+doc.id;
@@ -4075,7 +4065,7 @@ async function openSpaceDocument(doc,node=null){
   if(state.project?.id!==owner)return;
   const box=html('section',null,{class:'inline-markdown'}),head=html('header'),host=html('div'),toolbar=html('div',null,{class:'library-actions'});
   const heading=html('strong',doc.title);
-  function close(redraw=true){documentPanels.delete(key);editor.destroy();box.remove();if(redraw)renderOpenViews()}
+  function close(redraw=true){stopPreviews();documentPanels.delete(key);editor.destroy();box.remove();if(redraw)renderOpenViews()}
   function activate(){inspectTree({kind:'document',id:doc.id});revealTreeRow($('diagrams').querySelector('[data-tree-key="document/'+CSS.escape(doc.id)+'"]'));document.body.append(box);editor.focus()}
   head.append(heading,button(t('close'),close));
   box.append(head,toolbar,host);document.body.append(box);
@@ -4083,37 +4073,45 @@ async function openSpaceDocument(doc,node=null){
   const rect=node?canvas.querySelector('[data-node="'+CSS.escape(node.id)+'"]')?.getBoundingClientRect():null;
   box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,rect?.left??innerWidth*.25))+'px';
   box.style.top=Math.max(8,Math.min(innerHeight-460,rect?.top??innerHeight*.12))+'px';
-  const purpose=select(sections.map(k=>[k,t('documents.'+k)]),doc.section,'purpose');purpose.onchange=()=>{const current=spaceData().documents.find(d=>d.id===doc.id);if(current){current.section=purpose.value;metadataChanged()}};
-  toolbar.append(field(t('space.purpose'),purpose));
-  const editor=await mountMarkdown(host,doc.body??'',{insertCanvas:()=>insertCanvas()});
+  head.onpointerdown=e=>{
+    if(e.button!==0||e.target.closest('button'))return;
+    const rect=box.getBoundingClientRect(),dx=e.clientX-rect.left,dy=e.clientY-rect.top;
+    head.setPointerCapture(e.pointerId);e.preventDefault();
+    head.onpointermove=m=>{
+      box.style.left=Math.max(0,Math.min(innerWidth-head.offsetHeight,m.clientX-dx))+'px';
+      box.style.top=Math.max(0,Math.min(innerHeight-head.offsetHeight,m.clientY-dy))+'px';
+    };
+    head.onlostpointercapture=()=>{head.onpointermove=null};
+  };
+  const session=sessions.get(owner);
+  const canvases=()=>session===sessions.get(state.project?.id)?visibleSheets().filter(s=>!isCatalog(s)):session.sheets.filter(s=>!isCatalog(s));
+  const figure=id=>canvasFigure(id,canvases(),session.docs.data.documents??[],session.docs.data.assets);
+  const editor=await mountMarkdown(host,doc.body??'',{fill:true,insertCanvas});
+  const stopPreviews=previewFigures(host,uri=>uri.startsWith('archisirius://canvas/')?figure(uri.slice('archisirius://canvas/'.length)):session.docs.data.assets?.[uri.split('/').pop().replace(/\.png$/i,'')]);
   documentPanels.set(key,{id:doc.id,owner,box,heading,close,activate});renderOpenViews();
   editor.on('change',()=>{
     if(state.project?.id!==owner)return;
     const current=spaceData().documents?.find(d=>d.id===doc.id);if(!current)return;
     current.body=editor.getMarkdown();metadataChanged();renderCanvas();
   });
-  const canvases=visibleSheets().filter(s=>!isCatalog(s));
-  function insertCanvas(){pick(t('space.insert.canvas'),canvases.map(s=>[s.id,s.name]),state.sheet?.id,id=>{
-    const sheet=canvases.find(s=>s.id===id);editor.setMarkdown(editor.getMarkdown()+'\n\n!['+sheet.name+'](archisirius://canvas/'+id+')');
-    const {scene,frame}=publicationScene(sheet,spaceData().documents);const preview=svg('svg',{width:'100%',viewBox:[frame.x,frame.y,frame.width,frame.height].join(' ')});preview.append(scene);box.append(preview);
-  })}
+  function insertCanvas(){
+    const selection=editor.getSelection();
+    pick(t('space.insert.canvas'),canvases().map(s=>[s.id,s.name]),state.sheet?.id,id=>{
+      const sheet=canvases().find(s=>s.id===id);
+      if(!sheet)return;
+      editor.focus();editor.setSelection(...selection);
+      editor.exec('addImage',{imageUrl:'archisirius://canvas/'+id,altText:sheet.name.replace(/[\[\]\r\n]/g,' ')});
+    });
+  }
   toolbar.append(button(t('documents.manage'),run(async()=>{
     close();const current=spaceData().documents.find(d=>d.id===doc.id);
     if(current)await openDocuments(libraryApi,current.section,current.id);
   })));
   for(const format of ['DOCX','PDF'])toolbar.append(button(format,run(async()=>{
-    const source={...doc,body:editor.getMarkdown()},assets={...spaceData().assets};
-    for(const sheet of canvases){
-      const uri='archisirius://canvas/'+sheet.id;
-      if(!source.body.includes(uri))continue;
-      const image=await base64Image(await png(sheet,spaceData().documents));
-      assets[sheet.id]={data:'data:image/png;base64,'+image,width:720,height:420};source.body=source.body.replaceAll(uri,'figures/'+sheet.id+'.png');
-    }
-    const blob=await exportDocument(format,source,assets);await saveFile(blob,filename(doc.title)+'.'+format.toLowerCase());
+    const source={...session.docs.data.documents.find(d=>d.id===doc.id),body:editor.getMarkdown()};
+    const blob=await exportDocument(format,source,session.docs.data.assets,figure);
+    await saveFile(blob,filename(source.title)+'.'+format.toLowerCase());
   })));
-  for(const match of (doc.body??'').matchAll(/!\[[^\]]*\]\(archisirius:\/\/canvas\/([^\s)]+)\)/g)){
-    const sheet=canvases.find(s=>s.id===match[1]);if(sheet){const preview=html('div');const frame=bounds(sheet.nodes);const fig=svg('svg',{width:'100%',viewBox:[frame.x-8,frame.y-8,frame.width+16,frame.height+16].join(' ')});fig.append(drawing(sheet));preview.append(fig);box.append(preview)}
-  }
 }
 
 function attachFile(spaceId){

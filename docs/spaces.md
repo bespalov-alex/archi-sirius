@@ -10,7 +10,7 @@ The root manifest is `space.json`. Child directories contain their own space des
 
 Select the canvas background and choose an ArchiMate edition in Appearance. A profile change checks the types and connectors already on the canvas. Use the ERD palette to place entities. In Element, add attributes, types and key roles. Choose the entity relationship tool, then edit the cardinality on both ends. Use a cross-notation relationship to link a task or application to an entity.
 
-In Element → Assessments, choose **Add assessment**, select Usage or Policy, and enter the scope and date. The panel shows the latest recorded value per type and scope. The assessment journal lists each entry with the newest addition first. Select **Add verification** on the assessment you checked to record the result, source, reason and verification date. Expand **Details** in the journal to read the basis or follow a source link. Archive changes visibility. Use the space context menu to restore an archived object. Analytics → Relationships and mentions opens a floating panel. Select an object or connector, change traversal depth, and open a specific use from the result. Explore graph draws a temporary canvas in memory.
+In Element → Assessments, choose **Add assessment**, select Usage or Policy, and enter the scope and date. The panel shows the latest recorded value per type and scope. The assessment journal lists each entry with the newest addition first. Select **Add verification** on the assessment you checked to record the result, source, reason and verification date. Expand **Details** in the journal to read the basis or follow a source link. Analytics → Relationships and mentions opens a floating panel. Select an object or connector, change traversal depth, and open a specific use from the result. Explore graph draws a temporary canvas in memory.
 
 The file adapter, tree projection, notation catalog and visual containment rules are separate modules. PostgreSQL stores Markdown bodies in individual document rows. A transactional semantic index contains definitions, edge endpoints and canvas occurrences. Sirius Web still validates and persists EMF resources. Database synchronization uses an explicit push and pull with optimistic revisions. External notation exchange uses the notation adapters.
 
@@ -36,7 +36,7 @@ classDiagram
     Node "1" *-- "*" Assessment
 ```
 
-A local annotation and its graphical connectors belong to one canvas. A Markdown placement references its document ID. Moving an element definition to a different space retains its occurrences. Deleting a subtree computes the affected objects throughout the root before offering archive or permanent deletion.
+A local annotation and its graphical connectors belong to one canvas. A Markdown placement references its document ID. Moving an element definition to a different space retains its occurrences. Deleting a subtree computes the affected objects throughout the root and asks for confirmation before deletion.
 
 ```text
 Orders/
@@ -52,7 +52,7 @@ Orders/
     elements/erd/<id>.json
 ```
 
-A semantic definition holds its identity, type, name, documentation and typed attributes. Occurrences store geometry, label layout, style and connector routes. ER attributes carry their own IDs, names, data types and key roles. ER relationships have cardinality settings at both ends. Usage and policy assessments retain dated reasons, sources and scopes. A verification refers to a specific recorded assessment by ID. Archive is a visibility setting.
+A semantic definition holds its identity, type, name, documentation and typed attributes. Occurrences store geometry, label layout, style and connector routes. ER attributes carry their own IDs, names, data types and key roles. ER relationships have cardinality settings at both ends. Usage and policy assessments retain dated reasons, sources and scopes. A verification refers to a specific recorded assessment by ID.
 
 | PostgreSQL table | Stored data |
 |---|---|

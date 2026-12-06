@@ -1,3 +1,4 @@
+import {canvasFigure,previewFigures} from './document-figures.js';
 import {displayLabel,t} from './i18n.js';
 import {el,bar,action,field,control,surface} from './library-ui.js';
 import {collectInventory,inventoryMarkdown} from './inventories.js';
@@ -90,7 +91,10 @@ export async function openDocuments(api,section,selected){
       }
       return markdown;
     }
+    const resolveCanvas=id=>canvasFigure(id,api.views(),entry.data.documents,assets);
     editor=await mountMarkdown(host,figureText(doc.body,true));
+    const stopPreviews=previewFigures(host,uri=>uri.startsWith('archisirius://canvas/')?resolveCanvas(uri.slice('archisirius://canvas/'.length)):assets[uri.split('/').pop().replace(/\.png$/i,'')]);
+    dialog.addEventListener('close',stopPreviews,{once:true});
     meta.oninput=()=>dirty=true;editor.on('change',()=>dirty=true);
     const read=()=>{for(const [key,c] of Object.entries(inputs))doc[key]=c.value.trim();if(!doc.title)throw new Error(t('enter.a.document.title'));doc.body=figureText(editor.getMarkdown(),false)};
     async function persist(){
@@ -105,7 +109,7 @@ export async function openDocuments(api,section,selected){
       editor.replaceSelection('\n\n'+text+'\n\n');if(visual)editor.changeMode('wysiwyg');dirty=true;
     };
     async function figure(sheet){
-      const blob=await png(sheet),data=await asData(blob),img=new Image();img.src=data;await img.decode();
+      const blob=await png(sheet,entry.data.documents,{canvases:api.views(),assets}),data=await asData(blob),img=new Image();img.src=data;await img.decode();
       const key=id();assets[key]={data,width:img.naturalWidth,height:img.naturalHeight,view:sheet.id,fingerprint:await digest(sheetContent(sheet))};
       return '/api/archistudio/library/'+path+'/figures/'+key+'.png';
     }
@@ -208,7 +212,7 @@ export async function openDocuments(api,section,selected){
     async function download(format,revision){
       const source=structuredClone(revision??(read(),doc));
       if(source.rules?.length)source.body+='\n\n## Rules\n\n'+source.rules.map(r=>'- **'+r.id+'** ('+r.strength+') '+r.text).join('\n');
-      await api.saveFile(await exportDocument(format,source,assets),api.filename(source.title)+(revision?'-v'+revision.number:'')+'.'+format.toLowerCase());
+      await api.saveFile(await exportDocument(format,source,assets,resolveCanvas),api.filename(source.title)+(revision?'-v'+revision.number:'')+'.'+format.toLowerCase());
     }
     draftEditors.set(dialog,{dirty:()=>dirty,save:persist,refresh:async snapshot=>{
       entry=structuredClone(snapshot);

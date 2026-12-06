@@ -1399,7 +1399,7 @@
   "space.operation": "Действие",
   "space.restore": "Восстановить из архива",
   "apply": "Применить",
-  "space.insert.block": "Блок Markdown",
+  "space.insert.block": "Отметить фрагмент для холста",
   "space.whole.doc": "Весь документ",
   "space.purpose": "Назначение документа",
   "space.loss": "Формат обмена не сохраняет эти объекты или их собственные атрибуты. Продолжить?",
@@ -1429,5 +1429,12 @@
   "assessment.save.verification": "Записать результат проверки",
   "assessment.empty": "Оценок пока нет.",
   "assessment.recorded": "Оценка записана",
-  "assessment.basis": "Подробнее"
+  "assessment.basis": "Подробнее",
+  "markdown.block.help": "Здесь начинается фрагмент документа. Выберите его в панели «Оформление», чтобы показать на холсте только этот фрагмент.",
+  "markdown.case": "Регистр текста",
+  "markdown.upper": "ПРОПИСНЫЕ",
+  "markdown.lower": "строчные",
+  "markdown.missing.canvas": "Холст по ссылке не найден: {0}",
+  "markdown.underline": "Подчеркнуть",
+  "markdown.highlight": "Выделить маркером"
 }

@@ -20,7 +20,7 @@ const colors = {
   sequence: ['#cbdcff', '#405d9d'], free: ['#edf2fb', '#5c6f8d']
 };
 const labels = {
-  common: 'Common', annotation:'Diagram annotations', strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology and physical',
+  markdown:'Markdown',common: 'Common', annotation:'Diagram annotations', strategy: 'Strategy', business: 'Business', application: 'Application', technology: 'Technology and physical',
   motivation: 'Motivation', migration: 'Implementation and migration', other: 'Other elements',
   activity: 'Activities', event: 'Events', gateway: 'Gateways', participant: 'Participants and data', sequence: 'Participants and fragments', free: 'Free shapes'
 };

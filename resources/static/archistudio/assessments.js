@@ -25,8 +25,6 @@ export function assessments(records,save,navigate){
   table.createCaption().textContent=t('assessment.journal');
   const header=table.createTHead().insertRow();
   for(const key of ['assessment.date','assessment.subject','assessment.entry'])header.append(el('th',t(key),{scope:'col'}));
-  const visibility=control(t('space.visibility'),records?.visibility??'Visible',['Visible','Archived'].map(k=>[k,status(k)]));
-  visibility.onchange=()=>save({visibility:visibility.value,history});
   function record(claim){
     const {dialog,heading,body}=surface(t(claim?'assessment.add.verification':'assessment.add'));
     dialog.classList.add('assessment-dialog');
@@ -52,7 +50,7 @@ export function assessments(records,save,navigate){
         if(!date.reportValidity())return;
         const next=[...history,{id:crypto.randomUUID(),axis:claim?'evidence':type.value,value:value.value,claimId:claim?.id??null,
           scope:scope.value.trim(),reason:reason.value.trim(),source:source.value.trim(),asOf:date.value}];
-        save({visibility:visibility.value,history:next});history=next;render();dialog.close();
+        save({...records,history:next});history=next;render();dialog.close();
       }));
     (claim?value:type).focus();
   }
@@ -97,6 +95,5 @@ export function assessments(records,save,navigate){
   }
   render();
   section.append(el('summary',t('space.assessments')),current,bar(action(t('assessment.add'),()=>record())),table);
-  const fragment=document.createDocumentFragment(),visible=field(t('space.visibility'),visibility);
-  visible.className='form-field';fragment.append(section,visible);return fragment;
+  return section;
 }

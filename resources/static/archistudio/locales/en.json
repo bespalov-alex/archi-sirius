@@ -1399,7 +1399,7 @@
   "space.operation": "Operation",
   "space.restore": "Restore from archive",
   "apply": "Apply",
-  "space.insert.block": "Markdown block",
+  "space.insert.block": "Mark a canvas excerpt",
   "space.whole.doc": "Entire document",
   "space.purpose": "Document purpose",
   "space.loss": "The exchange format omits these objects or their native attributes. Continue?",
@@ -1429,5 +1429,12 @@
   "assessment.save.verification": "Record verification",
   "assessment.empty": "No assessments recorded.",
   "assessment.recorded": "Assessment recorded",
-  "assessment.basis": "Details"
+  "assessment.basis": "Details",
+  "markdown.block.help": "Start an excerpt here. Select this excerpt in Appearance to show only this part of the document on a canvas.",
+  "markdown.case": "Text case",
+  "markdown.upper": "UPPERCASE",
+  "markdown.lower": "lowercase",
+  "markdown.missing.canvas": "The referenced canvas could not be found: {0}",
+  "markdown.underline": "Underline",
+  "markdown.highlight": "Highlight"
 }

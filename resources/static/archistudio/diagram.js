@@ -218,7 +218,7 @@ function drawLink(link, appearance, selected, index, sequenceIndex, offset, poin
   return group;
 }
 
-function drawNode(node, appearance, selected, container, highlighted, parent, doc) {
+function drawNode(node, appearance, selected, container, highlighted, parent, doc,figure) {
   const { x, y, width, height, kind, family } = node;
   const mode = node.presentation || appearance.mode;
   const [defaultFill, border] = tone(family,kind);
@@ -226,7 +226,7 @@ function drawNode(node, appearance, selected, container, highlighted, parent, do
   const fill = node.style?.fill || defaultFill;
   const stroke = node.details?.line?.color ?? border;
   const group = svg('g', { 'data-node': node.id, opacity:node.details?.line?.opacity ?? 1, 'aria-label': node.name + ' (' + title(kind) + ')' });
-  if(family==="erd" || family==="markdown" && mode!=="symbol")return documentCard(group,node,doc,fill,stroke);
+  if(family==="erd" || family==="markdown" && mode!=="symbol")return documentCard(group,node,doc,fill,stroke,figure);
   if (lifeline({kind})) {
     const cx = x + width / 2;
     group.append(svg('rect', { x: cx - 7, y: y + 43, width: 14, height: Math.max(1, height - 43), fill: 'transparent' }),
@@ -537,7 +537,7 @@ export function edgeLayouts(sheet) {
   return positions;
 }
 
-export function drawing(sheet, selection = new Set(), hover = null, layouts = null, documents=[]) {
+export function drawing(sheet, selection = new Set(), hover = null, layouts = null, documents=[],media={}) {
   const scene = svg('g', { 'font-family': 'system-ui, sans-serif' });
   if (!sheet) return scene;
   const parents = new Set([...sheet.nodes.map(node => node.parent).filter(Boolean),
@@ -552,10 +552,27 @@ export function drawing(sheet, selection = new Set(), hover = null, layouts = nu
   for (const list of byParent.values()) list.sort((a, b) => (a.details?.z ?? 0) - (b.details?.z ?? 0));
   const nodeIndex = new Map(sheet.nodes.map(node => [node.id, node]));
   const occupied=sheet.nodes.filter(n=>!parents.has(n.id));
+  const thumbnails=new Map();
+  function figure(src){
+    if(src.startsWith('./canvas-figures/')){
+      const id=src.slice('./canvas-figures/'.length),target=media.canvases?.find(s=>s.id===id);
+      if(!target || id===sheet.id || media.parents?.has(id))return null;
+      if(!thumbnails.has(id)){
+        const canvas=normalize(structuredClone(target)),frame=bounds(canvas.nodes);
+        const width=Math.max(16,frame.width+16),height=Math.max(16,frame.height+16);
+        const scene=drawing(canvas,new Set(),null,null,documents,{...media,parents:new Set([...(media.parents??[]),sheet.id])});
+        const preview=svg('svg',{viewBox:[frame.x-8,frame.y-8,width,height].join(' '),width,height},scene);
+        thumbnails.set(id,{width,height,data:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(preview))});
+      }
+      return thumbnails.get(id);
+    }
+    return /^data:image\/(png|jpeg|gif|webp);base64,/i.test(src)?{data:src}:
+      src.includes('/figures/')?media.assets?.[src.split('/').pop().replace(/\.png$/i,'')]:null;
+  }
   const draw=node=>{
     const kind=externalLabelKind(node),side=node.details?.text?.placement?.side;
     const external=kind==='external' || kind==='optional' && side && side!=='internal';
-    const group=drawNode(node,external?{...sheet.appearance,captions:false}:sheet.appearance,selection.has(node.id),parents.has(node.id),hover===node.id,nodeIndex.get(node.parent),documents.find(d=>d.id===node.concept));
+    const group=drawNode(node,external?{...sheet.appearance,captions:false}:sheet.appearance,selection.has(node.id),parents.has(node.id),hover===node.id,nodeIndex.get(node.parent),documents.find(d=>d.id===node.concept),figure);
     if(external && sheet.appearance.captions && caption(node))occupied.push(drawExternalLabel(group,node,occupied,nodeIndex.get(node.parent)));
     if(node.family==='sequence')decorateSequence(group,node);
     return group;
@@ -912,12 +929,12 @@ export function canNest(node, parent) {
   return node.kind.endsWith('BoundaryEvent') && parent.family === 'activity';
 }
 
-export function publicationScene(original,documents=[]) {
+export function publicationScene(original,documents=[],media={}) {
   const previous=gridStep;
-  setGridStep(original.appearance.gridStep);
+  setGridStep(original.appearance?.gridStep);
   try{
     const sheet=normalize(structuredClone(original));
-    const scene=drawing(sheet,new Set(),null,null,documents),frame=bounds(sheet.nodes);
+    const scene=drawing(sheet,new Set(),null,null,documents,media),frame=bounds(sheet.nodes);
     const host=svg('svg',{style:'visibility:hidden;position:fixed;pointer-events:none',width:1,height:1},scene);
     document.body.append(host);
     try {
@@ -932,9 +949,9 @@ export function publicationScene(original,documents=[]) {
   }finally{setGridStep(previous)}
 }
 
-export async function png(sheet,documents=[]) {
+export async function png(sheet,documents=[],media={}) {
   if(sheet.nodes.some(n=>n.kind==='SequenceIcon'))await loadSequenceIcons();
-  const {frame,scene}=publicationScene(sheet,documents);
+  const {frame,scene}=publicationScene(sheet,documents,media);
   const padding = 85;
   const width = Math.ceil(frame.width + padding * 2), height = Math.ceil(frame.height + padding * 2);
   const x = frame.x - padding, y = frame.y - padding;

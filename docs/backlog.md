@@ -11,7 +11,7 @@
 7. Style the border around these ERD controls consistently with **Appearance → Font**, including the focus state in both interface themes.
 8. Use **ERD** as the notation name in all English and Russian interface text, including the palette, toolbox headings and tooltips.
 
-The **Visibility** control is now at the bottom of the **Element** toolbox.
+The **Element** toolbox shows assessments and verifications. The tree and deletion dialog no longer offer archiving.
 
 ## 0.16 — movable labels on diagram occurrences
 
