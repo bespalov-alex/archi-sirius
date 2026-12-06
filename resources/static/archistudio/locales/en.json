@@ -1430,6 +1430,7 @@
   "assessment.empty": "No assessments recorded.",
   "assessment.recorded": "Assessment recorded",
   "assessment.basis": "Details",
+  "markdown.excerpt": "Displayed excerpt",
   "markdown.block.help": "Start an excerpt here. Select this excerpt in Appearance to show only this part of the document on a canvas.",
   "markdown.case": "Text case",
   "markdown.upper": "UPPERCASE",

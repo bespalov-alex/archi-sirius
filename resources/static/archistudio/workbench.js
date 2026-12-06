@@ -2113,7 +2113,7 @@ function renderInspector() {
     if(doc){
       const blocks=markdownBlocks(doc.body),block=select([['',t('space.whole.doc')],...blocks.map(b=>[b.id,b.name])],node.details?.attributes?.blockId??'','markdown-block');
       block.onchange=()=>{node.details={...node.details,attributes:{...node.details?.attributes,blockId:block.value}};changed();renderCanvas()};
-      looks.append(field(t('space.insert.block'),block));
+      looks.append(field(t('markdown.excerpt'),block));
     }
     if(doc)form.append(button(t('open.document'),run(()=>openSpaceDocument(doc,node))));
     const modes=html('div',null,{class:'symbol-toggle'});

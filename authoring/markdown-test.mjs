@@ -48,10 +48,17 @@ try{
   const height=()=>panel.locator('.toastui-editor-main').evaluate(el=>el.clientHeight);
   const before=await height();await panel.evaluate(el=>el.style.height=(el.offsetHeight+80)+'px');assert((await height())>before+65);
   // Insert between two existing paragraphs and keep the same position after reopening.
-  await visual.locator('p').filter({hasText:'Finish'}).click();await page.keyboard.press('Home');
+  const sourceMode=process.argv.includes('--source');
+  if(sourceMode){
+    await panel.locator('.toastui-editor-mode-switch .tab-item').filter({hasText:'Markdown'}).click();
+    await panel.locator('.toastui-editor-md-container .ProseMirror').click();
+    await page.keyboard.press('Control+End');
+  }else await visual.locator('p').filter({hasText:'Finish'}).click();
+  await page.keyboard.press('Home');
   await panel.getByRole('button',{name:'Insert canvas',exact:true}).click();
   await page.locator('#dialog-body select').selectOption(overview.id);
   await page.locator('#dialog-confirm').click();
+  if(sourceMode)await panel.locator('.toastui-editor-mode-switch .tab-item').filter({hasText:'WYSIWYG'}).click();
   const img=visual.locator('img[alt="System overview"]');await img.waitFor();
   await page.waitForFunction(()=>document.querySelector('.inline-markdown .ProseMirror img[alt="System overview"]')?.naturalWidth>0);
   assert(await visual.evaluate(el=>el.innerHTML.indexOf('<img')<el.innerHTML.indexOf('Finish')));

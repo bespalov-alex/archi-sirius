@@ -66,6 +66,7 @@ jobs:
           node authoring/selection-test.mjs http://127.0.0.1:8080
           node authoring/interface-test.mjs http://127.0.0.1:8080
           node authoring/markdown-test.mjs http://127.0.0.1:8080
+          node authoring/markdown-test.mjs http://127.0.0.1:8080 --source
           node authoring/exchange-test.mjs http://127.0.0.1:8080
           node authoring/sequence-test.mjs http://127.0.0.1:8080
           node authoring/placement-test.mjs http://127.0.0.1:8080

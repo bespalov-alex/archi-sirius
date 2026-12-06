@@ -16,7 +16,7 @@
   },
   "private": true,
   "scripts": {
-    "build": "esbuild editor.js markdown.js project-zip.js --bundle --target=safari17,chrome119,firefox120 --format=esm --outdir=../resources/static/archistudio/vendor --minify --legal-comments=linked --loader:.png=dataurl && node sequence-icons.mjs"
+    "build": "node build.mjs && node sequence-icons.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"
